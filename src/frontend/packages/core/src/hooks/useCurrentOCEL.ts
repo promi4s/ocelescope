@@ -1,24 +1,17 @@
-import { useGetOcels } from "@ocelescope/api-base";
-import { useEffect } from "react";
-import useCurrentOcelStore from "../store/currentOcelStore";
+import { useCallback } from "react";
+import { OCEL_FORMAT, useCurrentLog } from "./useCurrentLog";
 
+/** The current log's id if it is an OCEL, else `null`. */
 export const useCurrentOcel = () => {
-  const { data: ocels = [], isSuccess } = useGetOcels();
-  const { ocelId, setOcel, clearOcel } = useCurrentOcelStore();
+  const { log, setCurrentLog } = useCurrentLog();
 
-  useEffect(() => {
-    if (!isSuccess) {
-      return;
-    }
+  const setCurrentOcel = useCallback(
+    (id: string) => setCurrentLog({ id, format: OCEL_FORMAT }),
+    [setCurrentLog],
+  );
 
-    if (ocelId && !ocels?.some(({ id }) => id === ocelId)) {
-      clearOcel();
-    }
-
-    if (!ocelId && ocels[0]) {
-      setOcel(ocels[0].id);
-    }
-  }, [clearOcel, setOcel, ocels, ocelId, isSuccess]);
-
-  return { id: ocelId, setCurrentOcel: setOcel };
+  return {
+    id: log?.format === OCEL_FORMAT ? log.id : null,
+    setCurrentOcel,
+  };
 };

@@ -10,9 +10,12 @@ from fastapi.routing import APIRouter
 
 from ocelescope_backend.app.dependencies import ApiSession
 from ocelescope_backend.app.internal.config import config
+from ocelescope_backend.app.internal.registry import log_registry
 from ocelescope_backend.app.internal.session import Session
 from ocelescope_backend.app.internal.tasks.system_tasks import (
+    ImportMetadata,
     import_archive,
+    import_log,
     import_ocel_task,
     import_resource,
     import_xes_task,
@@ -35,6 +38,26 @@ async def upload(
             continue
 
         file_path = Path(file.filename)
+        metadata: ImportMetadata = {
+            "fileName": file_path.name,
+            "uploaded_at": datetime.now(UTC).isoformat(),
+        }
+        # All suffixes are kept, so formats can match e.g. ".sensor.csv".
+        tmp_path = await spool_upload_to_tempfile(
+            file, suffix="".join(file_path.suffixes)
+        )
+
+        # Formats of installed modules come first, so they can claim e.g. a .json file.
+        if (log_class := log_registry.detect_log_class(tmp_path)) is not None:
+            tasks.append(
+                import_log(
+                    session=session,
+                    file_path=tmp_path,
+                    metadata={**metadata, "logTypeLabel": log_class.get_label()},
+                    format=log_class.name,
+                )
+            )
+            continue
 
         task_method = None
         match file_path.suffix.lower():
@@ -64,6 +87,7 @@ async def upload(
                 task_method = import_xes_task
 
         if task_method is None:
+            tmp_path.unlink(missing_ok=True)
             await sse_manager.send(
                 session_id=session.id,
                 message=SystemNotification(
@@ -75,17 +99,8 @@ async def upload(
 
             continue
 
-        tmp_path = await spool_upload_to_tempfile(file, suffix=file_path.suffix)
-
         tasks.append(
-            task_method(
-                session=session,
-                file_path=tmp_path,
-                metadata={
-                    "fileName": file_path.name,
-                    "uploaded_at": datetime.now(UTC).isoformat(),
-                },
-            )
+            task_method(session=session, file_path=tmp_path, metadata=metadata)
         )
 
     return tasks

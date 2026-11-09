@@ -38,6 +38,7 @@ export * from "./components/Pickers";
 export { default as RelationTable } from "./components/RelationTable";
 export { UploadModal } from "./components/UploadModal/UploadModal";
 export { UploadSection } from "./components/UploadSection/UploadSection";
+export { OCEL_FORMAT, useCurrentLog } from "./hooks/useCurrentLog";
 export { useCurrentOcel } from "./hooks/useCurrentOCEL";
 export {
   useDownloadFile,
@@ -56,3 +57,4 @@ export { formatAttributeValue } from "./lib/attributes";
 export * from "./lib/config";
 export { env } from "./lib/env";
 export { getModuleRoute } from "./lib/getModuleRoute";
+export type { CurrentLog } from "./store/currentOcelStore";

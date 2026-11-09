@@ -17,7 +17,10 @@ export type ModuleDefinition = {
 export type ModuleRouteDefinition = {
   name: string;
   label: string;
+  /** Only reachable while the current log is an OCEL. */
   requiresOcel?: boolean;
+  /** Only reachable while the current log has one of these formats, e.g. `["sensor"]`. */
+  requiresLog?: string[];
   component: React.ComponentType;
 };
 

@@ -1,5 +1,6 @@
 import matplotlib
 
+from ocelescope.log import Log
 from ocelescope.ocel import (
     OCEL,
     BaseFilter,
@@ -92,6 +93,7 @@ __all__ = [
     "GraphShapes",
     "GraphvizLayoutConfig",
     "LayoutConfig",
+    "Log",
     "O2OCountFilter",
     "OCELAnnotation",
     "OCELMapping",

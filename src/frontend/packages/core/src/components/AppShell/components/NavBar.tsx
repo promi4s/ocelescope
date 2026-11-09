@@ -9,15 +9,21 @@ import {
   Text,
   UnstyledButton,
 } from "@mantine/core";
-import { useGetOcels, useLogout } from "@ocelescope/api-base";
+import { useLogout } from "@ocelescope/api-base";
 import { useQueryClient } from "@tanstack/react-query";
 import { LogOutIcon, PackageIcon } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/router";
 import { Fragment, useMemo, useState } from "react";
+import { OCEL_FORMAT, useCurrentLog } from "../../../hooks/useCurrentLog";
 import useModulePath from "../../../hooks/useModulePath";
-import type { ModuleDefinition, OcelescopeConfig } from "../../../lib/config";
+import type {
+  ModuleDefinition,
+  ModuleRouteDefinition,
+  OcelescopeConfig,
+} from "../../../lib/config";
 import { getModuleRoute } from "../../../lib/getModuleRoute";
+import type { CurrentLog } from "../../../store/currentOcelStore";
 import classes from "../AppShell.module.css";
 
 const LogoutButton: React.FC = () => {
@@ -70,22 +76,35 @@ const LogoutButton: React.FC = () => {
   );
 };
 
+const isRouteEnabled = (
+  { requiresOcel, requiresLog }: ModuleRouteDefinition,
+  currentLog: CurrentLog | null,
+) => {
+  if (requiresLog) {
+    return !!currentLog && requiresLog.includes(currentLog.format);
+  }
+  if (requiresOcel) {
+    return currentLog?.format === OCEL_FORMAT;
+  }
+  return true;
+};
+
 const NavbarGroup = ({
   modules,
   modulePath,
-  isOcelAvailable,
+  currentLog,
 }: {
   modules: ModuleDefinition[];
-  isOcelAvailable: boolean;
+  currentLog: CurrentLog | null;
   modulePath?: {
     moduleName?: string;
     routeName?: string;
   };
 }) => {
   return modules.map(({ label, name, icon: Icon = PackageIcon, routes }) => {
-    const isModuleDisabled =
-      !Object.values(routes).some(({ requiresOcel }) => !requiresOcel) &&
-      !isOcelAvailable;
+    const isModuleDisabled = !Object.values(routes).some((route) =>
+      isRouteEnabled(route, currentLog),
+    );
 
     return (
       <NavLink
@@ -104,24 +123,22 @@ const NavbarGroup = ({
         }
       >
         {Object.keys(routes).length > 1 &&
-          Object.values(routes).map(
-            ({ label: routeLabel, name: routeName, requiresOcel }) => (
-              <NavLink
-                key={routeName}
-                label={routeLabel}
-                href={getModuleRoute({
-                  moduleName: name,
-                  routeName: routeName,
-                })}
-                disabled={!!requiresOcel && !isOcelAvailable}
-                component={Link}
-                active={
-                  name === modulePath?.moduleName &&
-                  routeName === modulePath.routeName
-                }
-              />
-            ),
-          )}
+          Object.values(routes).map((route) => (
+            <NavLink
+              key={route.name}
+              label={route.label}
+              href={getModuleRoute({
+                moduleName: name,
+                routeName: route.name,
+              })}
+              disabled={!isRouteEnabled(route, currentLog)}
+              component={Link}
+              active={
+                name === modulePath?.moduleName &&
+                route.name === modulePath.routeName
+              }
+            />
+          ))}
       </NavLink>
     );
   });
@@ -131,9 +148,7 @@ const NavBar: React.FC<{ config: OcelescopeConfig }> = ({ config }) => {
   const { modules = [], navbarGroups } = config;
 
   const modulePath = useModulePath(config);
-  const { data: ocels } = useGetOcels();
-
-  const isOcelAvailable = ocels?.length !== 0;
+  const { log: currentLog } = useCurrentLog();
 
   const moduleGroups = useMemo(() => {
     if (!navbarGroups) {
@@ -177,7 +192,7 @@ const NavBar: React.FC<{ config: OcelescopeConfig }> = ({ config }) => {
               )}
               <NavbarGroup
                 modules={modules}
-                isOcelAvailable={isOcelAvailable}
+                currentLog={currentLog}
                 modulePath={modulePath}
               />
             </Fragment>

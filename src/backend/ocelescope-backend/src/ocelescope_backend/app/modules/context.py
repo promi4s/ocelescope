@@ -5,36 +5,48 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
-from ocelescope import ResourceBase
-
 if TYPE_CHECKING:
-    from ocelescope_backend.app.internal.registry.resource import ResourceRegistry
+    from ocelescope_backend.app.internal.registry.base import Registry
 
 
 class ModuleRegistry:
-    """Loads and unloads resources on behalf of a single module.
+    """Loads and unloads the classes a single module provides, e.g. resources and logs.
 
-    Resources are registered under the module's source id, or under a namespace
-    of it (``<source_id>:<namespace>``) so a module can manage independent groups,
-    e.g. one per plugin.
+    Each class goes to the registry whose ``entry_type`` it subclasses. Classes are
+    registered under the module's source id, or under a namespace of it
+    (``<source_id>:<namespace>``) so a module can manage independent groups, e.g.
+    one per plugin.
     """
 
-    def __init__(self, resource_registry: ResourceRegistry, source_id: str) -> None:
-        self._resource_registry = resource_registry
+    def __init__(self, source_id: str, *, registries: Sequence[Registry]) -> None:
         self._source_id = source_id
+        self._registries = registries
 
     def get_source_id(self, namespace: str | None = None) -> str:
         return f"{self._source_id}:{namespace}" if namespace else self._source_id
 
+    def _registry_for(self, entry: type) -> Registry:
+        matches = [registry for registry in self._registries if registry.accepts(entry)]
+        if len(matches) != 1:
+            kinds = ", ".join(registry.kind for registry in matches) or "none"
+            raise TypeError(
+                f"{entry.__name__} must belong to exactly one registry (matches: {kinds})"
+            )
+        return matches[0]
+
     def load(
-        self, resources: Sequence[type[ResourceBase]], namespace: str | None = None
+        self, namespace: str | None = None, *, entries: Sequence[type] = ()
     ) -> None:
         source_id = self.get_source_id(namespace)
-        for resource in resources:
-            self._resource_registry.register_resource(source_id, resource)
+        # Resolve all first, so a class no registry takes loads nothing.
+        targets = [(self._registry_for(entry), entry) for entry in entries]
+        for registry, entry in targets:
+            registry.register(source_id, entry)
 
     def unload(self, namespace: str | None = None) -> None:
-        self._resource_registry.unload_module(self.get_source_id(namespace))
+        source_id = self.get_source_id(namespace)
+        for registry in self._registries:
+            registry.unload_module(source_id)
 
 
 @dataclass(frozen=True)

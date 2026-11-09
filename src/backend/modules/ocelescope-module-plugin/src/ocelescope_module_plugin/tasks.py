@@ -95,7 +95,7 @@ class PluginTask(TaskBase, Generic[P]):
                 if isinstance(entity, OCEL):
                     self.session.add_ocel(entity, name, source_id=self.id, hidden=True)
                 else:
-                    resource_registry.get_resource_class(entity.get_schema_hash())
+                    resource_registry.get_class(entity.get_schema_hash())
                     self.session.add_resource(
                         entity, name, source_id=self.id, hidden=True
                     )

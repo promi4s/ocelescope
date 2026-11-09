@@ -10,18 +10,20 @@ from pathlib import Path
 from typing import Any, ClassVar, Self, TypeVar, overload
 from uuid import uuid4
 
-from ocelescope import OCEL, ResourceBase
+from ocelescope import OCEL, Log, ResourceBase
 from ocelescope_backend.app.internal.exceptions import BadRequest, NotFound
+from ocelescope_backend.app.internal.model.log import LogApi, LogStore
 from ocelescope_backend.app.internal.model.ocel import SessionOCEL
 from ocelescope_backend.app.internal.model.resource import ResourceApi, ResourceStore
 from ocelescope_backend.app.internal.model.state import StateStore
-from ocelescope_backend.app.internal.registry import resource_registry
+from ocelescope_backend.app.internal.registry import log_registry, resource_registry
 from ocelescope_backend.app.internal.tasks.base import TaskBase
 from ocelescope_backend.app.sse_manager import InvalidationRequest, Route, sse_manager
 
 S = TypeVar("S", bound=TaskBase)
 T = TypeVar("T")
 R = TypeVar("R", bound=ResourceBase)
+L = TypeVar("L", bound=Log)
 
 
 class Session:
@@ -49,6 +51,10 @@ class Session:
         # OCELS
         self.ocels: dict[str, SessionOCEL] = {}
         self._ocel_dir = Path(tempfile.mkdtemp(prefix=f"ocelescope_{self.id}_"))
+
+        # Logs
+        self._logs: dict[str, LogStore] = {}
+        self._log_dir = Path(tempfile.mkdtemp(prefix=f"ocelescope_{self.id}_logs_"))
 
         self.response_cache: dict[str, Any] = {}
         # Set first state to UUID, to be updated on each response
@@ -91,6 +97,7 @@ class Session:
             handle.delete()
         shutil.rmtree(self._ocel_dir, ignore_errors=True)
         shutil.rmtree(self._resource_dir, ignore_errors=True)
+        shutil.rmtree(self._log_dir, ignore_errors=True)
 
     # region OCEL management
     def dump_ocel(self, ocel: OCEL) -> Path:
@@ -162,6 +169,125 @@ class Session:
         self._invalidate(["ocels"])
 
     # endregion
+    # region Log management
+    def dump_log(
+        self,
+        log: Log,
+        name: str,
+        source_id: str | None = None,
+        hidden: bool = False,
+    ) -> LogStore:
+        """Dump a log into its own file without adding it to the session."""
+        path = self._log_dir / str(uuid4())
+        try:
+            log.dump(path)
+        except Exception:
+            path.unlink(missing_ok=True)
+            raise
+
+        return LogStore(
+            path=path,
+            name=name,
+            format=log.name,
+            source_id=source_id,
+            hidden=hidden,
+        )
+
+    def add_log(
+        self,
+        log: Log | LogStore,
+        name: str,
+        source_id: str | None = None,
+        hidden: bool = False,
+    ) -> str:
+        """Add a log to the session.
+
+        ``log`` is either a log, which is dumped, or a store written by
+        :meth:`dump_log`, whose file is copied. A ``hidden`` log is left out of
+        :meth:`list_logs` but can still be looked up by id.
+        """
+        if isinstance(log, Log):
+            store = self.dump_log(log, name, source_id, hidden)
+        else:
+            path = self._log_dir / str(uuid4())
+            shutil.copyfile(log.path, path)
+            store = LogStore(
+                path=path,
+                name=name,
+                format=log.format,
+                source_id=source_id or log.source_id,
+                hidden=hidden,
+            )
+
+        id = str(uuid4())
+        self._logs[id] = store
+        if not hidden:
+            sse_manager.send_safe(self.id, InvalidationRequest(routes=["logs"]))
+
+        return id
+
+    def get_log(self, id: str) -> LogStore:
+        if id not in self._logs:
+            raise NotFound(f"Log with id {id} not found")
+        return self._logs[id]
+
+    def _log_class(self, store: LogStore, log_class: type[L] | None) -> type[L | Log]:
+        if log_class is None:
+            return log_registry.get_class(store.format)
+        if store.format != log_class.name:
+            raise BadRequest(f"Log is not a {log_class.get_label()}.")
+        return log_class
+
+    @overload
+    def open_log(self, id: str) -> AbstractContextManager[Log]: ...
+    @overload
+    def open_log(self, id: str, log_class: type[L]) -> AbstractContextManager[L]: ...
+    def open_log(
+        self, id: str, log_class: type[L] | None = None
+    ) -> AbstractContextManager[L | Log]:
+        """A read-only view on the stored log, valid for the block.
+
+        Raises:
+            NotFound: If there is no log with ``id``.
+            BadRequest: If the log is not a ``log_class``.
+        """
+        return self.open_log_store(self.get_log(id), log_class)
+
+    @contextmanager
+    def open_log_store(
+        self, store: LogStore, log_class: type[L] | None = None
+    ) -> Generator[L | Log]:
+        """A read-only view on a dumped log, valid for the block."""
+        with self._log_class(store, log_class).open(store.path) as log:
+            yield log
+
+    def delete_log(self, id: str):
+        store = self._logs.pop(id, None)
+        if store is not None:
+            store.delete()
+        sse_manager.send_safe(self.id, InvalidationRequest(routes=["logs"]))
+
+    def list_logs(
+        self, source_id: str | None = None, include_hidden: bool = False
+    ) -> list[LogApi]:
+        log_types = log_registry.types()
+
+        return [
+            LogApi.from_store(id, log, log_types[log.format])
+            for id, log in list(self._logs.items())
+            if log.format in log_types
+            and (include_hidden or not log.hidden)
+            and (source_id is None or log.source_id == source_id)
+        ]
+
+    def rename_log(self, id: str, new_name: str):
+        if id not in self._logs:
+            raise NotFound(f"Log with id {id} not found")
+
+        self._logs[id].name = new_name
+        sse_manager.send_safe(self.id, InvalidationRequest(routes=["logs"]))
+
+    # endregion
     # region Resource management
     def dump_resource(
         self,
@@ -229,7 +355,7 @@ class Session:
         self, store: ResourceStore, resource_class: type[R] | None
     ) -> type[R | ResourceBase]:
         if resource_class is None:
-            return resource_registry.get_resource_class(store.schema_hash)
+            return resource_registry.get_class(store.schema_hash)
         if store.schema_hash != resource_class.get_schema_hash():
             raise BadRequest(f"Resource is not a {resource_class.__name__}.")
         return resource_class
@@ -251,7 +377,7 @@ class Session:
         """
         store = self.get_resource(id)
         return self._resource_class(store, resource_class).load(
-            store.path, resolve=resource_registry.get_resource_class
+            store.path, resolve=resource_registry.get_class
         )
 
     @overload
@@ -277,7 +403,7 @@ class Session:
     ) -> Generator[R | ResourceBase]:
         """A read-only view on a dumped resource, valid for the block."""
         with self._resource_class(store, resource_class).open(
-            store.path, resolve=resource_registry.get_resource_class
+            store.path, resolve=resource_registry.get_class
         ) as resource:
             yield resource
 
@@ -290,7 +416,7 @@ class Session:
     def list_resources(
         self, source_id: str | None = None, include_hidden: bool = False
     ) -> list[ResourceApi]:
-        resource_types = resource_registry.resource_types()
+        resource_types = resource_registry.types()
 
         return [
             ResourceApi.from_store(id, resource, resource_types[resource.schema_hash])

@@ -10,10 +10,13 @@ import {
 import { useDebouncedValue } from "@mantine/hooks";
 import { generateColor } from "@marko19907/string-to-color";
 import {
+  useDeleteLog,
   useDeleteOcel,
   useDeleteResource,
   useGetOcels,
   useGetSystemTasks,
+  useLogs,
+  useRenameLog,
   useRenameOcel,
   useRenameResource,
   useResources,
@@ -39,13 +42,18 @@ import dayjs, { formatDateTime } from "../util/dayjs";
 import EntityActionsMenu, { type OcelExtension } from "./EntityActionsMenu";
 import { XESExportWindow } from "./XESExportWindow";
 
+/** The type badge of a pending upload: its log format's label, else OCEL. */
+const taskTypeName = (metadata: Record<string, unknown>) =>
+  typeof metadata.logTypeLabel === "string" ? metadata.logTypeLabel : "OCEL";
+
 const ResourceManagementTable: React.FC = () => {
   const { data: ocels = [] } = useGetOcels();
   const { data: resources = [] } = useResources();
+  const { data: logs = [] } = useLogs();
 
   const { data: tasks = [] } = useGetSystemTasks({
     only_running: true,
-    task_names: ["importOCEL", "importXES"],
+    task_names: ["importOCEL", "importXES", "importLog"],
   });
 
   const invalidate = useInvalidate();
@@ -64,12 +72,18 @@ const ResourceManagementTable: React.FC = () => {
   const { mutate: deleteOcel } = useDeleteOcel({
     mutation: { onSuccess: () => invalidate(["ocels"]) },
   });
+  const { mutate: deleteLog } = useDeleteLog({
+    mutation: { onSuccess: () => invalidate(["logs"]) },
+  });
 
   const { mutate: renameOcel } = useRenameOcel({
     mutation: { onSuccess: () => invalidate(["ocels"]) },
   });
   const { mutate: renameResource } = useRenameResource({
     mutation: { onSuccess: () => invalidate(["resources"]) },
+  });
+  const { mutate: renameLog } = useRenameLog({
+    mutation: { onSuccess: () => invalidate(["logs"]) },
   });
 
   const deleteEntity = useCallback(
@@ -78,12 +92,15 @@ const ResourceManagementTable: React.FC = () => {
         case "ocel":
           deleteOcel({ ocelId: id });
           break;
+        case "log":
+          deleteLog({ logId: id });
+          break;
         case "resource":
           deleteResource({ resourceId: id });
           break;
       }
     },
-    [deleteResource, deleteOcel],
+    [deleteResource, deleteOcel, deleteLog],
   );
   const renameEntity = useCallback(
     (id: string, entityType: Entity["type"], newName: string) => {
@@ -91,11 +108,14 @@ const ResourceManagementTable: React.FC = () => {
         case "ocel":
           renameOcel({ ocelId: id, params: { new_name: newName } });
           break;
+        case "log":
+          renameLog({ logId: id, params: { new_name: newName } });
+          break;
         case "resource":
           renameResource({ resourceId: id, params: { new_name: newName } });
       }
     },
-    [renameOcel, renameResource],
+    [renameOcel, renameResource, renameLog],
   );
 
   const [renamedEntity, setRenamedEntity] = useState<
@@ -109,12 +129,14 @@ const ResourceManagementTable: React.FC = () => {
 
   const allEntityTypes = useMemo(
     () => [
-      ...(ocels.length > 0 || tasks.length > 0 ? ["OCEL"] : []),
-      ...new Set(
-        resources.map(({ resource_type_label }) => resource_type_label),
-      ),
+      ...new Set([
+        ...tasks.map(({ metadata }) => taskTypeName(metadata)),
+        ...(ocels.length > 0 ? ["OCEL"] : []),
+        ...logs.map(({ log_type_label }) => log_type_label),
+        ...resources.map(({ resource_type_label }) => resource_type_label),
+      ]),
     ],
-    [ocels, resources, tasks],
+    [ocels, logs, resources, tasks],
   );
 
   const [includedEntityTypes, setIncludedEntityTypes] = useState<string[]>([]);
@@ -146,17 +168,32 @@ const ResourceManagementTable: React.FC = () => {
       }),
     );
 
-    const taskEntity = tasks.map<Entity>(({ id, metadata }) => ({
+    const logEntities = logs.map<Entity>(
+      ({ id, name, log_type_label, created_at }) => ({
+        id,
+        name,
+        entityTypeName: log_type_label,
+        type: "log" as const,
+        createdAt: dayjs(created_at).toISOString(),
+      }),
+    );
+
+    const taskEntity = tasks.map<Entity>(({ id, metadata, name }) => ({
       id: id,
       createdAt: dayjs(metadata.uploaded_at as string).toISOString(),
       name: metadata.fileName as string,
-      entityTypeName: "OCEL",
-      type: "ocel",
+      entityTypeName: taskTypeName(metadata),
+      type: name === "importLog" ? "log" : "ocel",
       isUploading: true,
     }));
 
-    return [...ocelEntities, ...resourceEntities, ...taskEntity];
-  }, [ocels, resources, tasks]);
+    return [
+      ...ocelEntities,
+      ...logEntities,
+      ...resourceEntities,
+      ...taskEntity,
+    ];
+  }, [ocels, logs, resources, tasks]);
 
   const entities: Entity[] = useMemo(() => {
     const searchTerm = debouncedSearch?.trim().toLowerCase();

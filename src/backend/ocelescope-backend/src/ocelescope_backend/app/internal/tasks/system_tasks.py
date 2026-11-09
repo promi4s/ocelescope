@@ -2,7 +2,7 @@ import traceback
 import zipfile
 from pathlib import Path
 from tempfile import NamedTemporaryFile
-from typing import Literal
+from typing import Literal, NotRequired
 
 from typing_extensions import TypedDict
 
@@ -10,6 +10,7 @@ from ocelescope import OCEL, ResourceBase
 from ocelescope_backend.app.internal.config import config
 from ocelescope_backend.app.internal.registry import (
     archive_handlers,
+    log_registry,
     resource_registry,
 )
 from ocelescope_backend.app.internal.session import Session
@@ -32,6 +33,8 @@ from ocelescope_backend.app.sse_manager import (
 class ImportMetadata(TypedDict):
     fileName: str
     uploaded_at: str
+    logTypeLabel: NotRequired[str]
+    """Label of the log format being imported, so pending uploads can show it."""
 
 
 def _import_ocel(
@@ -132,11 +135,11 @@ def _import_resource(
             if size > config.ARCHIVE_MAX_UNCOMPRESSED_BYTES:
                 raise ArchiveError("The uploaded resource is too large to unpack")
 
-        resource_class = resource_registry.get_resource_class(
+        resource_class = resource_registry.get_class(
             ResourceBase.read_schema_hash(file_path)
         )
         with resource_class.read(
-            file_path, resolve=resource_registry.get_resource_class
+            file_path, resolve=resource_registry.get_class
         ) as resource:
             session.add_resource(resource, name=name, source_id=source_id)
     finally:
@@ -149,6 +152,30 @@ def _import_resource(
             notification_type="info",
         ),
         InvalidationRequest(routes=["resources", "tasks"]),
+    ]
+
+
+def _import_log(
+    session: Session,
+    file_path: Path,
+    name: str,
+    format: str,
+    source_id: str | None = None,
+) -> list[SystemNotification | InvalidationRequest]:
+    try:
+        log_class = log_registry.get_class(format)
+        with log_class.read(file_path) as log:
+            session.add_log(log, name=name, source_id=source_id)
+    finally:
+        file_path.unlink(missing_ok=True)
+
+    return [
+        SystemNotification(
+            title="Log successfully uploaded",
+            message=f"{name} uploaded successfully",
+            notification_type="info",
+        ),
+        InvalidationRequest(routes=["logs", "tasks"]),
     ]
 
 
@@ -261,4 +288,32 @@ def import_resource(
     name = Path(metadata["fileName"]).stem
     return _import_resource(
         session=session, file_path=file_path, name=name, source_id=task_id
+    )
+
+
+@system_task(name="importLog")
+def import_log(
+    session: Session,
+    file_path: Path,
+    metadata: ImportMetadata,
+    format: str,
+    task_id: str | None = None,
+):
+    file_name = metadata["fileName"]
+    # "plant.sensor.csv" names the log "plant", not "plant.sensor".
+    suffix = next(
+        (
+            suffix
+            for suffix in log_registry.get_class(format).suffixes
+            if file_name.lower().endswith(suffix) and len(file_name) > len(suffix)
+        ),
+        None,
+    )
+    name = file_name[: -len(suffix)] if suffix else Path(file_name).stem
+    return _import_log(
+        session=session,
+        file_path=file_path,
+        name=name,
+        format=format,
+        source_id=task_id,
     )
