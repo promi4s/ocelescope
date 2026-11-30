@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 from datetime import UTC, datetime, timedelta
-from typing import Any, NotRequired, Protocol, TypedDict
+from typing import Any, Literal, NotRequired, Protocol, TypedDict
 
 import duckdb
 import polars as pl
@@ -32,6 +32,8 @@ from ocelescope.util.sql import ident, literal
 from pydantic import Field
 
 Time = str | datetime
+
+Mode = Literal["include", "exclude"]
 
 START = datetime(2024, 1, 1)
 
@@ -90,7 +92,9 @@ def _unique(kind: str, ids: list[str]) -> set[str]:
     return seen
 
 
-def _check(kind: str, relations: Sequence[RelationRow], sources, targets) -> None:
+def _check(
+    kind: str, relations: Sequence[RelationRow], sources: set[str], targets: set[str]
+) -> None:
     for relation in relations:
         if relation["source"] not in sources:
             raise ValueError(f"{kind} from unknown id {relation['source']!r}")

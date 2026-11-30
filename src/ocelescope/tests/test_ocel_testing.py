@@ -6,6 +6,7 @@ import pytest
 from ocel_testing import (
     LogData,
     MakeLog,
+    Queryable,
     build_log,
     e2o_pairs,
     event_ids,
@@ -34,7 +35,7 @@ EID, OID, ACTIVITY = ident(EID_COL), ident(OID_COL), ident(ACTIVITY_COL)
 TYPE, TIME, QUALIFIER = ident(OTYPE_COL), ident(TIMESTAMP_COL), ident(E2O_QUALIFIER)
 
 
-def _rows(log, query):
+def _rows(log: Queryable, query: str):
     return log.sql(query).fetchall()
 
 
@@ -149,7 +150,7 @@ class TestValidation:
         ],
         ids=["object", "event"],
     )
-    def test_duplicate_ids_are_refused(self, log):
+    def test_duplicate_ids_are_refused(self, log: LogData):
         with pytest.raises(ValueError, match="duplicate"):
             build_log(**log)
 
@@ -175,7 +176,7 @@ class TestValidation:
         ],
         ids=["e2o-event", "e2o-object", "o2o-source", "o2o-target"],
     )
-    def test_relations_to_unknown_ids_are_refused(self, log):
+    def test_relations_to_unknown_ids_are_refused(self, log: LogData):
         with pytest.raises(ValueError, match="unknown"):
             build_log(**log)
 

@@ -5,6 +5,7 @@ import pytest
 from ocel_testing import KeepIds, MakeLog, event_ids, object_ids, snapshot
 from ocelescope.ocel.constants.pm4py import ACTIVITY_COL, EID_COL
 from ocelescope.ocel.constants.tables import E2O_TABLE, EVENTS_TABLE, OBJECTS_TABLE
+from ocelescope.ocel.core import OCEL
 from ocelescope.ocel.view import OCELView, Step, ViewOperation
 from ocelescope.util.sql import ident, literal
 
@@ -55,7 +56,7 @@ class KeepLoaded(ViewOperation):
 
 
 @pytest.fixture
-def log(make_log: MakeLog):
+def log(make_log: MakeLog) -> OCEL:
     return make_log(
         objects=[{"id": "o1", "type": "order"}, {"id": "o2", "type": "order"}],
         events=[
@@ -72,7 +73,7 @@ def log(make_log: MakeLog):
 
 
 class TestSettingTables:
-    def test_setting_a_table_changes_the_view(self, log):
+    def test_setting_a_table_changes_the_view(self, log: OCEL):
         with OCELView(log) as view:
             view.apply(
                 SetTable(
@@ -86,30 +87,30 @@ class TestSettingTables:
             ).fetchall()
             assert {a for (a,) in activities} == {"PLACE", "PAY", "SHIP"}
 
-    def test_setting_a_table_leaves_the_log_untouched(self, log):
+    def test_setting_a_table_leaves_the_log_untouched(self, log: OCEL):
         before = snapshot(log)
         with OCELView(log) as view:
             view.apply(SetTable(EVENTS_TABLE, "FROM {events} LIMIT 0"))
             assert event_ids(view) == set()
         assert snapshot(log) == before
 
-    def test_setting_an_unknown_table_is_refused(self, log):
+    def test_setting_an_unknown_table_is_refused(self, log: OCEL):
         with OCELView(log) as view, pytest.raises(KeyError):
             view.apply(SetTable("nothing", "FROM {events}"))
 
 
 class TestKeep:
-    def test_keep_narrows_events_to_the_given_ids(self, log):
+    def test_keep_narrows_events_to_the_given_ids(self, log: OCEL):
         with OCELView(log) as view:
             view.apply(KeepIds(EVENTS_TABLE, {"e1", "e3"}))
             assert event_ids(view) == {"e1", "e3"}
 
-    def test_keep_narrows_objects_to_the_given_ids(self, log):
+    def test_keep_narrows_objects_to_the_given_ids(self, log: OCEL):
         with OCELView(log) as view:
             view.apply(KeepIds(OBJECTS_TABLE, {"o2"}))
             assert object_ids(view) == {"o2"}
 
-    def test_keep_cannot_restore_an_id_an_earlier_step_dropped(self, log):
+    def test_keep_cannot_restore_an_id_an_earlier_step_dropped(self, log: OCEL):
         with OCELView(log) as view:
             view.apply(KeepIds(EVENTS_TABLE, {"e1", "e2"}))
             assert event_ids(view) == {"e1", "e2"}
@@ -117,38 +118,38 @@ class TestKeep:
             view.apply(KeepIds(EVENTS_TABLE, {"e2", "e3"}))
             assert event_ids(view) == {"e2"}
 
-    def test_keep_accepts_ids_the_log_does_not_have(self, log):
+    def test_keep_accepts_ids_the_log_does_not_have(self, log: OCEL):
         with OCELView(log) as view:
             view.apply(KeepIds(EVENTS_TABLE, {"e1", "missing"}))
             assert event_ids(view) == {"e1"}
 
-    def test_keep_with_no_ids_empties_the_table(self, log):
+    def test_keep_with_no_ids_empties_the_table(self, log: OCEL):
         with OCELView(log) as view:
             view.apply(KeepIds(EVENTS_TABLE, set()))
             assert event_ids(view) == set()
 
-    def test_keep_is_refused_for_tables_other_than_events_and_objects(self, log):
+    def test_keep_is_refused_for_tables_other_than_events_and_objects(self, log: OCEL):
         with OCELView(log) as view, pytest.raises(KeyError):
             view.apply(Keep(E2O_TABLE))
 
 
 class TestStoredTables:
-    def test_a_materialized_table_can_be_read(self, log):
+    def test_a_materialized_table_can_be_read(self, log: OCEL):
         with OCELView(log) as view:
             view.apply(KeepMaterialized("e2"))
             assert event_ids(view) == {"e2"}
 
-    def test_a_loaded_table_can_be_read(self, log):
+    def test_a_loaded_table_can_be_read(self, log: OCEL):
         with OCELView(log) as view:
             view.apply(KeepLoaded())
             assert event_ids(view) == {"e3"}
 
-    def test_one_step_can_store_the_same_name_twice(self, log):
+    def test_one_step_can_store_the_same_name_twice(self, log: OCEL):
         with OCELView(log) as view:
             view.apply(KeepMaterializedTwice())
             assert event_ids(view) == {"e1", "e2"}
 
-    def test_steps_can_store_the_same_name(self, log):
+    def test_steps_can_store_the_same_name(self, log: OCEL):
         with OCELView(log) as view:
             view.apply(KeepMaterialized("e1"))
             assert event_ids(view) == {"e1"}
