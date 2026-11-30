@@ -4,6 +4,8 @@ from datetime import datetime
 
 import pytest
 from ocel_testing import (
+    LogData,
+    MakeLog,
     build_log,
     e2o_pairs,
     event_ids,
@@ -37,7 +39,7 @@ def _rows(log, query):
 
 
 class TestEvents:
-    def test_events_arrive_with_their_activity_and_attributes(self, make_log):
+    def test_events_arrive_with_their_activity_and_attributes(self, make_log: MakeLog):
         log = make_log(
             events=[
                 {"id": "e1", "type": "place", "attributes": {"channel": "web"}},
@@ -50,7 +52,7 @@ class TestEvents:
             f"FROM {EVENTS_TABLE} ORDER BY {EID}",
         ) == [("e1", "place", "web", None), ("e2", "pay", None, 10)]
 
-    def test_events_without_time_are_an_hour_apart(self, make_log):
+    def test_events_without_time_are_an_hour_apart(self, make_log: MakeLog):
         log = make_log(
             events=[
                 {"id": "e1", "type": "place"},
@@ -64,7 +66,7 @@ class TestEvents:
             (datetime(2024, 1, 1, 2),),
         ]
 
-    def test_time_with_an_offset_is_stored_as_utc(self, make_log):
+    def test_time_with_an_offset_is_stored_as_utc(self, make_log: MakeLog):
         log = make_log(
             events=[{"id": "e1", "type": "pay", "time": "2024-03-01T00:00:00+01:00"}]
         )
@@ -74,7 +76,7 @@ class TestEvents:
 
 
 class TestObjects:
-    def test_objects_arrive_with_their_type(self, make_log):
+    def test_objects_arrive_with_their_type(self, make_log: MakeLog):
         log = make_log(
             objects=[{"id": "o1", "type": "order"}, {"id": "c1", "type": "customer"}]
         )
@@ -82,7 +84,7 @@ class TestObjects:
             log, f"SELECT {OID}, {TYPE} FROM {OBJECTS_TABLE} ORDER BY {OID}"
         ) == [("c1", "customer"), ("o1", "order")]
 
-    def test_untimed_attributes_are_static(self, make_log):
+    def test_untimed_attributes_are_static(self, make_log: MakeLog):
         log = make_log(
             objects=[
                 {"id": "o1", "type": "order", "attributes": {"price": 10}},
@@ -95,7 +97,7 @@ class TestObjects:
             2.5,
         ]
 
-    def test_a_timed_value_makes_an_attribute_dynamic(self, make_log):
+    def test_a_timed_value_makes_an_attribute_dynamic(self, make_log: MakeLog):
         log = make_log(
             objects=[
                 {
@@ -116,7 +118,7 @@ class TestObjects:
 
 
 class TestRelations:
-    def test_e2o_arrives_with_its_qualifier(self, make_log):
+    def test_e2o_arrives_with_its_qualifier(self, make_log: MakeLog):
         log = make_log(
             objects=[{"id": "o1", "type": "order"}, {"id": "c1", "type": "customer"}],
             events=[{"id": "e1", "type": "place"}],
@@ -130,7 +132,7 @@ class TestRelations:
             f"SELECT {EID}, {OID}, {QUALIFIER} FROM {E2O_TABLE} ORDER BY {OID}",
         ) == [("e1", "c1", "customer"), ("e1", "o1", None)]
 
-    def test_o2o_arrives_with_its_qualifier(self, make_log):
+    def test_o2o_arrives_with_its_qualifier(self, make_log: MakeLog):
         log = make_log(
             objects=[{"id": "c1", "type": "customer"}, {"id": "o1", "type": "order"}],
             o2o=[{"source": "c1", "target": "o1", "qualifier": "places"}],
@@ -178,7 +180,7 @@ class TestValidation:
             build_log(**log)
 
 
-SMALL_LOG = {
+SMALL_LOG: LogData = {
     "objects": [
         {"id": "o1", "type": "order", "attributes": {"price": 10}},
         {"id": "i1", "type": "item"},
@@ -190,12 +192,12 @@ SMALL_LOG = {
 
 
 class TestOnDisk:
-    def test_file_log_holds_the_same_tables(self, make_log):
+    def test_file_log_holds_the_same_tables(self, make_log: MakeLog):
         assert snapshot(make_log(**SMALL_LOG, on_disk=True)) == snapshot(
             make_log(**SMALL_LOG)
         )
 
-    def test_file_log_is_read_only(self, make_log):
+    def test_file_log_is_read_only(self, make_log: MakeLog):
         log = make_log(**SMALL_LOG, on_disk=True)
         assert _rows(
             log,
@@ -204,7 +206,7 @@ class TestOnDisk:
         ) == [(True, True)]
 
 
-def test_empty_log(make_log):
+def test_empty_log(make_log: MakeLog):
     log = make_log()
     assert event_ids(log) == set()
     assert object_ids(log) == set()

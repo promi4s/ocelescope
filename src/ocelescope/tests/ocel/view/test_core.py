@@ -5,14 +5,14 @@ from pathlib import Path
 
 import duckdb
 import pytest
-from ocel_testing import KeepIds, event_ids, object_ids, snapshot
+from ocel_testing import KeepIds, LogData, MakeLog, event_ids, object_ids, snapshot
 from ocelescope.ocel.constants.pm4py import ACTIVITY_COL, EID_COL
 from ocelescope.ocel.constants.tables import EVENTS_TABLE, OBJECTS_TABLE
 from ocelescope.ocel.core import OCEL
 from ocelescope.ocel.view import Clean, OCELView, Step, ViewOperation
 from ocelescope.util.sql import ident, literal
 
-ORDERS = {
+ORDERS: LogData = {
     "objects": [
         {"id": "c1", "type": "customer", "attributes": {"name": "Ada"}},
         {
@@ -66,17 +66,17 @@ class KeepActivity(ViewOperation):
 
 
 @pytest.fixture(params=[False, True], ids=["memory", "file"])
-def log(request, make_log) -> OCEL:
+def log(request, make_log: MakeLog) -> OCEL:
     return make_log(**ORDERS, on_disk=request.param)
 
 
 @pytest.fixture
-def file_log(make_log) -> OCEL:
+def file_log(make_log: MakeLog) -> OCEL:
     return make_log(**ORDERS, on_disk=True)
 
 
 @pytest.fixture
-def memory_log(make_log) -> OCEL:
+def memory_log(make_log: MakeLog) -> OCEL:
     return make_log(**ORDERS)
 
 
@@ -139,7 +139,7 @@ class TestApply:
             view.apply(KeepActivity("PAY"), UppercaseActivities())
             assert event_ids(view) == set()
 
-    def test_separate_applies_equal_one_apply(self, make_log):
+    def test_separate_applies_equal_one_apply(self, make_log: MakeLog):
         with (
             OCELView(make_log(**ORDERS)) as together,
             OCELView(make_log(**ORDERS)) as apart,

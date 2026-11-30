@@ -1,13 +1,11 @@
 from __future__ import annotations
 
-from collections.abc import Callable, Iterator, Sequence
+from collections.abc import Iterator, Sequence
 from pathlib import Path
 
 import pytest
-from ocel_testing import EventRow, ObjectRow, RelationRow, build_log
+from ocel_testing import EventRow, MakeLog, ObjectRow, RelationRow, build_log
 from ocelescope.ocel.core import OCEL
-
-MakeLog = Callable[..., OCEL]
 
 
 @pytest.fixture

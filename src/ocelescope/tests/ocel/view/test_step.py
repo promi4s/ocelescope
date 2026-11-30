@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import pyarrow as pa
 import pytest
-from ocel_testing import KeepIds, event_ids, object_ids, snapshot
+from ocel_testing import KeepIds, MakeLog, event_ids, object_ids, snapshot
 from ocelescope.ocel.constants.pm4py import ACTIVITY_COL, EID_COL
 from ocelescope.ocel.constants.tables import E2O_TABLE, EVENTS_TABLE, OBJECTS_TABLE
 from ocelescope.ocel.view import OCELView, Step, ViewOperation
@@ -55,7 +55,7 @@ class KeepLoaded(ViewOperation):
 
 
 @pytest.fixture
-def log(make_log):
+def log(make_log: MakeLog):
     return make_log(
         objects=[{"id": "o1", "type": "order"}, {"id": "o2", "type": "order"}],
         events=[

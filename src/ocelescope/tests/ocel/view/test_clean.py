@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from ocel_testing import (
     KeepIds,
+    MakeLog,
     changed_object_ids,
     e2o_pairs,
     event_ids,
@@ -14,7 +15,7 @@ from ocelescope.ocel.view import Clean, OCELView
 
 
 class TestCleanLog:
-    def test_clean_log_is_unchanged(self, make_log):
+    def test_clean_log_is_unchanged(self, make_log: MakeLog):
         log = make_log(
             objects=[{"id": "o1", "type": "order"}, {"id": "i1", "type": "item"}],
             events=[{"id": "e1", "type": "place"}],
@@ -27,7 +28,7 @@ class TestCleanLog:
 
 
 class TestDanglingRelations:
-    def test_e2o_to_a_dropped_event_is_removed(self, make_log):
+    def test_e2o_to_a_dropped_event_is_removed(self, make_log: MakeLog):
         log = make_log(
             objects=[{"id": "o1", "type": "order"}],
             events=[{"id": "e1", "type": "place"}, {"id": "e2", "type": "place"}],
@@ -40,7 +41,7 @@ class TestDanglingRelations:
             view.apply(Clean())
             assert e2o_pairs(view) == {("e1", "o1")}
 
-    def test_e2o_to_a_dropped_object_is_removed(self, make_log):
+    def test_e2o_to_a_dropped_object_is_removed(self, make_log: MakeLog):
         log = make_log(
             objects=[{"id": "o1", "type": "order"}, {"id": "o2", "type": "order"}],
             events=[{"id": "e1", "type": "place"}],
@@ -53,7 +54,7 @@ class TestDanglingRelations:
             view.apply(Clean())
             assert e2o_pairs(view) == {("e1", "o1")}
 
-    def test_o2o_to_a_dropped_object_is_removed(self, make_log):
+    def test_o2o_to_a_dropped_object_is_removed(self, make_log: MakeLog):
         log = make_log(
             objects=[{"id": "o1", "type": "order"}, {"id": "i1", "type": "item"}],
             events=[{"id": "e1", "type": "place"}],
@@ -69,7 +70,7 @@ class TestDanglingRelations:
 
 
 class TestUnrelatedEntities:
-    def test_object_in_no_relation_is_dropped(self, make_log):
+    def test_object_in_no_relation_is_dropped(self, make_log: MakeLog):
         log = make_log(
             objects=[{"id": "o1", "type": "order"}, {"id": "o2", "type": "order"}],
             events=[{"id": "e1", "type": "place"}],
@@ -79,7 +80,7 @@ class TestUnrelatedEntities:
             view.apply(Clean())
             assert object_ids(view) == {"o1"}
 
-    def test_object_only_in_o2o_is_kept(self, make_log):
+    def test_object_only_in_o2o_is_kept(self, make_log: MakeLog):
         log = make_log(
             objects=[
                 {"id": "o1", "type": "order"},
@@ -95,7 +96,7 @@ class TestUnrelatedEntities:
             assert object_ids(view) == {"o1", "i1", "i2"}
             assert o2o_pairs(view) == {("i1", "i2")}
 
-    def test_event_without_e2o_is_dropped(self, make_log):
+    def test_event_without_e2o_is_dropped(self, make_log: MakeLog):
         log = make_log(
             objects=[{"id": "o1", "type": "order"}],
             events=[{"id": "e1", "type": "place"}, {"id": "e2", "type": "place"}],
@@ -107,7 +108,7 @@ class TestUnrelatedEntities:
 
 
 class TestCascades:
-    def test_object_whose_events_were_all_dropped_is_dropped(self, make_log):
+    def test_object_whose_events_were_all_dropped_is_dropped(self, make_log: MakeLog):
         log = make_log(
             objects=[{"id": "o1", "type": "order"}, {"id": "o2", "type": "order"}],
             events=[{"id": "e1", "type": "place"}, {"id": "e2", "type": "place"}],
@@ -120,7 +121,7 @@ class TestCascades:
             view.apply(Clean())
             assert object_ids(view) == {"o1"}
 
-    def test_event_whose_objects_were_all_dropped_is_dropped(self, make_log):
+    def test_event_whose_objects_were_all_dropped_is_dropped(self, make_log: MakeLog):
         log = make_log(
             objects=[{"id": "o1", "type": "order"}, {"id": "o2", "type": "order"}],
             events=[{"id": "e1", "type": "place"}, {"id": "e2", "type": "place"}],
@@ -135,7 +136,7 @@ class TestCascades:
 
 
 class TestObjectChanges:
-    def test_changes_of_a_dropped_object_are_removed(self, make_log):
+    def test_changes_of_a_dropped_object_are_removed(self, make_log: MakeLog):
         log = make_log(
             objects=[
                 {"id": "o1", "type": "order", "attributes": {"price": 10}},

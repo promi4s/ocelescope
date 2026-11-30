@@ -367,12 +367,12 @@
       },
       "ActivityFilter": {
         "properties": {
-          "event_types": {
+          "activities": {
             "items": {
               "type": "string"
             },
             "type": "array",
-            "title": "Event Types",
+            "title": "Activities",
             "fieldType": "event_type"
           },
           "mode": {
@@ -392,7 +392,7 @@
         },
         "type": "object",
         "required": [
-          "event_types",
+          "activities",
           "type"
         ],
         "title": "ActivityFilter",

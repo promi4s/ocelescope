@@ -26,8 +26,10 @@ from ocelescope.ocel.constants.tables import (
     OBJECTS_TABLE,
 )
 from ocelescope.ocel.core import OCEL
+from ocelescope.ocel.filter.base import BaseFilter
 from ocelescope.ocel.view import Step, ViewOperation
 from ocelescope.util.sql import ident, literal
+from pydantic import Field
 
 Time = str | datetime
 
@@ -57,6 +59,13 @@ class RelationRow(TypedDict):
     source: str
     target: str
     qualifier: NotRequired[str]
+
+
+class LogData(TypedDict, total=False):
+    objects: Sequence[ObjectRow]
+    events: Sequence[EventRow]
+    e2o: Sequence[RelationRow]
+    o2o: Sequence[RelationRow]
 
 
 def _timestamp(value: Time) -> datetime:
@@ -182,6 +191,17 @@ def build_log(
     return log
 
 
+class MakeLog(Protocol):
+    def __call__(
+        self,
+        objects: Sequence[ObjectRow] = (),
+        events: Sequence[EventRow] = (),
+        e2o: Sequence[RelationRow] = (),
+        o2o: Sequence[RelationRow] = (),
+        on_disk: bool = False,
+    ) -> OCEL: ...
+
+
 class Queryable(Protocol):
     def sql(self, query: str) -> duckdb.DuckDBPyRelation: ...
 
@@ -245,3 +265,25 @@ class KeepIds(ViewOperation):
             self.table,
             f"SELECT unnest([{values}]::VARCHAR[]) AS {ident(column)}",
         )
+
+
+class KeepIdsFilter(BaseFilter):
+    table: str
+    ids: set[str]
+
+    def build(self, step: Step) -> None:
+        KeepIds(self.table, self.ids).build(step)
+
+
+class Spy(BaseFilter):
+    events: set[str] = Field(default_factory=set)
+    objects: set[str] = Field(default_factory=set)
+
+    def build(self, step: Step) -> None:
+        self.events = _step_ids(step, EVENTS_TABLE, EID_COL)
+        self.objects = _step_ids(step, OBJECTS_TABLE, OID_COL)
+
+
+def _step_ids(step: Step, table: str, column: str) -> set[str]:
+    rows = step.sql(f"SELECT {ident(column)} FROM {step[table]}").fetchall()
+    return {row[0] for row in rows}
