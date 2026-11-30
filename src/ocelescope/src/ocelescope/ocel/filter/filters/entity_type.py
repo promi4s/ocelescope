@@ -1,4 +1,5 @@
-from typing import Annotated, Literal, TypeAlias
+import warnings
+from typing import Annotated, Literal
 
 from pydantic import Field
 
@@ -19,20 +20,28 @@ def _selected(
 class ActivityFilter(BaseFilter):
     """Keep the events of the given activities."""
 
-    event_types: Annotated[
+    activities: Annotated[
         list[str], Field(json_schema_extra={"fieldType": "event_type"})
     ]
-    mode: Literal["exclude", "include"] = "exclude"
+    mode: Literal["exclude", "include"] = "include"
 
     def build(self, step: Step) -> None:
         step.keep(
             EVENTS_TABLE,
             f"SELECT {ident(EID_COL)} FROM {step[EVENTS_TABLE]} "
-            f"WHERE {_selected(ACTIVITY_COL, self.event_types, self.mode)}",
+            f"WHERE {_selected(ACTIVITY_COL, self.activities, self.mode)}",
         )
 
 
-EventTypeFilter: TypeAlias = ActivityFilter
+def EventTypeFilter(
+    event_types: list[str], mode: Literal["exclude", "include"] = "exclude"
+) -> ActivityFilter:
+    warnings.warn(
+        "EventTypeFilter is deprecated, use ActivityFilter(activities=...)",
+        DeprecationWarning,
+        stacklevel=2,
+    )
+    return ActivityFilter(activities=event_types, mode=mode)
 
 
 class ObjectTypeFilter(BaseFilter):
