@@ -5,6 +5,7 @@
     "Ocelescope",
     "Promi4s",
     "OCEL",
+    "opentag",
     "evictable",
     "OCELs",
     "OCPM",
@@ -199,7 +200,9 @@
     "sqltypes",
     "utinyint",
     "usmallint",
-    "uhugeint"
+    "uhugeint",
+    "setpgrp",
+    "killpg"
   ],
   "ignorePaths": [
     "pnpm-lock.yaml",

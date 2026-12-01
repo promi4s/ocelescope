@@ -1,7 +1,7 @@
 {
   "name": "@ocelescope/core",
   "type": "module",
-  "version": "0.11.0",
+  "version": "0.13.0",
   "description": "Core React component and style library for Ocelescope (Mantine + React Query).",
   "author": "G\u00f6rkem-Emre \u00d6zt\u00fcrk <goerkem.oeztuerk@rwth-aachen.de>",
   "license": "MIT",
@@ -33,7 +33,11 @@
     "typecheck": "tsc --noEmit"
   },
   "peerDependencies": {
+    "@dnd-kit/core": "catalog:",
+    "@dnd-kit/sortable": "catalog:",
+    "@dnd-kit/utilities": "catalog:",
     "@mantine/core": "catalog:",
+    "@mantine/dates": "catalog:",
     "@mantine/dropzone": "catalog:",
     "@mantine/hooks": "catalog:",
     "@mantine/notifications": "catalog:",
@@ -47,6 +51,8 @@
     "clsx": "catalog:",
     "content-disposition-attachment": "catalog:",
     "dayjs": "catalog:",
+    "echarts": "catalog:",
+    "echarts-for-react": "catalog:",
     "file-saver": "catalog:",
     "lucide-react": "catalog:",
     "mantine-datatable": "catalog:",
@@ -54,6 +60,8 @@
     "qs": "catalog:",
     "react": "catalog:",
     "react-dom": "catalog:",
+    "react-hook-form": "catalog:",
+    "saxes": "catalog:",
     "zod": "catalog:",
     "zustand": "catalog:"
   },
@@ -67,7 +75,10 @@
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",
     "@xyflow/react": "catalog:",
+    "echarts": "catalog:",
+    "echarts-for-react": "catalog:",
     "qs": "catalog:",
+    "saxes": "catalog:",
     "tsdown": "catalog:",
     "typescript": "catalog:"
   }

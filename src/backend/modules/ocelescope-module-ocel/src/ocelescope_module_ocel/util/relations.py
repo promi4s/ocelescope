@@ -31,7 +31,7 @@ from ocelescope_backend.app.internal.model.base import PaginatedResponse
 
 from ocelescope import OCEL
 from ocelescope_module_ocel.models import (
-    AttributeBin,
+    Bin,
     RelationCombination,
     RelationCountDistribution,
     RelationCountSummary,
@@ -74,7 +74,7 @@ def _normalized_relation(kind: RelationKind, direction: Direction) -> str:
     return (
         f"SELECT {src[0]} AS src_id, {src[1]} AS src_type, "
         f"{tgt[0]} AS tgt_id, {tgt[1]} AS tgt_type, "
-        f"r.{ident(QUALIFIER)} AS qualifier FROM {base}"
+        f"NULLIF(r.{ident(QUALIFIER)}, '') AS qualifier FROM {base}"
     )
 
 
@@ -109,8 +109,7 @@ def relation_summary(
     key_sql = ", ".join(keys)
 
     params: list[object] = []
-    # A qualifier-grouped row needs a qualifier (drop null-qualifier relations).
-    conditions = ["qualifier IS NOT NULL"] if with_qualifier else []
+    conditions: list[str] = []
     for column, values in (
         ("src_type", source_types),
         ("tgt_type", target_types),
@@ -305,7 +304,7 @@ def count_distribution(
         min=low,
         max=high,
         bins=[
-            AttributeBin(
+            Bin(
                 start=low + i * width,
                 end=high if i == n - 1 else low + (i + 1) * width,
                 count=int(counts.get(i, 0)),

@@ -1,7 +1,7 @@
 {
   "name": "@ocelescope/plugin-components",
   "type": "module",
-  "version": "0.11.0",
+  "version": "0.13.0",
   "description": "Renders a plugin method's configuration schema as a Mantine form, including Ocelescope's custom OCEL, computed, code and slider fields.",
   "author": "Görkem-Emre Öztürk <goerkem.oeztuerk@rwth-aachen.de>",
   "license": "MIT",
@@ -37,6 +37,7 @@
     "@mantine/hooks": "catalog:",
     "@monaco-editor/react": "catalog:",
     "@ocelescope/api-base": "workspace:^",
+    "@ocelescope/core": "workspace:^",
     "@ocelescope/api-client": "workspace:^",
     "@ocelescope/resources": "workspace:^",
     "@rjsf/core": "catalog:",

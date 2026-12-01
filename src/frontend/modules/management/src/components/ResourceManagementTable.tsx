@@ -23,6 +23,7 @@ import {
 } from "@ocelescope/api-base";
 import {
   FullScreenUpload,
+  OCELMappingWindow,
   UploadSection,
   useDownloadOCEL,
   useDownloadResource,
@@ -42,10 +43,6 @@ import dayjs, { formatDateTime } from "../util/dayjs";
 import EntityActionsMenu, { type OcelExtension } from "./EntityActionsMenu";
 import { XESExportWindow } from "./XESExportWindow";
 
-/** The type badge of a pending upload: its log format's label, else OCEL. */
-const taskTypeName = (metadata: Record<string, unknown>) =>
-  typeof metadata.logTypeLabel === "string" ? metadata.logTypeLabel : "OCEL";
-
 const ResourceManagementTable: React.FC = () => {
   const { data: ocels = [] } = useGetOcels();
   const { data: resources = [] } = useResources();
@@ -61,6 +58,10 @@ const ResourceManagementTable: React.FC = () => {
   const [exportOcelId, setExportOcelId] = useState<string | undefined>(
     undefined,
   );
+
+  const [mappedOcel, setMappedOcel] = useState<
+    { id: string; name: string } | undefined
+  >(undefined);
 
   const { download: downloadOCEL } = useDownloadOCEL();
   const { download: downloadResource } = useDownloadResource();
@@ -130,7 +131,7 @@ const ResourceManagementTable: React.FC = () => {
   const allEntityTypes = useMemo(
     () => [
       ...new Set([
-        ...tasks.map(({ metadata }) => taskTypeName(metadata)),
+        ...tasks.map(({ log_type_label }) => log_type_label ?? "OCEL"),
         ...(ocels.length > 0 ? ["OCEL"] : []),
         ...logs.map(({ log_type_label }) => log_type_label),
         ...resources.map(({ resource_type_label }) => resource_type_label),
@@ -178,14 +179,16 @@ const ResourceManagementTable: React.FC = () => {
       }),
     );
 
-    const taskEntity = tasks.map<Entity>(({ id, metadata, name }) => ({
-      id: id,
-      createdAt: dayjs(metadata.uploaded_at as string).toISOString(),
-      name: metadata.fileName as string,
-      entityTypeName: taskTypeName(metadata),
-      type: name === "importLog" ? "log" : "ocel",
-      isUploading: true,
-    }));
+    const taskEntity = tasks.map<Entity>(
+      ({ id, file_name, log_type_label, created_at }) => ({
+        id: id,
+        createdAt: dayjs(created_at).toISOString(),
+        name: file_name,
+        entityTypeName: log_type_label ?? "OCEL",
+        type: log_type_label ? "log" : "ocel",
+        isUploading: true,
+      }),
+    );
 
     return [
       ...ocelEntities,
@@ -363,6 +366,7 @@ const ResourceManagementTable: React.FC = () => {
             onInspect={setViewedResource}
             onDownloadOcel={downloadOcelAs}
             onExportAsXes={setExportOcelId}
+            onCreateMapping={setMappedOcel}
             onDownloadResource={downloadResource}
             onDownloadResourceAsPnml={downloadResourceAsPnml}
             onDelete={deleteEntity}
@@ -398,6 +402,11 @@ const ResourceManagementTable: React.FC = () => {
         key={exportOcelId}
         ocelId={exportOcelId}
         onClose={() => setExportOcelId(undefined)}
+      />
+      <OCELMappingWindow
+        key={mappedOcel?.id}
+        ocel={mappedOcel}
+        onClose={() => setMappedOcel(undefined)}
       />
       {hasEntities ? (
         <>

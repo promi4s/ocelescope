@@ -1,15 +1,13 @@
 import { MultiSelect, Select } from "@mantine/core";
-import { useDebouncedValue } from "@mantine/hooks";
 import {
+  type AttributeNamesEntityType,
+  useAttributeNames,
   useE2oQualifier,
-  useEventAttributes,
   useEventCounts,
-  useEventIds,
   useO2oQualifier,
-  useObjectAttributes,
   useObjectCounts,
-  useObjectIds,
 } from "@ocelescope/api-base";
+import { EventIdSelect, ObjectIdSelect } from "@ocelescope/core";
 import type { FieldProps } from "@rjsf/utils";
 import {
   type ComponentType,
@@ -17,29 +15,24 @@ import {
   useEffect,
   useEffectEvent,
   useMemo,
-  useState,
 } from "react";
+
 import type { OcelSelectProps } from "../../../types";
 import { FrequencyPicker } from "../components/R4pmInputs";
 import { usePluginForm } from "../context";
 
 const AttributeSelect =
-  (
-    useAttributes: typeof useObjectAttributes | typeof useEventAttributes,
-  ): React.FC<OcelSelectProps> =>
+  (entityType: AttributeNamesEntityType): React.FC<OcelSelectProps> =>
   ({ ocelId, isMulti, value, onChange, ...props }) => {
-    const { data: attributes } = useAttributes(ocelId);
+    const { data: names = [] } = useAttributeNames(ocelId, {
+      entity_type: entityType,
+    });
 
     const reset = useEffectEvent(() => onChange(isMulti ? [] : undefined));
 
     useEffect(() => {
       reset();
     }, [ocelId, isMulti]);
-
-    const names = useMemo(
-      () => [...new Set((attributes ?? []).map(({ name }) => name))],
-      [attributes],
-    );
 
     const SelectComponent = isMulti ? MultiSelect : Select;
 
@@ -126,26 +119,16 @@ const TypeSelect =
   };
 
 const IdSelect =
-  (
-    useIds: typeof useEventIds | typeof useObjectIds,
-  ): React.FC<OcelSelectProps> =>
+  (type: "events" | "objects"): React.FC<OcelSelectProps> =>
   ({ ocelId, isMulti, value, onChange, ...props }) => {
-    const [search, setSearch] = useState<string | undefined>();
-    const [debouncedSearch] = useDebouncedValue(search, 300);
-
-    const { data: ids } = useIds(ocelId, { search: debouncedSearch });
-
-    const SelectComponent = isMulti ? MultiSelect : Select;
-
+    const SelectComponent = type === "events" ? EventIdSelect : ObjectIdSelect;
     return (
       <SelectComponent
         {...props}
+        ocelId={ocelId ?? undefined}
         value={value ?? (isMulti ? [] : null)}
-        data={ids?.response}
         onChange={onChange}
-        searchValue={search}
-        onSearchChange={setSearch}
-        searchable
+        multiple={isMulti}
       />
     );
   };
@@ -176,10 +159,10 @@ const QualifierSelect =
 const OCEL_FIELDS: Record<string, ComponentType<OcelSelectProps>> = {
   event_type: TypeSelect(useEventCounts),
   object_type: TypeSelect(useObjectCounts),
-  event_attribute: AttributeSelect(useEventAttributes),
-  object_attribute: AttributeSelect(useObjectAttributes),
-  event_id: IdSelect(useEventIds),
-  object_id: IdSelect(useObjectIds),
+  event_attribute: AttributeSelect("events"),
+  object_attribute: AttributeSelect("objects"),
+  event_id: IdSelect("events"),
+  object_id: IdSelect("objects"),
   e2o_qualifier: QualifierSelect(useE2oQualifier),
   o2o_qualifier: QualifierSelect(useO2oQualifier),
 };

@@ -1,3 +1,4 @@
+export * from "./components/AttributeInput";
 export { default as AttributesTable } from "./components/AttributeTable";
 export { BarList } from "./components/BarList/BarList";
 export {
@@ -27,17 +28,25 @@ export {
   type SunburstChartProps,
 } from "./components/charts";
 export { FileDropzone } from "./components/Dropzone/Dropzone";
-export { FullScreenUpload } from "./components/Dropzone/FullScreenUpload";
 export { sseHandler } from "./components/EventHandler";
 export { HelpModal } from "./components/HelpModal/HelpModal";
 export { createModulesPage } from "./components/ModulePage";
+export { OCELMappingWindow } from "./components/OCELMappingWindow/OCELMappingWindow";
 export { OcelescopeApp } from "./components/OcelescopeApp";
 export { OcelescopeDocument } from "./components/OcelescopeDocument";
 export { OcelSelect } from "./components/OcelSelect/OcelSelect";
 export * from "./components/Pickers";
+export {
+  type Bin as RangeBin,
+  default as RangeView,
+  type Range as RangeValue,
+} from "./components/RangeView";
+export * from "./components/RelationGraphInput";
 export { default as RelationTable } from "./components/RelationTable";
-export { UploadModal } from "./components/UploadModal/UploadModal";
-export { UploadSection } from "./components/UploadSection/UploadSection";
+export { FullScreenUpload } from "./components/Upload/FullScreenUpload";
+export { UploadModal } from "./components/Upload/UploadModal";
+export { UploadSection } from "./components/Upload/UploadSection";
+export * from "./components/ViewBuilder";
 export { OCEL_FORMAT, useCurrentLog } from "./hooks/useCurrentLog";
 export { useCurrentOcel } from "./hooks/useCurrentOCEL";
 export {
