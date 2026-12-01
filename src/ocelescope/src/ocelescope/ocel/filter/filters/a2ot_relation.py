@@ -10,22 +10,18 @@ from ocelescope.ocel.constants.pm4py import (
     OTYPE_COL,
 )
 from ocelescope.ocel.constants.tables import E2O_TABLE, EVENTS_TABLE, OBJECTS_TABLE
-from ocelescope.ocel.filter import BaseFilter
-from ocelescope.ocel.view.step import Step
-from ocelescope.util.sql import ident, literal
-
-from ocelescope_module_filter.filters.attribute.sql import Mode, between
+from ocelescope.ocel.filter.base import BaseFilter, Step
+from ocelescope.util.sql import between, ident, literal
 
 
 class A2OTRelationFilter(BaseFilter):
     """Keep the objects that share an event of an activity with a given number of related objects of a type."""
 
-    type: Literal["a2ot_relation"]
     source: str
     target: str
     range: tuple[int | None, int | None]
     qualifier: str | None = None
-    mode: Mode = "include"
+    mode: Literal["include", "exclude"] = "include"
 
     def build(self, step: Step) -> None:
         eid, oid, activity = ident(EID_COL), ident(OID_COL), ident(ACTIVITY_COL)
