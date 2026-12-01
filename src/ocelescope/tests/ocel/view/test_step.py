@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import pyarrow as pa
 import pytest
+from duckdb import ColumnExpression, ConstantExpression
 from ocel_testing import KeepIds, MakeLog, event_ids, object_ids, snapshot
 from ocelescope.ocel.constants.pm4py import ACTIVITY_COL, EID_COL
 from ocelescope.ocel.constants.tables import E2O_TABLE, EVENTS_TABLE, OBJECTS_TABLE
@@ -31,6 +32,27 @@ class Keep(ViewOperation):
 
     def build(self, step: Step) -> None:
         step.keep(self.table, _ids("e1"))
+
+
+class KeepRelation(ViewOperation):
+    def build(self, step: Step) -> None:
+        events = step.relation(EVENTS_TABLE)
+        step.keep(
+            EVENTS_TABLE,
+            events.filter(ColumnExpression(EID_COL) != ConstantExpression("e2")),
+        )
+
+
+class KeepAntiJoinedRelation(ViewOperation):
+    def build(self, step: Step) -> None:
+        events = step.relation(EVENTS_TABLE)
+        dropped = events.filter(ColumnExpression(EID_COL) == ConstantExpression("e1"))
+        step.keep(
+            EVENTS_TABLE,
+            events.set_alias("events").join(
+                dropped.set_alias("dropped"), ident(EID_COL), how="anti"
+            ),
+        )
 
 
 class KeepMaterialized(ViewOperation):
@@ -127,6 +149,16 @@ class TestKeep:
         with OCELView(log) as view:
             view.apply(KeepIds(EVENTS_TABLE, set()))
             assert event_ids(view) == set()
+
+    def test_keep_accepts_a_relation(self, log: OCEL):
+        with OCELView(log) as view:
+            view.apply(KeepRelation())
+            assert event_ids(view) == {"e1", "e3"}
+
+    def test_keep_accepts_a_relation_joining_aliased_relations(self, log: OCEL):
+        with OCELView(log) as view:
+            view.apply(KeepAntiJoinedRelation())
+            assert event_ids(view) == {"e2", "e3"}
 
     def test_keep_is_refused_for_tables_other_than_events_and_objects(self, log: OCEL):
         with OCELView(log) as view, pytest.raises(KeyError):
