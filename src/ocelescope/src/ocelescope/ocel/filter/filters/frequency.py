@@ -4,9 +4,9 @@ from pydantic import Field
 
 from ocelescope.ocel.constants.pm4py import ACTIVITY_COL, EID_COL, OID_COL, OTYPE_COL
 from ocelescope.ocel.constants.tables import EVENTS_TABLE, OBJECTS_TABLE
-from ocelescope.ocel.filter.base import BaseFilter, Step, number_literal
+from ocelescope.ocel.filter.base import BaseFilter, Step
 from ocelescope.ocel.util.clean import surviving_ids
-from ocelescope.util.sql import ident
+from ocelescope.util.sql import ident, number_literal
 
 
 def _frequent(

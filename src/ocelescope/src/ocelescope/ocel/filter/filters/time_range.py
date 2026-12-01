@@ -2,13 +2,8 @@ from typing import Literal
 
 from ocelescope.ocel.constants.pm4py import EID_COL, TIMESTAMP_COL
 from ocelescope.ocel.constants.tables import EVENTS_TABLE
-from ocelescope.ocel.filter.base import (
-    BaseFilter,
-    Step,
-    timestamp_literal,
-    utc_bound,
-)
-from ocelescope.util.sql import ident
+from ocelescope.ocel.filter.base import BaseFilter, Step
+from ocelescope.util.sql import ident, timestamp_literal, utc_bound
 
 
 class TimeFrameFilter(BaseFilter):
