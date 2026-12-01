@@ -3,13 +3,22 @@ from __future__ import annotations
 from typing import Annotated, Literal, TypeAlias
 
 from ocelescope.ocel.filter import (
+    A2OTRelationFilter as _A2OTRelationFilter,
+)
+from ocelescope.ocel.filter import (
     ActivityFilter as _ActivityFilter,
 )
 from ocelescope.ocel.filter import (
     E2OCountFilter as _E2OCountFilter,
 )
 from ocelescope.ocel.filter import (
+    EventAttributeFilter as _EventAttributeFilter,
+)
+from ocelescope.ocel.filter import (
     O2OCountFilter as _O2OCountFilter,
+)
+from ocelescope.ocel.filter import (
+    ObjectAttributeFilter as _ObjectAttributeFilter,
 )
 from ocelescope.ocel.filter import (
     ObjectTypeFilter as _ObjectTypeFilter,
@@ -18,12 +27,6 @@ from ocelescope.ocel.filter import (
     TimeFrameFilter as _TimeFrameFilter,
 )
 from pydantic import Field
-
-from ocelescope_module_filter.filters.a2ot_relation import A2OTRelationFilter
-from ocelescope_module_filter.filters.attribute import (
-    EventAttributeFilter,
-    ObjectAttributeFilter,
-)
 
 FILTER_SOURCE = "FilterV1"
 
@@ -51,10 +54,28 @@ class ObjectTypeFilter(_ObjectTypeFilter):
     mode: Mode = "include"
 
 
+class EventAttributeFilter(_EventAttributeFilter):
+    """Keep (or exclude) events whose attributes match the conditions."""
+
+    type: Literal["event_attribute"]
+
+
+class ObjectAttributeFilter(_ObjectAttributeFilter):
+    """Keep (or exclude) objects whose attributes match the conditions."""
+
+    type: Literal["object_attribute"]
+
+
 class E2OCountFilter(_E2OCountFilter):
     """Keep events/objects by how many E2O relations of a given kind they have."""
 
     type: Literal["e2o_count"]
+
+
+class A2OTRelationFilter(_A2OTRelationFilter):
+    """Keep objects sharing an event of an activity with a number of objects of a type."""
+
+    type: Literal["a2ot_relation"]
 
 
 class O2OCountFilter(_O2OCountFilter):
