@@ -42,6 +42,31 @@ unused-type-ignore-comment = "ignore"
 # Casts that ty considers redundant are kept for the other type checkers.
 redundant-cast = "ignore"
 
+[tool.importlinter]
+root_packages = [
+  "ocelescope",
+  "ocelescope_backend",
+  "ocelescope_module_filter",
+  "ocelescope_module_ocel",
+  "ocelescope_module_plugin",
+]
+
+[[tool.importlinter.contracts]]
+name = "ocelescope library < backend < modules"
+type = "layers"
+layers = [
+  "ocelescope_module_filter | ocelescope_module_plugin",
+  "ocelescope_module_ocel",
+  "ocelescope_backend",
+  "ocelescope",
+]
+exhaustive = false
+
+[[tool.importlinter.contracts]]
+name = "plugin and ocel modules stay independent"
+type = "independence"
+modules = ["ocelescope_module_plugin", "ocelescope_module_ocel"]
+
 [tool.pytest]
 testpaths = ["src/ocelescope/tests"]
 pythonpath = ["src/ocelescope/tests"]
@@ -56,6 +81,7 @@ dev = [
 ]
 
 lint = [
+    "import-linter>=2.16",
     "pre-commit>=4.6.2",
     "ruff>=0.15.7",
 ]

@@ -71,6 +71,8 @@ jobs:
             run: uv run ruff format --check --diff .
           - check: ty
             run: uv run ty check ./src/
+          - check: import layers
+            run: uv run lint-imports
           - check: pytest
             run: uv run pytest
     steps:
