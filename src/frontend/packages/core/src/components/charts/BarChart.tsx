@@ -3,12 +3,12 @@ import { axis, Plot, type Trace } from "./internal/Plot";
 import { useChart } from "./internal/useChart";
 import { type CartesianChartProps, measureOf } from "./types";
 
-export interface BarChartProps extends CartesianChartProps {
+export type BarChartProps = {
   /** Stack the traces instead of standing them side by side. */
   stacked?: boolean;
   /** Bars along the x axis, which long category names need. */
   horizontal?: boolean;
-}
+} & CartesianChartProps;
 
 /** Counts as bars, one per category. */
 export const BarChart = ({

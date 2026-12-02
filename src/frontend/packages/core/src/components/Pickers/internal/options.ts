@@ -1,15 +1,15 @@
 import type { PickerProps, Selection } from "../types";
 
 /** A heading that options are shown together under. */
-export interface PickerGroup {
+export type PickerGroup = {
   label: string;
   color?: string;
   /** Muted text beside the heading, e.g. "event attributes". */
   caption?: string;
-}
+};
 
 /** One choice of a picker. */
-export interface PickerOption<T> {
+export type PickerOption<T> = {
   value: T;
   /** What the reader sees. Unique within the option's group. */
   label: string;
@@ -18,7 +18,7 @@ export interface PickerOption<T> {
   count?: number;
   color?: string;
   group?: PickerGroup;
-}
+};
 
 /** Everything the presentational pickers need, beyond the options. */
 export type OptionPickerProps<T> = PickerProps &

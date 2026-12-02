@@ -54,7 +54,7 @@ export type {
   Table,
 } from "./types";
 
-export interface OcelChartProps extends ChartOptions, ViewerConfig {
+export type OcelChartProps = {
   /** DuckDB SQL over the OCEL's stored tables: `events`, `objects`, `e2o`,
    * `o2o`, `object_changes`. One `SELECT`; the backend refuses anything else. */
   sql: string;
@@ -65,7 +65,8 @@ export interface OcelChartProps extends ChartOptions, ViewerConfig {
   ocelVersion?: "filtered" | "original";
   /** Hold the query back, e.g. until the user has picked an activity. */
   enabled?: boolean;
-}
+} & ChartOptions &
+  ViewerConfig;
 
 // Plotly reads `document` while it loads, so every chart is browser-only - the
 // same boundary the other r4pm viewers are mounted behind.

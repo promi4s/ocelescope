@@ -3,13 +3,13 @@ import { axis, Plot } from "./internal/Plot";
 import { useChart } from "./internal/useChart";
 import { type ChartProps, measureOf } from "./types";
 
-export interface HistogramChartProps extends Omit<ChartProps, "series"> {
+export type HistogramChartProps = {
   /** Column holding each bin's upper edge; `x` holds its lower one. A row
    * without a lower edge counts everything below its upper one, and the
    * other way round - so outliers get a bar of their own instead of
    * stretching the axis. */
   xEnd: string;
-}
+} & Omit<ChartProps, "series">;
 
 /**
  * A distribution as bins along a numeric axis.

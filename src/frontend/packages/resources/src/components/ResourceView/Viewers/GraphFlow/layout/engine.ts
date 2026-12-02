@@ -10,9 +10,9 @@ import { GraphvizEngine } from "./graphviz";
 // The black box. Everything downstream of `selectEngine` sees only this: hand it
 // a model, get back geometry. No engine internals (spline conventions, y-flips,
 // wasm loading, edge-id recovery) ever escape an implementation.
-export interface LayoutEngine {
+export type LayoutEngine = {
   run(model: GraphModel): Promise<LayoutResult>;
-}
+};
 
 // The single place `layout_config` is read and validated. It maps the backend's
 // layout choice onto a concrete engine; the rest of the pipeline is

@@ -2,11 +2,11 @@
 import { useEffect, useState } from "react";
 import { findAnalysis, type Values } from "./analyses";
 
-export interface Card {
+export type Card = {
   id: string;
   analysis: string;
   values: Values;
-}
+};
 
 const key = (ocelId: string) => `ocelescope:exploration:${ocelId}`;
 

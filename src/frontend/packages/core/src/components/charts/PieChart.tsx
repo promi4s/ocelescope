@@ -3,10 +3,10 @@ import { paint, toSeries } from "./internal/series";
 import { useChart } from "./internal/useChart";
 import type { ChartProps } from "./types";
 
-export interface PieChartProps extends ChartProps {
+export type PieChartProps = {
   /** The hole in the middle, as a share of the radius. 0 for a full pie. */
   hole?: number;
-}
+} & ChartProps;
 
 /** Shares of a whole, one slice per category. */
 export const PieChart = ({ hole = 0.5, ...given }: PieChartProps) => {

@@ -2,7 +2,7 @@ import type { Edge, Node } from "@xyflow/react";
 
 export type Rect = { x: number; y: number; width: number; height: number };
 
-function nodeBoundsFromData(nodes: Node[]): Rect {
+const nodeBoundsFromData = (nodes: Node[]): Rect => {
   if (nodes.length === 0) return { x: 0, y: 0, width: 0, height: 0 };
   let minX = Infinity,
     minY = Infinity,
@@ -21,11 +21,11 @@ function nodeBoundsFromData(nodes: Node[]): Rect {
   return Number.isFinite(minX)
     ? { x: minX, y: minY, width: maxX - minX, height: maxY - minY }
     : { x: 0, y: 0, width: 0, height: 0 };
-}
+};
 
 // All numbers in our ELK paths (M/L polylines and M/C splines) are x,y
 // coordinates - no non-coordinate numbers like arc flags or radii appear.
-function svgPathBounds(d: string): Rect | null {
+const svgPathBounds = (d: string): Rect | null => {
   const nums = (d.match(/-?[\d.]+(?:e[+-]?\d+)?/gi) ?? []).map(parseFloat);
   if (nums.length < 2) return null;
   let minX = Infinity,
@@ -41,14 +41,14 @@ function svgPathBounds(d: string): Rect | null {
   return Number.isFinite(minX)
     ? { x: minX, y: minY, width: maxX - minX, height: maxY - minY }
     : null;
-}
+};
 
 /**
  * Computes content bounds from graph data without touching the DOM.
  * Uses node positions/sizes and pre-computed ELK edge paths.
  * Safe to call immediately after layout with no timing concerns.
  */
-export function computeAutoFitBounds(nodes: Node[], edges: Edge[]): Rect {
+export const computeAutoFitBounds = (nodes: Node[], edges: Edge[]): Rect => {
   let combined = nodeBoundsFromData(nodes);
   for (const edge of edges) {
     const path = (edge.data as { layout?: { path?: string } } | undefined)
@@ -58,23 +58,23 @@ export function computeAutoFitBounds(nodes: Node[], edges: Edge[]): Rect {
     if (eb) combined = unionRects(combined, eb);
   }
   return combined;
-}
+};
 
-function unionRects(a: Rect, b: Rect): Rect {
+const unionRects = (a: Rect, b: Rect): Rect => {
   const x = Math.min(a.x, b.x);
   const y = Math.min(a.y, b.y);
   const right = Math.max(a.x + a.width, b.x + b.width);
   const bottom = Math.max(a.y + a.height, b.y + b.height);
   return { x, y, width: right - x, height: bottom - y };
-}
+};
 
 /**
  * Reads the viewport transform directly from the inline style React Flow writes:
  * `transform: translate(Xpx, Ypx) scale(Z)`
  */
-function parseViewportTransform(
+const parseViewportTransform = (
   viewportEl: HTMLElement,
-): { x: number; y: number; zoom: number } | null {
+): { x: number; y: number; zoom: number } | null => {
   const match = (viewportEl.style.transform ?? "").match(
     /translate\((-?[\d.]+)px,\s*(-?[\d.]+)px\)\s*scale\((-?[\d.]+)\)/,
   );
@@ -84,7 +84,7 @@ function parseViewportTransform(
     y: parseFloat(match[2]!),
     zoom: parseFloat(match[3]!),
   };
-}
+};
 
 /**
  * Returns the bounding rect (in flow coordinates) of all nodes plus all
@@ -98,11 +98,11 @@ function parseViewportTransform(
  * convert from screen coords back to flow coords via the inverse of the
  * viewport's CSS transform.
  */
-export function getContentBounds(
+export const getContentBounds = (
   nodes: Node[],
   viewportEl: HTMLElement,
   getNodesBounds: (nodes: Node[]) => Rect,
-): Rect {
+): Rect => {
   const nodeBounds = getNodesBounds(nodes);
 
   const vt = parseViewportTransform(viewportEl);
@@ -138,4 +138,4 @@ export function getContentBounds(
   }
 
   return combined;
-}
+};

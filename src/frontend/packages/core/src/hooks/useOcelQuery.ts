@@ -5,7 +5,7 @@ import {
 import { useMemo } from "react";
 import { useCurrentOcel } from "./useCurrentOCEL";
 
-export interface OcelQueryOptions {
+export type OcelQueryOptions = {
   /** DuckDB SQL over the OCEL's stored tables: `events`, `objects`, `e2o`,
    * `o2o`, `object_changes`. One `SELECT`; the backend refuses anything else. */
   sql: string;
@@ -16,7 +16,7 @@ export interface OcelQueryOptions {
   ocelVersion?: "filtered" | "original";
   /** Hold the query back, e.g. until the user has picked an activity. */
   enabled?: boolean;
-}
+};
 
 /**
  * Run SQL against the current OCEL.

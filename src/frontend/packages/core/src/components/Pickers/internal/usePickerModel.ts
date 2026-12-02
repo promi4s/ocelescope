@@ -9,15 +9,15 @@ import {
   sortOptions,
 } from "./options";
 
-export interface PickedValue<T> {
+export type PickedValue<T> = {
   id: string;
   value: T;
   label: string;
   color?: string;
-}
+};
 
 /** What both variants share: the options in order, and what is picked. */
-export interface PickerModel<T> {
+export type PickerModel<T> = {
   options: PickerOption<T>[];
   idOf: (value: T) => string;
   multiple: boolean;
@@ -26,7 +26,7 @@ export interface PickerModel<T> {
   /** Replace the whole selection. */
   set: (values: T[]) => void;
   remove: (id: string) => void;
-}
+};
 
 export const usePickerModel = <T>(
   props: OptionPickerProps<T>,

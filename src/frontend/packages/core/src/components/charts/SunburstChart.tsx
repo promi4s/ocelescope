@@ -2,10 +2,10 @@ import { Plot, type Trace } from "./internal/Plot";
 import { type ColorOfName, useChart } from "./internal/useChart";
 import { type ChartProps, label, measureOf, type Row } from "./types";
 
-export interface SunburstChartProps extends ChartProps {
+export type SunburstChartProps = {
   /** The rings, innermost first. Defaults to the category, then the series. */
   path?: readonly string[];
-}
+} & ChartProps;
 
 /** A hierarchy as rings, each one a column of the path. */
 export const SunburstChart = ({ path, ...given }: SunburstChartProps) => {

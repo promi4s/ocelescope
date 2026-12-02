@@ -4,10 +4,10 @@ import type { ViewerConfig, ViewerProps } from "@r4pm/components";
 export type Row = Record<string, unknown>;
 
 /** A tidy table: its rows, and the type its source reported per column. */
-export interface Table {
+export type Table = {
   columns: readonly { name: string; type: string }[];
   rows: readonly Row[];
-}
+};
 
 /**
  * What every chart is given: rows, and which columns to read them by.
@@ -15,7 +15,7 @@ export interface Table {
  * Colour and selection follow the r4pm viewer contract: `colorOf` and
  * `onSelect` come from the ambient `ViewerConfig` unless given here.
  */
-export interface ChartProps extends Pick<ViewerConfig, "colorOf" | "onSelect"> {
+export type ChartProps = {
   rows: readonly Row[];
   /** Column whose values name the categories. */
   x: string;
@@ -27,15 +27,15 @@ export interface ChartProps extends Pick<ViewerConfig, "colorOf" | "onSelect"> {
    * "objectType"), so a name keeps the colour the other viewers give it.
    * Without one the plot's own colours are used. */
   colorScope?: string;
-}
+} & Pick<ViewerConfig, "colorOf" | "onSelect">;
 
 /** What the charts drawn against two axes take on top of the rest. */
-export interface CartesianChartProps extends ChartProps {
+export type CartesianChartProps = {
   /** Hold the x axis to this range instead of fitting it to the rows - so
    * that several charts share one timeline, or a lone reading does not zoom
    * the axis down to the millisecond around itself. */
   xRange?: readonly [unknown, unknown];
-}
+} & ChartProps;
 
 export type ChartType =
   | "bar"
@@ -47,7 +47,7 @@ export type ChartType =
   | "sunburst";
 
 /** How a table is drawn, when its columns alone should not decide. */
-export interface ChartOptions {
+export type ChartOptions = {
   type?: ChartType;
   /** Types offered in the header switch. Fewer than two hides it. */
   types?: ChartType[];
@@ -71,19 +71,19 @@ export interface ChartOptions {
   colorScope?: string;
   title?: string;
   height?: number | string;
-}
+};
 
 export type SqlChartProps = ViewerProps<Table> & ChartOptions;
 
 /** One trace's worth of rows: what it is called, and what it draws. */
-export interface Series {
+export type Series = {
   name: string;
   labels: string[];
   /** Numbers where the rows hold numbers, and the text itself where they do
    * not - an attribute reading "in transit" belongs on its own axis, not at
    * zero. Plotly decides the axis from what it is given. */
   values: Array<number | string>;
-}
+};
 
 /** How a cell reads once it is a label. */
 export const label = (value: unknown) => (value == null ? "∅" : String(value));

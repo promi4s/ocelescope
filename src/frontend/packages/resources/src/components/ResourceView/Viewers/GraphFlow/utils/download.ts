@@ -12,13 +12,13 @@ const MAX_PX = 2048;
 // Proportional padding added on each side of the graph bounds (5% of graph size).
 const EXPORT_PADDING = 0.05;
 
-function buildCaptureOptions(
+const buildCaptureOptions = (
   imageWidth: number,
   imageHeight: number,
   x: number,
   y: number,
   zoom: number,
-) {
+) => {
   return {
     backgroundColor: "#ffffff",
     width: imageWidth,
@@ -34,9 +34,9 @@ function buildCaptureOptions(
       (!node.classList.contains("react-flow__panel") &&
         !node.classList.contains("react-flow__background")),
   };
-}
+};
 
-function resolveViewport(
+const resolveViewport = (
   container: HTMLElement,
   nodes: Node[],
   getNodesBounds: (nodes: Node[]) => Rect,
@@ -47,7 +47,7 @@ function resolveViewport(
   x: number;
   y: number;
   zoom: number;
-} | null {
+} | null => {
   if (nodes.length === 0) return null;
   const viewportEl = container.querySelector(
     ".react-flow__viewport",
@@ -72,13 +72,13 @@ function resolveViewport(
   const y = (padY - bounds.y) * zoom;
 
   return { viewportEl, imageWidth, imageHeight, x, y, zoom };
-}
+};
 
-export async function downloadPng(
+export const downloadPng = async (
   container: HTMLElement,
   nodes: Node[],
   getNodesBounds: (nodes: Node[]) => Rect,
-): Promise<void> {
+): Promise<void> => {
   const capture = resolveViewport(container, nodes, getNodesBounds);
   if (!capture) return;
   const { viewportEl, imageWidth, imageHeight, x, y, zoom } = capture;
@@ -87,13 +87,13 @@ export async function downloadPng(
     buildCaptureOptions(imageWidth, imageHeight, x, y, zoom),
   );
   saveAs(dataUrl, "graph.png");
-}
+};
 
-export async function downloadSvg(
+export const downloadSvg = async (
   container: HTMLElement,
   nodes: Node[],
   getNodesBounds: (nodes: Node[]) => Rect,
-): Promise<void> {
+): Promise<void> => {
   const capture = resolveViewport(container, nodes, getNodesBounds);
   if (!capture) return;
   const { viewportEl, imageWidth, imageHeight, x, y, zoom } = capture;
@@ -102,13 +102,13 @@ export async function downloadSvg(
     buildCaptureOptions(imageWidth, imageHeight, x, y, zoom),
   );
   saveAs(dataUrl, "graph.svg");
-}
+};
 
-export async function downloadPdf(
+export const downloadPdf = async (
   container: HTMLElement,
   nodes: Node[],
   getNodesBounds: (nodes: Node[]) => Rect,
-): Promise<void> {
+): Promise<void> => {
   const capture = resolveViewport(container, nodes, getNodesBounds);
   if (!capture) return;
   const { viewportEl, imageWidth, imageHeight, x, y, zoom } = capture;
@@ -124,4 +124,4 @@ export async function downloadPdf(
   });
   pdf.addImage(dataUrl, "PNG", 0, 0, imageWidth, imageHeight);
   pdf.save("graph.pdf");
-}
+};

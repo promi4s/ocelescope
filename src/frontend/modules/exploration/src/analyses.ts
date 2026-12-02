@@ -14,7 +14,7 @@ export type Values = Record<
   string | number | readonly string[] | undefined
 >;
 
-export interface Param {
+export type Param = {
   name: string;
   label: string;
   kind:
@@ -37,9 +37,9 @@ export interface Param {
   required?: boolean;
   min?: number;
   max?: number;
-}
+};
 
-export interface Analysis {
+export type Analysis = {
   id: string;
   label: string;
   category: "Behaviour" | "Relationships" | "Attributes" | "Time" | "Custom";
@@ -52,7 +52,7 @@ export interface Analysis {
   chart: (values: Values, numeric: Numeric) => ChartOptions;
   /** Drawn by r4pm's attribute-change viewer rather than by a chart. */
   view?: "attribute-changes" | "custom-chart";
-}
+};
 
 /** Whether an attribute holds numbers, which decides bins versus value counts. */
 export type Numeric = (attribute: string) => boolean;
