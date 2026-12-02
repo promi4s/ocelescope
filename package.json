@@ -19,7 +19,7 @@
     "format": "pnpm run format:frontend && pnpm run format:backend",
     "check:frontend": "biome check --write .",
     "check:backend": "uv run ruff check --fix ./src/ && uv run ruff format ./src/",
-    "check": "pnpm run check:backend && pnpm run check:frontend && pnpm run typecheck && pnpm run spellcheck",
+    "check": "pnpm run check:backend && pnpm run check:frontend && pnpm run typecheck && pnpm run spellcheck && pnpm run test",
     "api:generate": "pnpm -r --if-present --parallel run generate:api",
     "api:sync": "pnpm --filter @ocelescope/api-config run build && pnpm run api:generate && pnpm run build:frontend",
     "dev:deps": "pnpm -r --parallel --filter \"!@ocelescope/app\" run dev",
@@ -28,6 +28,7 @@
     "dev:app": "pnpm run dev:backend & pnpm run dev:frontend",
     "docker:up": "docker compose -f docker-compose.yml up --build",
     "docker:down": "docker compose down",
+    "test": "uv run pytest",
     "spellcheck": "cspell \"README.md\" \"CONTRIBUTING.md\" \".github/**/*.yml\" \"src/**/*.py\" \"src/**/*.ts\" \"src/**/*.tsx\" --no-progress --no-must-find-files",
     "notebook": "uv run --with jupyterlab --with jupyter-ruff jupyter lab notebooks/",
     "version:bump": "uv run scripts/bump_version.py"
