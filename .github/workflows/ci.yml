@@ -49,6 +49,7 @@ jobs:
               - 'src/frontend/**'
               - 'biome.json'
               - '.oxlintrc.json'
+              - '.oxfmtrc.json'
               - '**/package.json'
               - '**/tsconfig*.json'
               - 'pnpm-lock.yaml'
@@ -92,8 +93,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
+          - check: oxfmt
+            run: pnpm exec oxfmt --check
           - check: Biome
-            run: pnpm exec biome ci .
+            run: pnpm exec biome lint .
           - check: Spellcheck
             run: pnpm run spellcheck
     steps:

@@ -33,7 +33,7 @@ required-version = ">=0.17.2"
 
 [tool.ruff.lint]
 ignore = ["E731", "BLE001", "S110"]
-extend-select = ["RUF022" ]
+extend-select = ["RUF022"]
 
 [tool.ty.rules]
 unused-type-ignore-comment = "ignore"
@@ -77,11 +77,7 @@ dev = [
   { include-group = "typecheck" },
 ]
 
-lint = [
-    "import-linter>=2.16",
-    "pre-commit>=4.6.2",
-    "ruff>=0.15.7",
-]
+lint = ["import-linter>=2.16", "pre-commit>=4.6.2", "ruff>=0.15.7"]
 
 typecheck = ["lxml-stubs>=0.5.1", "ty>=0.0.51"]
 

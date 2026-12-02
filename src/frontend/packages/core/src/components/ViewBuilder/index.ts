@@ -1,7 +1,4 @@
-export {
-  OCELViewBuilder,
-  type OCELViewBuilderProps,
-} from "./OCELViewBuilder";
+export { OCELViewBuilder, type OCELViewBuilderProps } from "./OCELViewBuilder";
 export type {
   BaseStep,
   StepErrors,

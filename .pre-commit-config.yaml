@@ -31,12 +31,13 @@ repos:
         types_or: [python, pyi]
         require_serial: true
         exclude: ^template/
-  - repo: https://github.com/biomejs/pre-commit
-    rev: "v0.6.1"
+  - repo: local
     hooks:
-      - id: biome-check
-        additional_dependencies: ["@biomejs/biome@2.6.3"]
-        files: \.(jsx?|tsx?|c(js|ts)|m(js|ts)|d\.(ts|cts|mts)|jsonc?|css|graphql|gql|ya?ml|md)$
+      - id: oxfmt
+        name: oxfmt
+        entry: pnpm exec oxfmt --no-error-on-unmatched-pattern
+        language: system
+        files: \.(jsx?|tsx?|c(js|ts)|m(js|ts)|jsonc?|css|ya?ml|md|toml)$
   - repo: local
     hooks:
       - id: generate-api

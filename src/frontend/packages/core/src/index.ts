@@ -57,10 +57,7 @@ export {
   useDownloadVariantFlatLog,
 } from "./hooks/useDownload";
 export { useInvalidate } from "./hooks/useInvalidate";
-export {
-  type OcelQueryOptions,
-  useOcelQuery,
-} from "./hooks/useOcelQuery";
+export { type OcelQueryOptions, useOcelQuery } from "./hooks/useOcelQuery";
 export { formatAttributeValue } from "./lib/attributes";
 export * from "./lib/config";
 export { env } from "./lib/env";

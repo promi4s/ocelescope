@@ -63,6 +63,7 @@ catalog:
   next: 16.4.6
   object-hash: ^3.0.0
   orval: ^8.45.0
+  oxfmt: 0.79.0
   oxlint: 1.94.0
   oxlint-tsgolint: 7.0.2007
   qs: ^6.17.0
