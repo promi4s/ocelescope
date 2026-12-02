@@ -46,9 +46,11 @@ class Step:
         """The relation ``table`` reads from as of this step, quoted for SQL."""
         return self.tables[table]
 
-    def __setitem__(self, table: str, query: str) -> None:
+    def __setitem__(self, table: str, query: str | DuckDBPyRelation) -> None:
         if table not in self.tables:
             raise KeyError(table)
+        if isinstance(query, DuckDBPyRelation):
+            query = query.sql_query()
         view = self._name(table)
         self._create_view(view, query)
         self.tables[table] = view
@@ -59,14 +61,19 @@ class Step:
     def sql(self, query: str) -> DuckDBPyRelation:
         return self._con.sql(query)
 
-    def keep(self, table: str, ids: str) -> None:
+    def relation(self, table: str) -> DuckDBPyRelation:
+        return self._con.sql(f"FROM {self[table]}")
+
+    def keep(self, table: str, ids: str | DuckDBPyRelation) -> None:
         """Keep only the events or objects whose id ``ids`` selects.
 
-        ``ids`` is a query selecting ids under the table's id column. The ones
-        still in the table are stored, then the table is set to its rows with
-        them -- stored so a query reading the table it narrows is run once.
-        Nothing is cleaned; that is :class:`Clean`'s.
+        ``ids`` is a query or relation selecting ids under the table's id
+        column. The ones still in the table are stored, then the table is set to
+        its rows with them -- stored so a query reading the table it narrows is
+        run once. Nothing is cleaned; that is :class:`Clean`'s.
         """
+        if isinstance(ids, DuckDBPyRelation):
+            ids = ids.sql_query()
         id_col = ident(_ID_COLUMNS[table])
         kept = self.materialize(
             f"kept_{table}",
