@@ -19,7 +19,7 @@ const DotToSvgViewer: React.FC<VisualizationProps<"dot">> = ({
     setError(null);
     setSvg(null);
 
-    (async () => {
+    void (async () => {
       try {
         const gv = await Graphviz.load(); // cached after first call
         const out = gv.layout(

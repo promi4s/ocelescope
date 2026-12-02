@@ -60,7 +60,7 @@ const useDownloadFromServer =
           indices: false,
         });
 
-        downloadFile(queryString ? `${path}?${queryString}` : path);
+        void downloadFile(queryString ? `${path}?${queryString}` : path);
       },
     };
   };

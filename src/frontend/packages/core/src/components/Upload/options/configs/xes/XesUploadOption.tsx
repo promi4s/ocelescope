@@ -10,7 +10,7 @@ const useCaseAttributes = (file: File) => {
   useEffect(() => {
     let active = true;
     setAttributes(null);
-    readXesCaseAttributes(file)
+    void readXesCaseAttributes(file)
       .catch(() => [])
       .then((keys) => {
         if (active) setAttributes(keys);

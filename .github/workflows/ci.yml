@@ -48,6 +48,7 @@ jobs:
               - '.github/**'
               - 'src/frontend/**'
               - 'biome.json'
+              - '.oxlintrc.json'
               - '**/package.json'
               - '**/tsconfig*.json'
               - 'pnpm-lock.yaml'
@@ -140,6 +141,8 @@ jobs:
         include:
           - check: tsc
             run: pnpm run typecheck:frontend
+          - check: oxlint
+            run: pnpm exec oxlint --type-aware
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:

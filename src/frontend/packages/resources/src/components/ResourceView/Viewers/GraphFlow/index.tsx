@@ -31,7 +31,7 @@ const GraphFlowCanvas = ({
   const { downloadPng, downloadSvg, downloadPdf } = useGraphExport(wrapperRef);
 
   const fitViewWithEdges = useCallback(() => {
-    fitBounds(computeAutoFitBounds(getNodes(), getEdges()), {
+    void fitBounds(computeAutoFitBounds(getNodes(), getEdges()), {
       padding: FIT_VIEW_PADDING,
     });
   }, [fitBounds, getNodes, getEdges]);
