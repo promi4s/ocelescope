@@ -26,7 +26,9 @@ from ocelescope.ocel.constants.tables import (
     OBJECTS_TABLE,
 )
 from ocelescope.ocel.core import OCEL
-from ocelescope.util.sql import ident
+from ocelescope.ocel.filter.base import BaseFilter
+from ocelescope.ocel.view import Step, ViewOperation
+from ocelescope.util.sql import ident, literal
 
 Time = str | datetime
 
@@ -252,3 +254,25 @@ def snapshot(source: Queryable) -> dict[str, list[tuple[Any, ...]]]:
         table: source.sql(f"FROM {table} ORDER BY ALL").fetchall()
         for table in CORE_TABLES
     }
+
+
+class KeepIds(ViewOperation):
+    def __init__(self, table: str, ids: set[str]):
+        self.table = table
+        self.ids = ids
+
+    def build(self, step: Step) -> None:
+        column = EID_COL if self.table == EVENTS_TABLE else OID_COL
+        values = ", ".join(literal(id) for id in sorted(self.ids))
+        step.keep(
+            self.table,
+            f"SELECT unnest([{values}]::VARCHAR[]) AS {ident(column)}",
+        )
+
+
+class KeepIdsFilter(BaseFilter):
+    table: str
+    ids: set[str]
+
+    def build(self, step: Step) -> None:
+        KeepIds(self.table, self.ids).build(step)
