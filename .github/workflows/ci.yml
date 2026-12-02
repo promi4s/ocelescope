@@ -8,9 +8,13 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   changes:
-    name: Detect changed paths
+    name: Changes
     runs-on: ubuntu-latest
     permissions:
       pull-requests: read
@@ -20,26 +24,28 @@ jobs:
       frontend: ${{ steps.filter.outputs.frontend }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
 
       - uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
         id: filter
         with:
           filters: |
             python:
-              - '.github/workflows/ci.yml'
+              - '.github/**'
               - 'src/**/*.py'
               - 'scripts/**/*.py'
               - '**/pyproject.toml'
               - 'uv.lock'
               - '.python-version'
             backend:
-              - '.github/workflows/ci.yml'
+              - '.github/**'
               - 'src/backend/**'
               - 'src/ocelescope/**'
               - 'uv.lock'
               - '.python-version'
             frontend:
-              - '.github/workflows/ci.yml'
+              - '.github/**'
               - 'src/frontend/**'
               - 'biome.json'
               - '**/package.json'
@@ -50,136 +56,108 @@ jobs:
               - '**/*.yml'
               - '**/*.yaml'
 
-  python-ruff:
-    name: Python - ruff (lint + format check)
+  python:
+    name: Python / ${{ matrix.check }}
     needs: changes
     if: ${{ needs.changes.outputs.python == 'true' }}
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - check: ruff
+            run: uv run ruff check --no-fix .
+          - check: ruff format
+            run: uv run ruff format --check --diff .
+          - check: ty
+            run: uv run ty check ./src/
+          - check: pytest
+            run: uv run pytest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-
-      - name: Ruff lint
-        uses: astral-sh/ruff-action@278981a28ce3188b1e39527901f38254bf3aac89 # v4.1.0
         with:
-          version-file: "uv.lock"
-          args: "check ."
-
-      - name: Ruff format (check)
-        uses: astral-sh/ruff-action@278981a28ce3188b1e39527901f38254bf3aac89 # v4.1.0
+          persist-credentials: false
+      - uses: ./.github/actions/setup
         with:
-          version-file: "uv.lock"
-          args: "format --check --diff ."
+          python: "true"
+      - run: ${{ matrix.run }}
 
-  python-ty:
-    name: Python - ty (typecheck)
-    needs: changes
-    if: ${{ needs.changes.outputs.python == 'true' }}
+  node:
+    name: ${{ matrix.check }}
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - check: Biome
+            run: pnpm exec biome ci .
+          - check: Spellcheck
+            run: pnpm run spellcheck
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-
-      - name: Set up Python
-        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
         with:
-          python-version-file: ".python-version"
-
-      - name: Install uv
-        uses: astral-sh/setup-uv@2a39bcff78b189a5800d31cfcf0205c7a3e8381e # v10.4.1
-
-      - name: Install the project
-        run: uv sync --locked --all-packages
-
-      - name: ty check
-        run: uv run ty check ./src/
-
-  python-test:
-    name: Python - pytest
-    needs: changes
-    if: ${{ needs.changes.outputs.python == 'true' }}
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-
-      - name: Set up Python
-        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+          persist-credentials: false
+      - uses: ./.github/actions/setup
         with:
-          python-version-file: ".python-version"
+          node: "true"
+      - run: ${{ matrix.run }}
 
-      - name: Install uv
-        uses: astral-sh/setup-uv@2a39bcff78b189a5800d31cfcf0205c7a3e8381e # v10.4.1
-
-      - name: Install the project
-        run: uv sync --locked --all-packages
-
-      - name: pytest
-        run: uv run pytest
-
-  frontend-biome:
-    name: Frontend - biome (lint + format check)
+  build:
+    name: Build
     needs: changes
-    if: ${{ needs.changes.outputs.frontend == 'true' }}
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-
-      - name: Setup Biome
-        uses: biomejs/setup-biome@77af1e9ce0cc32955e83b0c3e30c28ae3b81cab7 # v2
-
-      - name: Biome CI
-        run: biome ci
-
-  frontend-typecheck:
-    name: Frontend - tsc (typecheck)
-    needs: changes
-    # The API client is generated from the backend, so backend changes can
-    # affect the frontend types too.
     if: ${{ needs.changes.outputs.frontend == 'true' || needs.changes.outputs.backend == 'true' }}
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-
-      - name: Set up Python
-        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
-        with:
-          python-version-file: ".python-version"
-
-      - name: Install uv
-        uses: astral-sh/setup-uv@2a39bcff78b189a5800d31cfcf0205c7a3e8381e # v10.4.1
-
-      - name: Install backend (needed to generate the API client)
-        run: uv sync --locked --all-packages
-
-      - name: Install pnpm
-        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-
-      - name: Set up Node
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: "26"
-          cache: pnpm
-
-      - name: Install frontend dependencies
-        run: pnpm install --frozen-lockfile
-
-      - name: Generate API client and build packages
-        run: pnpm run api:sync
-
-      - name: Typecheck
-        run: pnpm run typecheck:frontend
-
-  spellcheck:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
-      - uses: streetsidesoftware/cspell-action@6775881c37fa4d293f36b318316d59d03c839b39 # v9
+      - uses: ./.github/actions/setup
         with:
-          config: ./cspell.json
-          files: |
-            README.md
-            CONTRIBUTING.md
-            .github/**/*.yml
-            src/**/*.py
-            src/**/*.ts
-            src/**/*.tsx
+          python: "true"
+          node: "true"
+      - name: Generate API client and build packages
+        run: pnpm run api:sync
+      - name: Pack build output
+        run: |
+          git ls-files --others --ignored --exclude-standard src/frontend \
+            | grep -v '/node_modules/' \
+            | tar -czf frontend-build.tgz -T -
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: frontend-build
+          path: frontend-build.tgz
+          retention-days: 1
+
+  frontend:
+    name: Frontend / ${{ matrix.check }}
+    needs: build
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - check: tsc
+            run: pnpm run typecheck:frontend
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+        with:
+          node: "true"
+          build: "true"
+      - run: ${{ matrix.run }}
+
+  ci:
+    name: CI
+    needs:
+      - python
+      - node
+      - build
+      - frontend
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Fail if any job failed or was cancelled
+        if: ${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') }}
+        run: exit 1
