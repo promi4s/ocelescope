@@ -3,7 +3,7 @@ import FileSaver from "file-saver";
 
 const { saveAs } = FileSaver;
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { VisualizationProps } from "../../../types";
 import { SvgPanWrapper } from "./SVG";
 
@@ -13,10 +13,9 @@ const DotToSvgViewer: React.FC<VisualizationProps<"dot">> = ({
 }) => {
   const [svg, setSvg] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const cancelRef = useRef({ cancelled: false });
 
   useEffect(() => {
-    cancelRef.current.cancelled = false;
+    let cancelled = false;
     setError(null);
     setSvg(null);
 
@@ -28,15 +27,14 @@ const DotToSvgViewer: React.FC<VisualizationProps<"dot">> = ({
           "svg",
           visualization.layout_engine,
         );
-        if (!cancelRef.current.cancelled) setSvg(out);
+        if (!cancelled) setSvg(out);
       } catch (e: any) {
-        if (!cancelRef.current.cancelled)
-          setError(e?.message ?? "Graphviz rendering failed.");
+        if (!cancelled) setError(e?.message ?? "Graphviz rendering failed.");
       }
     })();
 
     return () => {
-      cancelRef.current.cancelled = true;
+      cancelled = true;
     };
   }, [visualization]);
 

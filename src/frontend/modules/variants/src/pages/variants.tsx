@@ -8,6 +8,7 @@ import {
   Popover,
   Scroller,
   Tabs,
+  Text,
 } from "@mantine/core";
 import { useDisclosure } from "@mantine/hooks";
 import { useObjectTypes, useObjectVariants } from "@ocelescope/api-base";
@@ -19,7 +20,7 @@ import {
 import type { TraceVariants } from "@r4pm/components";
 import { DownloadIcon, SearchIcon } from "lucide-react";
 import dynamic from "next/dynamic";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 
 const LogVariants = dynamic(
   () => import("@r4pm/components").then((m) => m.LogVariants),
@@ -118,21 +119,20 @@ const VariantsPage = () => {
     query: { enabled: !!id },
   });
 
-  const [activeTab, setActiveTab] = useState<string | null>(null);
+  const [pickedTab, setActiveTab] = useState<string | null>(null);
   const [searchOpened, { close: closeSearch, toggle: toggleSearch }] =
     useDisclosure(false);
 
-  useEffect(() => {
-    if (objectTypes && (!activeTab || !objectTypes?.includes(activeTab))) {
-      setActiveTab(objectTypes?.[0] ?? null);
-    }
-  }, [id, objectTypes, activeTab]);
+  const activeTab =
+    pickedTab !== null && objectTypes?.includes(pickedTab)
+      ? pickedTab
+      : objectTypes?.[0];
 
-  if (!activeTab || !objectTypes || !id) {
+  if (!objectTypes || !id) {
     return <LoadingOverlay visible />;
   }
 
-  return objectTypes.length > 0 ? (
+  return activeTab ? (
     <Tabs
       keepMounted={false}
       h="100%"
@@ -193,7 +193,9 @@ const VariantsPage = () => {
       ))}
     </Tabs>
   ) : (
-    <ObjectTypeVariants ocelId={id} objectType={activeTab} />
+    <Text c="dimmed" p="md">
+      This log has no object types.
+    </Text>
   );
 };
 

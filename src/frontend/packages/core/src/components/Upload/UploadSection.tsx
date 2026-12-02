@@ -87,7 +87,7 @@ export const UploadSection: React.FC<{ onSuccess?: () => void }> = ({
     setIsPending(false);
     await invalidate(["tasks"]);
     onSuccess?.();
-  }, [onSuccess]);
+  }, [invalidate, onSuccess]);
 
   const { mutate } = useUpload({
     mutation: {

@@ -1,3 +1,4 @@
+import { showNotification } from "@mantine/notifications";
 import {
   getDownloadFlatLogQueryKey,
   getDownloadOCELQueryKey,
@@ -35,8 +36,8 @@ export const useDownloadFile = () => {
         : "fileName";
 
       FileSaver.saveAs(blob, fileName);
-    } catch (err) {
-      console.error("Download error:", err);
+    } catch {
+      showNotification({ color: "red", message: "Download failed." });
     }
   };
 

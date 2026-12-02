@@ -1,5 +1,5 @@
 import { DataTable, type DataTableColumn } from "mantine-datatable";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import dayjs, { formatDate, formatDateTime } from "../../../util/dayjs";
 import type { VisualizationProps } from "..";
 
@@ -38,13 +38,10 @@ const TableView = ({ visualization }: VisualizationProps<"table">) => {
     [visualization.columns],
   );
   const [page, setPage] = useState(1);
-  const [records, setRecords] = useState(visualization.rows.slice(0, pageSize));
-
-  useEffect(() => {
+  const records = useMemo(() => {
     const from = (page - 1) * pageSize;
-    const to = from + pageSize;
-    setRecords(visualization.rows.slice(from, to));
-  }, [page, pageSize, visualization]);
+    return visualization.rows.slice(from, from + pageSize);
+  }, [page, pageSize, visualization.rows]);
 
   const paginationProps =
     visualization.rows.length > PAGE_SIZES[0]

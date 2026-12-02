@@ -68,20 +68,21 @@ export const PickedBadges = ({
         >
           {label}
           {!disabled && (
-            <XIcon
-              size={12}
-              role="button"
-              tabIndex={0}
+            <button
+              type="button"
               aria-label={`Remove ${label}`}
-              style={{ cursor: "pointer" }}
               onClick={() => onRemove(id)}
-              onKeyDown={(event) => {
-                if (event.key === "Enter" || event.key === " ") {
-                  event.preventDefault();
-                  onRemove(id);
-                }
+              style={{
+                display: "inline-flex",
+                padding: 0,
+                border: 0,
+                background: "none",
+                color: "inherit",
+                cursor: "pointer",
               }}
-            />
+            >
+              <XIcon size={12} />
+            </button>
           )}
         </Badge>
       ))}
