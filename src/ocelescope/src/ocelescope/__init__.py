@@ -2,6 +2,7 @@ import matplotlib
 
 from ocelescope.ocel import (
     OCEL,
+    A2OTRelationFilter,
     BaseFilter,
     Clean,
     E2OCountFilter,
@@ -76,6 +77,7 @@ __all__ = [
     "RADIAL_GRAPH_LAYOUT",
     "SLIDER_FIELD",
     "SQL_FIELD",
+    "A2OTRelationFilter",
     "BaseFilter",
     "Clean",
     "DirectlyFollowsGraph",

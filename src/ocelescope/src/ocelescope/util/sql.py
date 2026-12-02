@@ -43,5 +43,14 @@ def in_list(expression: str, values: list[str]) -> str:
     return f"{expression} IN ({','.join(map(literal, values))})"
 
 
+def between(value: str, low: str | None, high: str | None) -> str:
+    bounds = [
+        f"{value} {comparison} {bound}"
+        for bound, comparison in ((low, ">="), (high, "<="))
+        if bound is not None
+    ]
+    return " AND ".join(bounds) or "true"
+
+
 def first_column_list(relation: duckdb.DuckDBPyRelation):
     return [value[0] for value in relation.fetchall()]
