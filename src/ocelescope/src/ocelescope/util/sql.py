@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from datetime import UTC, datetime
+
 import duckdb
 
 __all__ = ["ident", "literal", "set_utc", "utc_timestamp"]
@@ -45,3 +47,38 @@ def in_list(expression: str, values: list[str]) -> str:
 
 def first_column_list(relation: duckdb.DuckDBPyRelation):
     return [value[0] for value in relation.fetchall()]
+
+
+def absent(value: str) -> str:
+    return f"({value} IS NULL OR {value}::VARCHAR = '')"
+
+
+def between(value: str, low: str | None, high: str | None) -> str:
+    bounds = [
+        f"{value} {comparison} {bound}"
+        for bound, comparison in ((low, ">="), (high, "<="))
+        if bound is not None
+    ]
+    return " AND ".join(bounds) or "true"
+
+
+def utc_bound(value: str | None) -> datetime | None:
+    """An ISO bound as the zone-less UTC timestamps are stored as -- an offset is
+    converted, not dropped. A zone-aware literal would be compared in the session's
+    zone instead, so the zone has to go before the comparison is built."""
+    if value is None:
+        return None
+    parsed = datetime.fromisoformat(value)
+    if parsed.tzinfo is None:
+        return parsed
+    return parsed.astimezone(UTC).replace(tzinfo=None)
+
+
+def timestamp_literal(value: datetime) -> str:
+    """``value`` as a SQL ``TIMESTAMP`` literal."""
+    return f"TIMESTAMP {literal(value.isoformat(sep=' '))}"
+
+
+def number_literal(value: float) -> str:
+    """``value`` as a SQL ``DOUBLE``; cast from text so ``inf`` and ``nan`` survive."""
+    return f"CAST({literal(repr(float(value)))} AS DOUBLE)"

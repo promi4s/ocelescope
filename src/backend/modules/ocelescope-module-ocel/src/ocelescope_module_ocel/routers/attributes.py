@@ -6,6 +6,7 @@ from typing import Annotated, Literal
 
 import duckdb
 from fastapi import APIRouter, Depends, Query
+from ocelescope.util.sql import utc_bound
 from ocelescope_backend.app.dependencies import ApiOcel
 from ocelescope_backend.app.internal.exceptions import BadRequest
 from ocelescope_backend.app.internal.model.base import PaginatedResponse
@@ -21,13 +22,6 @@ from ocelescope_module_ocel.models import (
 )
 from ocelescope_module_ocel.util import attributes as attribute_util
 from ocelescope_module_ocel.util.attributes import AttributeRows, EntityType
-from ocelescope_module_ocel.util.selectors import (
-    FirstValue,
-    InitialValue,
-    LastValue,
-    ValueAt,
-    ValueSelector,
-)
 
 router = APIRouter()
 
@@ -132,20 +126,12 @@ def _values(
     object_value: Annotated[ObjectValueKind, Query()] = "first",
     object_value_at: Annotated[str | None, Query()] = None,
 ) -> AttributeRows | None:
-    selector: ValueSelector
-    match object_value:
-        case "initial":
-            selector = InitialValue()
-        case "last":
-            selector = LastValue()
-        case "at":
-            if object_value_at is None:
-                raise BadRequest("object_value_at is required for object_value=at")
-            selector = ValueAt(timestamp=object_value_at)
-        case _:
-            selector = FirstValue()
+    at = utc_bound(object_value_at) if object_value == "at" else object_value
+    if at is None:
+        raise BadRequest("object_value_at is required for object_value=at")
+
     return attribute_util.attribute_values(
-        ocel, entity_type, attribute, entity_names, selector
+        ocel, entity_type, attribute, entity_names, at
     )
 
 
@@ -153,19 +139,8 @@ Values = Annotated[AttributeRows | None, Depends(_values)]
 
 
 @router.get("/{ocel_id}/attributes/summary", operation_id="attributeSummary")
-def get_attribute_summary(
-    ocel: ApiOcel,
-    selected: Values,
-    attribute: Annotated[str, Query()],
-    entity_type: Annotated[EntityType, Query()] = "events",
-    entity_names: Annotated[list[str] | None, Query()] = None,
-) -> AttributeSummary | None:
-    if selected is None:
-        return None
-    dynamic = entity_type == "objects" and attribute_util.is_dynamic(
-        ocel, attribute, entity_names
-    )
-    return attribute_util.attribute_summary(*selected, dynamic)
+def get_attribute_summary(selected: Values) -> AttributeSummary | None:
+    return attribute_util.attribute_summary(*selected) if selected else None
 
 
 @router.get("/{ocel_id}/attributes/bins", operation_id="attributeBins")

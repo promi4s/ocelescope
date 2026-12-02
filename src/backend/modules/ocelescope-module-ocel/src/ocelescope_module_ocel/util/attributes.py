@@ -1,16 +1,10 @@
 """Attribute summaries, computed entirely in DuckDB.
 
-Every summary reads one *long table*: ``(ocel:entity_type, name, value)``, one row per
-attribute value present in the log -- a row per event attribute, a row per object
-change. Both entity kinds reach that shape by unpivoting their wide storage, so a
-summary is one ``GROUP BY`` over it however many attributes the log has:
-``attribute_stats`` groups by name, or by name and entity type with ``per_type``.
-
-The reported :class:`ValueType` is the attribute's stored DuckDB column type -- the
-importer only ever assigns a small fixed set (see
-``ocelescope.ocel.io.schema.ATTRIBUTE_TYPE_TO_DUCKDB``), so no value-based inference is
-needed. Unpivoting has to render every value as text to fit them in one column, so the
-types are read from the stored columns before that and the extremes are cast back after.
+Every summary reads one *long table* with a fixed shape:
+``(id, name, type, attribute_type, timestamp, value)``, one row per attribute value --
+a row per event attribute, a row per object change. ``type`` is the activity or object
+type, ``attribute_type`` the attribute's stored DuckDB column type, and ``value`` the
+value rendered as text, which the summaries cast back to ``attribute_type`` to order.
 """
 
 from __future__ import annotations
@@ -20,9 +14,18 @@ from datetime import UTC, datetime
 from typing import Literal
 
 import duckdb
-from ocelescope.ocel.constants.misc import EPOCH_SQL
+from duckdb import (
+    CaseExpression,
+    ColumnExpression,
+    ConstantExpression,
+    DuckDBPyRelation,
+    Expression,
+    FunctionExpression,
+)
+from duckdb.sqltypes import BIGINT, VARCHAR, DuckDBPyType
 from ocelescope.ocel.constants.pm4py import (
     ACTIVITY_COL,
+    EID_COL,
     OBJECT_CHANGED_FIELD,
     OID_COL,
     OTYPE_COL,
@@ -33,6 +36,16 @@ from ocelescope.ocel.constants.tables import (
     OBJECT_CHANGES_TABLE,
     OBJECTS_TABLE,
 )
+from ocelescope.ocel.util.sql.events import of_activity
+from ocelescope.ocel.util.sql.expressions import absent, try_cast
+from ocelescope.ocel.util.sql.object_changes import (
+    Kind,
+    long_object_changes,
+    object_values,
+    of_attributes,
+    of_objects,
+)
+from ocelescope.ocel.util.sql.objects import of_object_types
 from ocelescope.util.sql import ident, literal
 
 from ocelescope import OCEL
@@ -45,14 +58,24 @@ from ocelescope_module_ocel.models import (
     Bin,
 )
 from ocelescope_module_ocel.models.attributes import ValueType
-from ocelescope_module_ocel.util.selectors import FirstValue, ValueSelector
-from ocelescope_module_ocel.util.sql import absent, in_list
 
 EntityType = Literal["events", "objects"]
 
-ENTITY_TYPE = "ocel:entity_type"
+AttributeRows = tuple[DuckDBPyRelation, ValueType]
 
-AttributeRows = tuple[duckdb.DuckDBPyRelation, ValueType]
+ORDERED_TYPES = (
+    "TINYINT",
+    "SMALLINT",
+    "INTEGER",
+    "BIGINT",
+    "HUGEINT",
+    "FLOAT",
+    "DOUBLE",
+    "DATE",
+    "TIMESTAMP",
+    "TIMESTAMP WITH TIME ZONE",
+    "BOOLEAN",
+)
 
 _DUCKDB_TO_VALUE_TYPE = {
     "BIGINT": ValueType.INT,
@@ -61,9 +84,10 @@ _DUCKDB_TO_VALUE_TYPE = {
     "DATE": ValueType.DATE,
 }
 
+EPOCH = FunctionExpression("make_timestamp", ConstantExpression(0))
+
 
 def _value_type(duckdb_type: str) -> ValueType:
-    """Map an attribute column's DuckDB type to the ValueType we report."""
     base = duckdb_type.upper()
     if base.startswith("TIMESTAMP"):
         return ValueType.DATE
@@ -71,7 +95,6 @@ def _value_type(duckdb_type: str) -> ValueType:
 
 
 def _marshal(value: str | None, value_type: ValueType) -> str | int | float:
-    """Read an extreme back out of the text the long table carries it as."""
     if value is None:
         return ""
     if value_type is ValueType.DATE:
@@ -85,19 +108,95 @@ def _marshal(value: str | None, value_type: ValueType) -> str | int | float:
     return value
 
 
-def attribute_types(ocel: OCEL, entity_type: EntityType) -> dict[str, ValueType]:
-    """Every attribute of ``entity_type``, with the ValueType its column reports.
+def _table(ocel: OCEL, entity_type: EntityType) -> DuckDBPyRelation:
+    return ocel.con.table(
+        EVENTS_TABLE if entity_type == "events" else OBJECT_CHANGES_TABLE
+    )
 
-    Attributes are the stored table's columns bar the OCEL ones -- an event table
-    holds one per event attribute, a change table one per object attribute.
-    """
-    table = EVENTS_TABLE if entity_type == "events" else OBJECT_CHANGES_TABLE
-    columns = ocel.con.execute(f"DESCRIBE {ident(table)}").fetchall()
+
+def _column_types(relation: DuckDBPyRelation) -> dict[str, DuckDBPyType]:
     return {
-        name: _value_type(dtype)
-        for name, dtype, *_ in columns
-        if not name.startswith("ocel:")
+        column: duck_type
+        for column, duck_type in zip(relation.columns, relation.types)
+        if not column.startswith("ocel:")
     }
+
+
+def attribute_types(ocel: OCEL, entity_type: EntityType) -> dict[str, ValueType]:
+    return {
+        name: _value_type(str(duck_type))
+        for name, duck_type in _column_types(_table(ocel, entity_type)).items()
+    }
+
+
+def _chain(arms: list[tuple[Expression, Expression]]) -> Expression:
+    if not arms:
+        return ConstantExpression(None).cast(VARCHAR)
+    result = CaseExpression(*arms[0])
+    for condition, picked in arms[1:]:
+        result = result.when(condition, picked)
+    return result
+
+
+def _long(
+    relation: DuckDBPyRelation,
+    id: str,
+    name: Expression,
+    type: str,
+    types: dict[str, DuckDBPyType],
+) -> DuckDBPyRelation:
+    attribute_type = _chain(
+        [
+            (name == ConstantExpression(n), ConstantExpression(str(t)))
+            for n, t in types.items()
+        ]
+    )
+    return relation.select(
+        ColumnExpression(id).cast(VARCHAR).alias("id"),
+        name.cast(VARCHAR).alias("name"),
+        ColumnExpression(type).cast(VARCHAR).alias("type"),
+        attribute_type.alias("attribute_type"),
+        ColumnExpression(TIMESTAMP_COL).alias("timestamp"),
+        ColumnExpression("value").cast(VARCHAR).alias("value"),
+    )
+
+
+def _long_objects(
+    changes: DuckDBPyRelation, objects: DuckDBPyRelation
+) -> DuckDBPyRelation:
+    with_type = long_object_changes(changes).join(
+        objects.select(ColumnExpression(OID_COL), ColumnExpression(OTYPE_COL)),
+        ident(OID_COL),
+    )
+    return _long(
+        with_type,
+        OID_COL,
+        ColumnExpression(OBJECT_CHANGED_FIELD),
+        OTYPE_COL,
+        _column_types(changes),
+    )
+
+
+def _long_events(events: DuckDBPyRelation) -> DuckDBPyRelation:
+    types = _column_types(events)
+    keys = [ColumnExpression(c) for c in (EID_COL, ACTIVITY_COL, TIMESTAMP_COL)]
+    if not types:
+        empty = events.filter(ConstantExpression(False)).select(
+            *keys,
+            ConstantExpression(None).cast(VARCHAR).alias("name"),
+            ConstantExpression(None).cast(VARCHAR).alias("value"),
+        )
+        return _long(empty, EID_COL, ColumnExpression("name"), ACTIVITY_COL, types)
+
+    text = events.select(
+        *keys, *(ColumnExpression(c).cast(VARCHAR).alias(c) for c in types)
+    )
+    unpivoted = text.query(
+        "source",
+        f"UNPIVOT source ON {', '.join(ident(c) for c in types)} "
+        "INTO NAME name VALUE value",
+    ).filter(ColumnExpression("value") != ConstantExpression(""))
+    return _long(unpivoted, EID_COL, ColumnExpression("name"), ACTIVITY_COL, types)
 
 
 def long_table(
@@ -105,89 +204,96 @@ def long_table(
     entity_type: EntityType,
     attribute_names: list[str] | None = None,
     entity_names: list[str] | None = None,
-) -> duckdb.DuckDBPyRelation:
-    """``(ocel:entity_type, name, value)``: one row per attribute value present.
-
-    UNPIVOT drops NULLs, so a row reaching the output is one the attribute actually
-    holds a value in; the empty string is dropped alongside them, being how a text
-    column spells absent. Object values are read from the change table, one row of
-    which writes exactly one attribute -- ``ocel:field`` says which, and the rest of
-    its columns belong to other attributes.
-
-    ``attribute_names`` = the attributes to include (``None`` = all of them),
-    ``entity_names`` the entity types (``None`` = all; empty list = nothing).
-    """
-    names = list(attribute_types(ocel, entity_type))
+) -> DuckDBPyRelation:
+    table = _table(ocel, entity_type)
+    names = list(_column_types(table))
     if attribute_names is not None:
         wanted = set(attribute_names)
         names = [name for name in names if name in wanted]
-    if not names:
-        return ocel.sql(
-            f"SELECT NULL::VARCHAR AS {ident(ENTITY_TYPE)}, "
-            f"NULL::VARCHAR AS name, NULL::VARCHAR AS value WHERE false"
-        )
-
-    params: list[object] = []
-    columns = ", ".join(ident(name) for name in names)
 
     if entity_type == "events":
-        values = ", ".join(f"{ident(name)}::VARCHAR AS {ident(name)}" for name in names)
-        source = (
-            f"SELECT {ident(ACTIVITY_COL)} AS {ident(ENTITY_TYPE)}, {values} "
-            f"FROM {ident(EVENTS_TABLE)} {_type_filter(ident(ACTIVITY_COL), entity_names, params)}"
+        events = table.select(
+            *(
+                ColumnExpression(c)
+                for c in (EID_COL, ACTIVITY_COL, TIMESTAMP_COL, *names)
+            )
         )
-        kept = "true"
+        if entity_names is not None:
+            events = of_activity(events, entity_names)
+        return _long_events(events)
+
+    objects = ocel.con.table(OBJECTS_TABLE)
+    if entity_names is not None:
+        objects = of_object_types(objects, entity_names)
+    return _long_objects(of_attributes(table, names), objects).filter(
+        ColumnExpression("value").isnotnull()
+    )
+
+
+def _summary(long: DuckDBPyRelation, per_type: bool = False) -> DuckDBPyRelation:
+    keys = ["name", "attribute_type", *(["type"] if per_type else [])]
+    group = ", ".join(keys)
+    value = ColumnExpression("value")
+    attribute_type = ColumnExpression("attribute_type")
+
+    def extreme(aggregate: str) -> Expression:
+        arms: list[tuple[Expression, Expression]] = []
+        for duck_type in ORDERED_TYPES:
+            matches = attribute_type == ConstantExpression(duck_type)
+            picked = FunctionExpression(
+                aggregate, CaseExpression(matches, try_cast(value, duck_type))
+            )
+            arms.append((matches, picked.cast(VARCHAR)))
+        return _chain(arms).otherwise(FunctionExpression(aggregate, value))
+
+    by_value = long.aggregate(
+        [
+            ColumnExpression("name"),
+            attribute_type,
+            ColumnExpression("type"),
+            value,
+            FunctionExpression("count", value).alias("occurrences"),
+        ],
+        "name, attribute_type, type, value",
+    )
+    if per_type:
+        types = FunctionExpression("list_value", ColumnExpression("type"))
     else:
-        # the change table's own columns: an older objects table may repeat them
-        values = ", ".join(
-            f"c.{ident(name)}::VARCHAR AS {ident(name)}" for name in names
+        by_value = by_value.aggregate(
+            [
+                ColumnExpression("name"),
+                attribute_type,
+                value,
+                FunctionExpression("sum", ColumnExpression("occurrences")).alias(
+                    "occurrences"
+                ),
+                FunctionExpression("list", ColumnExpression("type")).alias("types"),
+            ],
+            "name, attribute_type, value",
         )
-        source = (
-            f"SELECT o.{ident(OTYPE_COL)} AS {ident(ENTITY_TYPE)}, "
-            f"c.{ident(OBJECT_CHANGED_FIELD)} AS field, {values} "
-            f"FROM {ident(OBJECT_CHANGES_TABLE)} c JOIN {ident(OBJECTS_TABLE)} o USING ({ident(OID_COL)}) "
-            f"{_type_filter(f'o.{ident(OTYPE_COL)}', entity_names, params)}"
+        types = FunctionExpression(
+            "list_sort",
+            FunctionExpression(
+                "list_distinct",
+                FunctionExpression(
+                    "flatten", FunctionExpression("list", ColumnExpression("types"))
+                ),
+            ),
         )
-        kept = "field = name"
 
-    return ocel.sql(
-        f"SELECT {ident(ENTITY_TYPE)}, name, value "
-        f"FROM (UNPIVOT ({source}) ON {columns}) "
-        f"WHERE {kept} AND value <> ''",
-        params,
-    )
-
-
-def _type_filter(
-    type_expr: str, entity_names: list[str] | None, params: list[object]
-) -> str:
-    """WHERE clause restricting ``type_expr`` to ``entity_names``, appending binds.
-
-    ``None`` = no filter (all); an empty list = ``WHERE false`` (nothing).
-    """
-    if entity_names is None:
-        return ""
-    if not entity_names:
-        return "WHERE false"
-    params.extend(entity_names)
-    placeholders = ", ".join(["?"] * len(entity_names))
-    return f"WHERE {type_expr} IN ({placeholders})"
-
-
-def _extremes(numeric: list[str]) -> str:
-    """``min`` / ``max`` over the text values, ordered numerically where that is right.
-
-    Text order is not value order for a number -- ``'10004' < '1023'`` -- so a numeric
-    attribute is compared as a DOUBLE. Which attributes those are is decided by their
-    stored type rather than by whether the values happen to parse, so a text attribute
-    holding digits keeps its own order.
-    """
-    wanted = ", ".join(literal(name) for name in numeric) or "NULL"
-    return ", ".join(
-        f"CASE WHEN name IN ({wanted}) THEN {aggregate}(try_cast(value AS DOUBLE))::VARCHAR "
-        f"ELSE {aggregate}(value) END"
-        for aggregate in ("min", "max")
-    )
+    return by_value.aggregate(
+        [
+            *(ColumnExpression(key) for key in keys),
+            FunctionExpression("sum", ColumnExpression("occurrences"))
+            .cast(BIGINT)
+            .alias("count"),
+            FunctionExpression("count", value).alias("distinct_count"),
+            extreme("min").alias("min"),
+            extreme("max").alias("max"),
+            types.alias("types"),
+        ],
+        group,
+    ).order(group)
 
 
 def attribute_names(
@@ -197,18 +303,12 @@ def attribute_names(
     entity_names: list[str] | None = None,
     drop_constant: bool = False,
 ) -> list[str]:
-    """Sorted names of the attributes that carry a value in the scope.
-
-    An attribute reaches the long table only where it has a value, so grouping it is
-    the whole filter; ``drop_constant`` additionally drops attributes down to a single
-    distinct value. This keeps in step with the summaries below, which omit the same
-    attributes, so pages and totals stay consistent.
-    """
-    having = "HAVING count(DISTINCT value) > 1 " if drop_constant else ""
-    rows = long_table(ocel, entity_type, attribute_names, entity_names).query(
-        "long", f"SELECT name FROM long GROUP BY name {having}ORDER BY name"
-    )
-    return [name for (name,) in rows.fetchall()]
+    summary = _summary(long_table(ocel, entity_type, attribute_names, entity_names))
+    if drop_constant:
+        summary = summary.filter(
+            ColumnExpression("distinct_count") > ConstantExpression(1)
+        )
+    return [name for (name,) in summary.select(ColumnExpression("name")).fetchall()]
 
 
 def attribute_stats(
@@ -218,31 +318,26 @@ def attribute_stats(
     entity_names: list[str] | None = None,
     per_type: bool = False,
 ) -> list[AttributeStats]:
-    types = attribute_types(ocel, entity_type)
-    numeric = [n for n, t in types.items() if t in (ValueType.INT, ValueType.FLOAT)]
-    entity = ident(ENTITY_TYPE)
-    group = f"name, {entity}" if per_type else "name"
-    rows = (
-        long_table(ocel, entity_type, attribute_names, entity_names)
-        .query(
-            "long",
-            f"SELECT name, count(DISTINCT value), {_extremes(numeric)}, "
-            f"list(DISTINCT {entity} ORDER BY {entity}) "
-            f"FROM long GROUP BY {group} ORDER BY {group}",
-        )
-        .fetchall()
+    summary = _summary(
+        long_table(ocel, entity_type, attribute_names, entity_names), per_type
     )
-    return [
-        AttributeStats(
-            name=name,
-            type=types[name],
-            min=_marshal(minimum, types[name]),
-            max=_marshal(maximum, types[name]),
-            distinct_values=int(distinct or 0),
-            entity_types=entities,
+    stats: list[AttributeStats] = []
+    for row in summary.select(
+        "name, attribute_type, distinct_count, min, max, types"
+    ).fetchall():
+        name, duck_type, distinct, minimum, maximum, types = row
+        value_type = _value_type(duck_type)
+        stats.append(
+            AttributeStats(
+                name=name,
+                type=value_type,
+                min=_marshal(minimum, value_type),
+                max=_marshal(maximum, value_type),
+                distinct_values=int(distinct or 0),
+                entity_types=types,
+            )
         )
-        for name, distinct, minimum, maximum, entities in rows
-    ]
+    return stats
 
 
 def list_attributes(
@@ -250,21 +345,17 @@ def list_attributes(
     entity_type: EntityType,
     entity_names: list[str] | None = None,
 ) -> list[AttributeInfo]:
-    types = attribute_types(ocel, entity_type)
-    rows = (
-        long_table(ocel, entity_type, entity_names=entity_names)
-        .query(
-            "long",
-            f"SELECT name, list(DISTINCT {ident(ENTITY_TYPE)} "
-            f"ORDER BY {ident(ENTITY_TYPE)}) "
-            "FROM long GROUP BY name ORDER BY name",
-        )
-        .fetchall()
-    )
+    summary = _summary(long_table(ocel, entity_type, entity_names=entity_names))
     return [
-        AttributeInfo(name=name, type=types[name], entity_types=entities)
-        for name, entities in rows
+        AttributeInfo(name=name, type=_value_type(duck_type), entity_types=types)
+        for name, duck_type, types in summary.select(
+            "name, attribute_type, types"
+        ).fetchall()
     ]
+
+
+def _present(value: Expression) -> Expression:
+    return CaseExpression(absent(value), ConstantExpression(None)).otherwise(value)
 
 
 def attribute_values(
@@ -272,55 +363,43 @@ def attribute_values(
     entity_type: EntityType,
     attribute: str,
     entity_names: list[str] | None = None,
-    selector: ValueSelector | None = None,
+    at: Kind | datetime = "first",
 ) -> AttributeRows | None:
     value_type = attribute_types(ocel, entity_type).get(attribute)
     if value_type is None:
         return None
 
-    if entity_type == "events":
-        column = ident(attribute)
-        types = (
-            ""
-            if entity_names is None
-            else f"WHERE {in_list(ident(ACTIVITY_COL), entity_names)}"
-        )
-        rows = ocel.sql(
-            f"SELECT CASE WHEN {absent(column)} THEN NULL ELSE {column} END AS value "
-            f"FROM {ident(EVENTS_TABLE)} {types}"
-        )
-        return rows, value_type
+    column = ColumnExpression(attribute)
 
-    oid, otype, ts = ident(OID_COL), ident(OTYPE_COL), ident(TIMESTAMP_COL)
-    column = f"c.{ident(attribute)}"
-    selected = (selector or FirstValue()).aggregate(column, f"c.{ts}", "true")
-    types = (
-        "" if entity_names is None else f"WHERE {in_list(f'o.{otype}', entity_names)}"
+    if entity_type == "events":
+        events = ocel.con.table(EVENTS_TABLE)
+        if entity_names is not None:
+            events = of_activity(events, entity_names)
+        return events.select(_present(column).alias("value")), value_type
+
+    objects = ocel.con.table(OBJECTS_TABLE)
+    if entity_names is not None:
+        objects = of_object_types(objects, entity_names)
+    objects = objects.select(ColumnExpression(OID_COL))
+    changes = of_objects(
+        of_attributes(ocel.con.table(OBJECT_CHANGES_TABLE), [attribute]), objects
     )
-    rows = ocel.sql(
-        f"SELECT CASE WHEN {absent('selected')} THEN NULL ELSE selected END AS value "
-        f"FROM (SELECT {selected} AS selected FROM {ident(OBJECTS_TABLE)} o "
-        f"LEFT JOIN {ident(OBJECT_CHANGES_TABLE)} c ON c.{oid} = o.{oid} "
-        f"AND c.{ident(OBJECT_CHANGED_FIELD)} = {literal(attribute)} "
-        f"{types} GROUP BY o.{oid})"
+
+    ts = ColumnExpression(TIMESTAMP_COL)
+    changed = (~absent(column)) & (ts != EPOCH)
+    timestamps = changes.aggregate(
+        [
+            ColumnExpression(OID_COL),
+            FunctionExpression("max", CaseExpression(changed, ts)).alias("timestamp"),
+        ],
+        ident(OID_COL),
+    )
+    rows = (
+        objects.join(object_values(changes, at), ident(OID_COL), how="left")
+        .join(timestamps, ident(OID_COL), how="left")
+        .select(_present(column).alias("value"), ColumnExpression("timestamp"))
     )
     return rows, value_type
-
-
-def is_dynamic(
-    ocel: OCEL, attribute: str, object_types: list[str] | None = None
-) -> bool:
-    oid, otype, ts = ident(OID_COL), ident(OTYPE_COL), ident(TIMESTAMP_COL)
-    column = f"c.{ident(attribute)}"
-    types = "" if object_types is None else f"AND {in_list(f'o.{otype}', object_types)}"
-    (dynamic,) = ocel.sql(
-        f"SELECT coalesce(bool_or(c.{ts} <> {EPOCH_SQL}), false) "
-        f"FROM {ident(OBJECT_CHANGES_TABLE)} c "
-        f"JOIN {ident(OBJECTS_TABLE)} o ON o.{oid} = c.{oid} "
-        f"WHERE c.{ident(OBJECT_CHANGED_FIELD)} = {literal(attribute)} "
-        f"AND NOT {absent(column)} {types}"
-    ).fetchone() or (False,)
-    return bool(dynamic)
 
 
 def _extreme(value: object) -> str | float | None:
@@ -334,13 +413,17 @@ def _extreme(value: object) -> str | float | None:
 
 
 def attribute_summary(
-    rows: duckdb.DuckDBPyRelation, value_type: ValueType, dynamic: bool = False
+    rows: DuckDBPyRelation, value_type: ValueType
 ) -> AttributeSummary:
-    count, missing, distinct, low, high = rows.query(
-        "attribute",
-        "SELECT count(value), count(*) - count(value), count(DISTINCT value), "
-        "min(value), max(value) FROM attribute",
-    ).fetchone() or (0, 0, 0, None, None)
+    dynamic = (
+        "coalesce(bool_or(timestamp <> make_timestamp(0)), false)"
+        if "timestamp" in rows.columns
+        else "false"
+    )
+    count, missing, distinct, low, high, is_dynamic = rows.aggregate(
+        "count(value), count(*) - count(value), count(DISTINCT value), "
+        f"min(value), max(value), {dynamic}"
+    ).fetchone() or (0, 0, 0, None, None, False)
     return AttributeSummary(
         type=value_type,
         count=count,
@@ -348,7 +431,7 @@ def attribute_summary(
         distinct_values=distinct,
         min=_extreme(low),
         max=_extreme(high),
-        dynamic=dynamic,
+        dynamic=bool(is_dynamic),
     )
 
 

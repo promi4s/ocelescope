@@ -88,7 +88,7 @@ const selected = (condition: FilterCondition) => {
     case "last":
       return " (last)";
     case "at":
-      return ` (at ${formatDate(condition.value.timestamp, "")})`;
+      return ` (at ${formatDate(condition.value.timestamp ?? null, "")})`;
     default:
       return "";
   }
