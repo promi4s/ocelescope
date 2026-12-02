@@ -7,7 +7,6 @@ export type SunburstChartProps = {
   path?: readonly string[];
 } & ChartProps;
 
-/** A hierarchy as rings, each one a column of the path. */
 export const SunburstChart = ({ path, ...given }: SunburstChartProps) => {
   const props = useChart(given);
   const rings = path ?? [props.x, props.series].filter(named);
@@ -24,12 +23,6 @@ export const SunburstChart = ({ path, ...given }: SunburstChartProps) => {
   );
 };
 
-/**
- * The rows as a tree: a node's value is the sum of the rows beneath it.
- *
- * Ids keep the rings apart where two of them carry the same name - an activity
- * and an object type both called "order".
- */
 const nest = (
   rows: readonly Row[],
   path: readonly string[],

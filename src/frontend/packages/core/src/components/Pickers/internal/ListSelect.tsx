@@ -13,17 +13,12 @@ import classes from "./ListSelect.module.css";
 import { groupOptions, type OptionPickerProps } from "./options";
 import type { PickerModel } from "./usePickerModel";
 
-/** Lists at most this long get no search box of their own. */
 const SEARCH_FROM = 8;
 
 /** One r4pm list scrolls after eight rows; several groups of them share
  * this height, so a grouped picker stays as compact. */
 const GROUPS_HEIGHT = 320;
 
-/**
- * Every choice at once, one r4pm `FrequencyPicker` per group, so choices
- * keep the colour and frequency bars they have in the viewers.
- */
 export const ListSelect = <T,>({
   model,
   counts = true,
@@ -53,7 +48,6 @@ export const ListSelect = <T,>({
     );
     return () => cancelAnimationFrame(frame);
   }, [groupCount]);
-  // With a server-side search, a picked value can drop out of the options.
   const shownIds = new Set(model.options.map((o) => model.idOf(o.value)));
   const offList = model.picked.filter(({ id }) => !shownIds.has(id));
 
@@ -101,7 +95,6 @@ export const ListSelect = <T,>({
                 return option ? [option.value] : [];
               });
               if (!model.multiple) {
-                // The newly clicked one, should the list report both.
                 const fresh = values.find(
                   (value) => !model.pickedIds.has(model.idOf(value)),
                 );
@@ -149,8 +142,6 @@ export const ListSelect = <T,>({
     <Flex
       direction="column"
       gap="2"
-      // r4pm's count line is noise when picking one value, and wrong when
-      // the rows are only a page of a search.
       className={[
         !model.multiple || total !== undefined ? classes.hideCount : "",
         model.multiple ? "" : classes.single,

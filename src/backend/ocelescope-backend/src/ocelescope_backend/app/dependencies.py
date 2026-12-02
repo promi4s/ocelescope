@@ -31,7 +31,6 @@ def get_ocel(
     Nothing is read here -- the OCEL reshapes its tables out of the file only as the
     request asks for them -- and the connection is closed when the request ends.
     """
-    # Used so the generated react queries don't required them so they can be injected from the session storage
     if not ocel_id:
         raise HTTPException(status_code=500, detail="Ocel id is required")
     try:

@@ -16,7 +16,6 @@ export type ObjectAttributePickerProps = OcelPickerProps<string> & {
   valueTypes?: readonly ValueType[];
 };
 
-/** The attributes objects carry, by name. */
 export const ObjectAttributePicker = ({
   objectType,
   valueTypes,

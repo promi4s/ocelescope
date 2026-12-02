@@ -9,33 +9,6 @@ import type { ScatterChartProps } from "./ScatterChart";
 import type { SunburstChartProps } from "./SunburstChart";
 import type { ChartOptions, SqlChartProps } from "./types";
 
-/**
- * Charts of the current OCEL, written as SQL.
- *
- * Two layers, so that either can be used on its own: a chart per kind - handed
- * rows and told which columns to read - and `SqlChart` / `OcelChart`, which
- * run a query and hand its result to one of them.
- *
- * ```tsx
- * <OcelChart
- *   title="Events per activity"
- *   colorScope="activity"
- *   sql={`SELECT "ocel:activity" AS activity, count(*) AS events
- *         FROM events GROUP BY 1 ORDER BY 2 DESC`}
- * />
- * ```
- *
- * The charts are r4pm viewers: colours and selection come from the ambient
- * `ViewerConfig`, the plot is a `ThemedPlot`, so it hovers, zooms and toggles
- * its legend like every other r4pm chart, and an enclosing
- * `<ViewerExportFrame>` exports it along with everything else in the frame.
- *
- * Everything in this folder except this file and `OcelChart` depends on r4pm
- * and React alone, so it could live in r4pm as it stands. What stays here is
- * what belongs to the host: running the query against the current OCEL, and
- * keeping Plotly out of Next's server render.
- */
-
 export type { AreaChartProps } from "./AreaChart";
 export type { BarChartProps } from "./BarChart";
 export type { HistogramChartProps } from "./HistogramChart";

@@ -10,11 +10,6 @@ export const relationLabel = (relation: Relation) =>
     ? `${relation.target} · ${relation.qualifier}`
     : relation.target;
 
-/**
- * Rows of the E2O or O2O endpoint as options: one per target type and
- * qualifier, counted by how many relations there are. Grouped by source
- * unless the picker is narrowed to one.
- */
 export const relationOptions = ({
   rows,
   source,
@@ -23,9 +18,7 @@ export const relationOptions = ({
   targetColor,
 }: {
   rows: readonly RelationCountSummary[];
-  /** The one source the picker is narrowed to, if any. */
   source: string | undefined;
-  /** What the source is, for the counts: "event" or "object". */
   unit: string;
   sourceColor: (name: string) => string;
   targetColor: (name: string) => string;

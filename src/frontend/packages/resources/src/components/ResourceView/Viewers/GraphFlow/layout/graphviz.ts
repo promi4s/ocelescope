@@ -36,7 +36,6 @@ type GraphvizJSON = {
   }>;
 };
 
-// ── Result parsing helpers ──────────────────────────────────────────────────
 const parsePoint = (value?: string): Point | null => {
   if (!value) return null;
   const [xRaw, yRaw] = value.split(",");
@@ -104,7 +103,6 @@ const edgeEndpointKey = (
   return tail && head ? `${tail}->${head}` : null;
 };
 
-// ── DOT emission ────────────────────────────────────────────────────────────
 const quote = (value: string) => `"${value.replaceAll('"', '\\"')}"`;
 
 const attrsToDot = (
@@ -134,7 +132,6 @@ const dotShape = (shape: ModelNode["shape"] | null | undefined) => {
 };
 
 export class GraphvizEngine implements LayoutEngine {
-  // Loading the wasm module is expensive; share one instance across layouts.
   private static instance: Promise<Graphviz> | null = null;
 
   constructor(private readonly config: GraphvizEngineConfig) {}
@@ -218,8 +215,6 @@ export class GraphvizEngine implements LayoutEngine {
       const label = parsePoint(edge.lp);
 
       routes[id] = {
-        // Graphviz `pos` points follow the spline control-point convention; the
-        // renderer decides whether the list is drawable as a spline.
         kind: "spline",
         points,
         startAnchor: position.startArrow

@@ -85,10 +85,8 @@ export type Series = {
   values: Array<number | string>;
 };
 
-/** How a cell reads once it is a label. */
 export const label = (value: unknown) => (value == null ? "∅" : String(value));
 
-/** A cell as the chart plots it: a number where it is one, else its text. */
 export const plotted = (value: unknown): number | string => {
   if (typeof value === "number") return value;
   if (value == null || value === "") return 0;
@@ -96,6 +94,5 @@ export const plotted = (value: unknown): number | string => {
   return Number.isFinite(number) ? number : String(value);
 };
 
-/** The first, or only, column holding numbers. */
 export const measureOf = (y: ChartProps["y"]) =>
   (Array.isArray(y) ? y[0] : y) ?? "";

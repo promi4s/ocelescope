@@ -48,7 +48,7 @@ def may_have_extra_lists(path: Path, chunk_size: int = 1 << 24) -> bool:
     """
     with path.open("rb") as f:
         head = f.read(4096)
-    sep = b'": [' if b'": [' in head else b'":['  # json.dump(indent=...) vs compact
+    sep = b'": [' if b'": [' in head else b'":['
     nested = [f'"{k}'.encode() + sep for k in OCEL_NESTED]
     top = {f'"{k}'.encode() + sep for k in SKIPPED_KEYS}
     overlap = max(len(p) for p in (*nested, *top)) - 1
@@ -103,7 +103,6 @@ def insert_batch(
     null_columns.setdefault(table, set()).update(all_null)
     batch = batch.drop_columns(all_null)
     if batch.num_columns == 0:
-        # only NULLs: keep the rows, with one column as text to carry them
         batch = pa.table({all_null[0]: pa.nulls(len(rows), pa.string())})
 
     con.register(_BATCH_VIEW, batch)

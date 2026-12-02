@@ -138,7 +138,6 @@ def long_table(
         )
         kept = "true"
     else:
-        # the change table's own columns: an older objects table may repeat them
         values = ", ".join(
             f"c.{ident(name)}::VARCHAR AS {ident(name)}" for name in names
         )

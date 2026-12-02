@@ -46,7 +46,6 @@ export type OptionPickerProps<T> = PickerProps &
 export const defaultIdOf = (value: unknown) =>
   typeof value === "string" ? value : JSON.stringify(value);
 
-/** The picked values, however the caller holds them. */
 export const pickedValues = <T>(selection: Selection<T>): T[] =>
   selection.multiple
     ? [...selection.value]
@@ -54,13 +53,11 @@ export const pickedValues = <T>(selection: Selection<T>): T[] =>
       ? []
       : [selection.value];
 
-/** Report values back as the one value, or the list, the caller asked for. */
 export const report = <T>(selection: Selection<T>, values: T[]) => {
   if (selection.multiple) selection.onChange(values);
   else selection.onChange(values[0]);
 };
 
-/** Options in groups, in first-seen order. Ungrouped options form one group. */
 export const groupOptions = <T>(options: readonly PickerOption<T>[]) => {
   const groups = new Map<
     string,

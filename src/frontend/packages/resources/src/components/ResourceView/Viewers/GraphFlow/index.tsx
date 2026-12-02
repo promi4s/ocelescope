@@ -36,7 +36,6 @@ const GraphFlowCanvas = ({
     });
   }, [fitBounds, getNodes, getEdges]);
 
-  // Fit the view once, the first time a layout becomes ready.
   const wasReadyRef = useRef(false);
   useEffect(() => {
     if (!ready) {

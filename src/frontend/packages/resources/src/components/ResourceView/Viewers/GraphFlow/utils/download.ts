@@ -9,7 +9,6 @@ import type { Rect } from "./bounds";
 import { getContentBounds } from "./bounds";
 
 const MAX_PX = 2048;
-// Proportional padding added on each side of the graph bounds (5% of graph size).
 const EXPORT_PADDING = 0.05;
 
 const buildCaptureOptions = (
@@ -67,7 +66,6 @@ const resolveViewport = (
   const imageWidth = Math.round(paddedWidth * zoom);
   const imageHeight = Math.round(paddedHeight * zoom);
 
-  // Map the padded top-left corner (bounds.x - padX, bounds.y - padY) to pixel (0, 0).
   const x = (padX - bounds.x) * zoom;
   const y = (padY - bounds.y) * zoom;
 

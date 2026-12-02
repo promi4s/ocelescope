@@ -1,12 +1,3 @@
-/**
- * The analyses this module offers: for each one, the SQL that answers it and
- * how to draw the answer.
- *
- * Everything lives here because everything an analysis is - its question, its
- * parameters, its query, its chart - fits on a screen. The queries run against
- * the OCEL's DuckDB tables (`events`, `objects`, `e2o`, `object_changes`)
- * through `OcelChart`, so there is no exploration backend to keep in step.
- */
 import type { ChartOptions } from "@ocelescope/core";
 
 export type Values = Record<
@@ -30,10 +21,8 @@ export type Param = {
     | "column"
     | "columns"
     | "number";
-  /** Options for `choice`, first one being the default. */
   options?: readonly string[];
   default?: string | number | readonly string[];
-  /** Optional controls narrow a result; leaving them empty means all. */
   required?: boolean;
   min?: number;
   max?: number;
@@ -43,18 +32,14 @@ export type Analysis = {
   id: string;
   label: string;
   category: "Behaviour" | "Relationships" | "Attributes" | "Time" | "Custom";
-  /** The question the chart answers, shown under its title. */
   question: string;
-  /** Plain-language provenance shown in the card's information popover. */
   method: string;
   params: readonly Param[];
   sql: (values: Values, numeric: Numeric) => string;
   chart: (values: Values, numeric: Numeric) => ChartOptions;
-  /** Drawn by r4pm's attribute-change viewer rather than by a chart. */
   view?: "attribute-changes" | "custom-chart";
 };
 
-/** Whether an attribute holds numbers, which decides bins versus value counts. */
 export type Numeric = (attribute: string) => boolean;
 
 const ident = (name: unknown) =>
@@ -76,8 +61,6 @@ const activityFilter = (value: unknown, column = "activity") => {
     : `${column} IN (${selected.map(lit).join(", ")})`;
 };
 
-/** Every event-object relation, once, with its event and object described.
- * The joins drop relations whose event or object is missing from the log. */
 const REL = `rel AS (
     SELECT DISTINCT r."ocel:eid" AS eid, r."ocel:oid" AS oid,
            e."ocel:activity" AS activity, e."ocel:timestamp" AS ts, o."ocel:type" AS type
@@ -91,12 +74,6 @@ const SECONDS: Record<string, number> = {
   days: 86_400,
 };
 
-/**
- * Value counts, most frequent first, with the tail folded into one bar.
- *
- * `source` selects a single column named `value`, one row per member of the
- * population - so missing values can be counted rather than quietly dropped.
- */
 const counts = (source: string, limit = 25) => `WITH raw AS (${source}),
   counted AS (
     SELECT value, count(*) AS count FROM raw WHERE value IS NOT NULL GROUP BY 1
@@ -113,14 +90,11 @@ const counts = (source: string, limit = 25) => `WITH raw AS (${source}),
   FROM raw WHERE value IS NULL GROUP BY ALL HAVING count(*) > 0
   ORDER BY rank`;
 
-/** The column a histogram's bins start in, named after what they measure so
- * the axis reads it - kept clear of the two columns beside it. */
 const binColumn = (measure: unknown) => {
   const name = String(measure ?? "value");
   return name === "count" || name === "bin_end" ? `${name} ` : name;
 };
 
-/** How to draw what `histogram` returns. */
 const histogramChart = (measure: unknown): ChartOptions => ({
   type: "histogram",
   x: binColumn(measure),
@@ -128,16 +102,6 @@ const histogramChart = (measure: unknown): ChartOptions => ({
   y: "count",
 });
 
-/**
- * A histogram of `source`'s `value` column: one row per bin, with its lower
- * edge in a column named after `measure`, its upper edge in `bin_end`.
- *
- * Bin width is Freedman-Diaconis (2·IQR/∛n), with Sturges' rule where the
- * interquartile range is zero. Values beyond Tukey's outer fences are counted
- * in two open-ended bins - no lower edge, or no upper one - instead of
- * stretching the bins, which is what left a long-tailed distribution as one
- * tall bar and a row of empty ones.
- */
 const histogram = (
   source: string,
   measure: unknown,
@@ -174,14 +138,12 @@ const histogram = (
   SELECT hi, NULL, count(*) FROM raw, plan WHERE value > hi GROUP BY ALL
   ORDER BY 1 NULLS FIRST`;
 
-/** Value counts or a histogram, whichever the attribute deserves. */
 const distribution = (
   source: string,
   attribute: unknown,
   isNumeric: boolean,
 ) => (isNumeric ? histogram(source, attribute) : counts(source));
 
-/** How to draw what `distribution` returns. */
 const distributionChart = (
   attribute: unknown,
   isNumeric: boolean,
@@ -473,8 +435,6 @@ export const analyses: readonly Analysis[] = [
       { name: "object_type", label: "Object type", kind: "objectType" },
       { name: "attribute", label: "Attribute", kind: "objectAttribute" },
     ],
-    // The attribute's value at the event is its last change at or before the
-    // event; a change with no value leaves the previous one standing.
     sql: ({ activity, object_type, attribute }, numeric) =>
       distribution(
         `WITH ${REL},
@@ -519,8 +479,6 @@ export const analyses: readonly Analysis[] = [
         options: ["hours", "days", "minutes", "seconds"],
       },
     ],
-    // Each object's trace is reduced to the two activities, so "directly
-    // followed" means with none of the two in between.
     sql: ({ source, target, object_type, unit }) =>
       histogram(
         `WITH ${REL},
@@ -546,8 +504,6 @@ export const analyses: readonly Analysis[] = [
     method:
       "The object's initial values and change records are ordered on one shared timeline. Each attribute is forward-held until its next change and receives its own y-axis so values with different scales remain legible.",
     params: [{ name: "object", label: "Object", kind: "object" }],
-    // A change row carries its value in the column named by `ocel:field`;
-    // unpivoting to text picks that one column without naming any of them.
     // A value an object was created with is stamped 1970, so it is pulled
     // forward to the object's first event rather than stretching the axis.
     sql: ({ object }) => `WITH text AS (
@@ -571,10 +527,6 @@ export const analyses: readonly Analysis[] = [
 export const findAnalysis = (id: string) =>
   analyses.find((analysis) => analysis.id === id);
 
-/**
- * A card's values, with every parameter the reader has not set at its
- * built-in value - so what a control shows is what the query runs with.
- */
 export const resolve = (analysis: Analysis, values: Values): Values => {
   const resolved: Values = {};
   for (const param of analysis.params) {
@@ -588,7 +540,6 @@ export const resolve = (analysis: Analysis, values: Values): Values => {
 export const hasValue = (value: Values[string]) =>
   value != null && (!Array.isArray(value) || value.length > 0);
 
-/** Whether every required parameter has a value. */
 export const isConfigured = (analysis: Analysis, values: Values) => {
   const resolved = resolve(analysis, values);
   return analysis.params.every(

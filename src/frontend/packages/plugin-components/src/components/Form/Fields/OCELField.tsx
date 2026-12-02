@@ -167,7 +167,6 @@ const OCEL_FIELDS: Record<string, ComponentType<OcelSelectProps>> = {
   o2o_qualifier: QualifierSelect(useO2oQualifier),
 };
 
-//TODO: Sync this with backend and use better discriminators
 export const OCELField = memo(
   ({
     schema,

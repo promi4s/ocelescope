@@ -34,9 +34,6 @@ class E2OManager(BaseManager):
     PM4PY E2O relations.
     """
 
-    # ---------------------------------------------------------
-    # Raw → Normalized E2O DataFrame
-    # ---------------------------------------------------------
     @property
     def table(self) -> duckdb.DuckDBPyRelation:
         """

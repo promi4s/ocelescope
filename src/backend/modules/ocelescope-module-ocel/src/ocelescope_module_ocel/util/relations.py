@@ -120,7 +120,6 @@ def relation_summary(
             conditions.append(f"{column} IN ({', '.join(['?'] * len(values))})")
     where = ("WHERE " + " AND ".join(conditions)) if conditions else ""
 
-    # All instances of the source type -- so min can drop to 0 when some don't relate.
     if kind == "e2o" and direction == "source":
         instances = (
             f"SELECT {ident(ACTIVITY_COL)} AS src_type FROM {ident(EVENTS_TABLE)}"
@@ -129,11 +128,9 @@ def relation_summary(
         instances = f"SELECT {ident(OTYPE_COL)} AS src_type FROM {ident(OBJECTS_TABLE)}"
 
     if with_qualifier:
-        # the group is keyed by its qualifier, so it already names the only one it covers
         one, covered = "s.qualifier", "[s.qualifier]"
         collected, join = "", ""
     else:
-        # a pair-keyed group covers every qualifier the pair is ever related by
         one, covered = "''", "q.qualifiers"
         collected = f""",
         group_qualifiers AS (

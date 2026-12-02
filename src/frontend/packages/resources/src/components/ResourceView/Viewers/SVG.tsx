@@ -12,11 +12,7 @@ export const SvgPanWrapper: React.FC<{
   children: React.ReactNode;
 }> = ({ children, onDownload }) => {
   return (
-    <Box
-      w="100%"
-      h="100%" // if parent has no height, use h="100dvh"
-      pos="relative"
-    >
+    <Box w="100%" h="100%" pos="relative">
       <TransformWrapper
         initialScale={1}
         minScale={0.1}
@@ -62,7 +58,6 @@ const SvgViewer: React.FC<VisualizationProps<"svg">> = ({
   visualization,
   isPreview,
 }) => {
-  // Make SVG responsive
   const cleanedSvg = visualization.svg
     .replace(/width="[^"]+"/, 'width="100%"')
     .replace(/height="[^"]+"/, 'height="100%"')

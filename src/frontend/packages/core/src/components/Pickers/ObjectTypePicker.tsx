@@ -10,7 +10,6 @@ export type ObjectTypePickerProps = OcelPickerProps<string> & {
   activity?: string;
 };
 
-/** The log's object types, by how many objects each has. */
 export const ObjectTypePicker = ({
   activity,
   ocelId,

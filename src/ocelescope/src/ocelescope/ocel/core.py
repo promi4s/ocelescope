@@ -117,9 +117,6 @@ class OCEL:
         self.o2o = O2OManager(self)
         self.executions = ExecutionsManager(self)
 
-    # ------------------------------------------------------------------
-    # Database access
-    # ------------------------------------------------------------------
     @property
     def con(self) -> duckdb.DuckDBPyConnection:
         """The DuckDB connection backing this OCEL."""
@@ -196,9 +193,6 @@ class OCEL:
     def __exit__(self, *_exc) -> None:
         self.close()
 
-    # ------------------------------------------------------------------
-    # Construction
-    # ------------------------------------------------------------------
     @classmethod
     def from_duckdb(cls, connection: duckdb.DuckDBPyConnection) -> OCEL:
         """Build an :class:`OCEL` on an existing DuckDB connection.
@@ -246,7 +240,6 @@ class OCEL:
         try:
             set_utc(connection)
             ocel = cls(connection)
-            # before the objects, which append their static attributes to it
             ocel.objects.changes_table = (
                 object_changes
                 if object_changes is not None
@@ -401,9 +394,6 @@ class OCEL:
     ) -> OCEL:
         return create_ocel_from_xml(str(path), fallback_object_name, type_attribute)
 
-    # ------------------------------------------------------------------
-    # PM4PY interop
-    # ------------------------------------------------------------------
     @property
     def ocel(self) -> PM4PYOCEL:
         """

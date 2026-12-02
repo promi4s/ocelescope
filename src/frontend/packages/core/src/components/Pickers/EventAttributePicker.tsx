@@ -16,7 +16,6 @@ export type EventAttributePickerProps = OcelPickerProps<string> & {
   valueTypes?: readonly ValueType[];
 };
 
-/** The attributes events carry, by name. */
 export const EventAttributePicker = ({
   activity,
   valueTypes,

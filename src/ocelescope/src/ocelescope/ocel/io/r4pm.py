@@ -106,7 +106,6 @@ def import_ocel_r4pm_streamed(source: Path | str, target: DuckDBTarget) -> None:
     """
 
     with TemporaryDirectory() as tmp:
-        # r4pm refuses to write over an existing file, so it gets a fresh path
         r4pm_file = Path(tmp) / "ocel.duckdb"
         r4pm.bindings.stream_ocel_file_to_duckdb(str(source), str(r4pm_file))
 
@@ -357,6 +356,5 @@ def export_ocel_r4pm_streamed(source: DuckDBTarget, target: str | Path) -> None:
             finally:
                 con.execute(f"DETACH {ident(OUT)}")
 
-        # r4pm reads a .duckdb in its consolidated schema back as an OCEL
         ocel = r4pm.import_item("OCEL", str(r4pm_file))
         r4pm.export_item(ocel, str(target))

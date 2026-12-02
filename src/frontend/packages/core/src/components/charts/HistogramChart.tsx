@@ -11,14 +11,6 @@ export type HistogramChartProps = {
   xEnd: string;
 } & Omit<ChartProps, "series">;
 
-/**
- * A distribution as bins along a numeric axis.
- *
- * The rows are the bins, already counted: a histogram of a whole log is
- * computed where the log is, not from every value sent to the browser. Bars
- * touch and are as wide as their bin, so unequal bins and gaps where nothing
- * fell read as what they are.
- */
 export const HistogramChart = ({ xEnd, ...given }: HistogramChartProps) => {
   const props = useChart(given);
   const { format } = useViewerConfig({});
@@ -30,7 +22,6 @@ export const HistogramChart = ({ xEnd, ...given }: HistogramChartProps) => {
     to: edge(row[xEnd]),
     count: Number(row[measure] ?? 0),
   }));
-  // An open-ended bin has no width of its own, so it borrows a typical one.
   const typical = median(
     bins.flatMap((bin) =>
       bin.from !== undefined && bin.to !== undefined ? [bin.to - bin.from] : [],
@@ -40,7 +31,6 @@ export const HistogramChart = ({ xEnd, ...given }: HistogramChartProps) => {
     if (from === undefined && to === undefined) return [];
     let start = from ?? (to as number) - typical;
     let end = to ?? (from as number) + typical;
-    // Every value the same makes one bin without width; draw it around it.
     if (end === start) {
       start -= typical / 2;
       end += typical / 2;
@@ -77,7 +67,6 @@ export const HistogramChart = ({ xEnd, ...given }: HistogramChartProps) => {
           marker: {
             ...(color && { color }),
             line: { color: "rgba(128,128,128,0.45)", width: 1 },
-            // Everything beyond the binned range, not one bin's worth of it.
             pattern: {
               shape: bars.map((bar) => (bar.open ? "/" : "")),
               fillmode: "overlay",
@@ -98,14 +87,12 @@ export const HistogramChart = ({ xEnd, ...given }: HistogramChartProps) => {
   );
 };
 
-/** A bin edge: a number, or nothing where the bin is open-ended. */
 const edge = (value: unknown) => {
   if (value == null || value === "") return undefined;
   const number = Number(value);
   return Number.isFinite(number) ? number : undefined;
 };
 
-/** The middle width, or 1 where no bin has one to go by. */
 const median = (values: number[]) => {
   const sorted = values.filter((value) => value > 0).sort((a, b) => a - b);
   return sorted[Math.floor(sorted.length / 2)] ?? 1;

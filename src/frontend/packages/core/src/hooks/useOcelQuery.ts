@@ -32,13 +32,10 @@ export const useOcelQuery = ({
   enabled = true,
 }: OcelQueryOptions) => {
   const { id: ocelId } = useCurrentOcel();
-  // The request is part of the query key, so it has to be stable.
   const request = useMemo(
     () => ({ sql, parameters: parameters ?? [] }),
     [sql, parameters],
   );
-  // `error` is replaced by `sqlError` below; leaving it `unknown` keeps the
-  // generated per-spec `HTTPValidationError` out of this hook's emitted type.
   const query = useRunSqlQuery<RunSqlQueryQueryResult, unknown>(
     ocelId,
     request,
@@ -48,10 +45,6 @@ export const useOcelQuery = ({
   return { ...query, ocelId, error: sqlError(query.error) };
 };
 
-/**
- * DuckDB's complaint, not Axios': "Referenced column not found" is the part
- * someone writing SQL can act on.
- */
 export const sqlError = (error: unknown) => {
   const detail = (error as { response?: { data?: { detail?: string } } })
     ?.response?.data?.detail;

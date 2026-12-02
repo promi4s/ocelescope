@@ -40,7 +40,6 @@ const DotToSvgViewer: React.FC<VisualizationProps<"dot">> = ({
     };
   }, [visualization]);
 
-  // Make SVG responsive & ensure xmlns
   const cleanedSvg = useMemo(() => {
     if (!svg) return null;
     let s = svg

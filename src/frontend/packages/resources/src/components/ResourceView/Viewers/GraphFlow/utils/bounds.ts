@@ -23,8 +23,6 @@ const nodeBoundsFromData = (nodes: Node[]): Rect => {
     : { x: 0, y: 0, width: 0, height: 0 };
 };
 
-// All numbers in our ELK paths (M/L polylines and M/C splines) are x,y
-// coordinates - no non-coordinate numbers like arc flags or radii appear.
 const svgPathBounds = (d: string): Rect | null => {
   const nums = (d.match(/-?[\d.]+(?:e[+-]?\d+)?/gi) ?? []).map(parseFloat);
   if (nums.length < 2) return null;
@@ -43,11 +41,6 @@ const svgPathBounds = (d: string): Rect | null => {
     : null;
 };
 
-/**
- * Computes content bounds from graph data without touching the DOM.
- * Uses node positions/sizes and pre-computed ELK edge paths.
- * Safe to call immediately after layout with no timing concerns.
- */
 export const computeAutoFitBounds = (nodes: Node[], edges: Edge[]): Rect => {
   let combined = nodeBoundsFromData(nodes);
   for (const edge of edges) {
@@ -123,8 +116,6 @@ export const getContentBounds = (
   for (const path of Array.from(edgePaths)) {
     const rect = path.getBoundingClientRect();
     if (rect.width === 0 && rect.height === 0) continue;
-    // Convert screen coords → flow coords using the inverse viewport transform:
-    // screen = container + vt.{x,y} + flow * vt.zoom  →  flow = (screen - container - vt) / zoom
     const flowX = (rect.left - containerRect.left - vt.x) / vt.zoom;
     const flowY = (rect.top - containerRect.top - vt.y) / vt.zoom;
     const flowRight = (rect.right - containerRect.left - vt.x) / vt.zoom;

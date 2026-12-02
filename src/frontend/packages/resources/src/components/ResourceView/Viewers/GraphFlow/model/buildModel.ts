@@ -7,10 +7,6 @@ import {
   type ModelNode,
 } from "./types";
 
-// Normalizes a backend node/edge into the domain model, guaranteeing an id.
-// The backend assigns a uuid to every node/edge, so a missing id signals a
-// malformed graph rather than something we should paper over with a generated
-// id (which would break edge source/target references).
 const requireNodeId = (node: GraphNode, index: number): ModelNode => {
   if (!node.id) {
     throw new GraphError("Invalid graph node.", [
@@ -29,9 +25,6 @@ const requireEdgeId = (edge: GraphEdge, index: number): ModelEdge => {
   return { ...edge, id: edge.id };
 };
 
-// Builds the pure domain model from the backend visualization. This step knows
-// nothing about layouting — `layout_config` is read separately by the engine
-// selector (see `layout/engine.ts`).
 export const buildGraphModel = (
   visualization: GraphVisualization,
 ): GraphModel => ({

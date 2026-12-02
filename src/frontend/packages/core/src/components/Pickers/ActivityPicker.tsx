@@ -7,7 +7,6 @@ import type { OcelPickerProps } from "./types";
 
 export type ActivityPickerProps = OcelPickerProps<string>;
 
-/** The log's activities, by how many events each has. */
 export const ActivityPicker = ({
   ocelId,
   ocelVersion = "filtered",

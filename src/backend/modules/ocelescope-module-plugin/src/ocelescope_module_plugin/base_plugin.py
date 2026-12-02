@@ -98,7 +98,6 @@ class BasePlugin(Plugin):
     ) -> Annotated[PetriNet, ResourceAnnotation(label="Petri Net")]:
         return inductive_miner(
             ocel,
-            # pm4py's noise threshold counts what to drop, the slider what to keep.
             noise_threshold=1 - input.paths,
             included_activities=input.activities,
             included_object_types=input.object_types,

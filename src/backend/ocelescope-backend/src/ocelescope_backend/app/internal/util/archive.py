@@ -32,7 +32,6 @@ _LOG_SUFFIXES = {
     ".xml",
     ".xmlocel",
 }
-# Formats whose last extension alone ('.zip', '.gz') says nothing about the file.
 _COMPOUND_LOG_SUFFIXES = (".ocel.zip", ".xes.gz")
 _RESOURCE_SUFFIX = ".ocelescope"
 

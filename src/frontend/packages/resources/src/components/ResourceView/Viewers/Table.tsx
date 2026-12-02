@@ -28,7 +28,6 @@ const PAGE_SIZES = [20, 50, 75] as const;
 const TableView = ({ visualization }: VisualizationProps<"table">) => {
   const [pageSize, setPageSize] = useState<number>(PAGE_SIZES[0]);
 
-  //TODO: Make everything sortable and searchable
   const columns: DataTableColumn[] = useMemo(
     () =>
       visualization.columns.map((col) => ({

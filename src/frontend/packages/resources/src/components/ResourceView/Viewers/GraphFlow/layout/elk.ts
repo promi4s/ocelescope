@@ -16,9 +16,6 @@ export type ElkEngineConfig = {
   options: Record<string, string | number | boolean>;
 };
 
-// ── Edge routing ────────────────────────────────────────────────────────────
-// ELK reports how it routed each edge; that determines how we read its section
-// geometry (spline control points vs. plain polyline vertices).
 type EdgeRouting = "SPLINES" | "ORTHOGONAL" | "POLYLINE";
 
 const EDGE_ROUTINGS = new Set<EdgeRouting>([
@@ -46,8 +43,6 @@ const normalizeEdgeRouting = (value: unknown): EdgeRouting => {
   return normalized as EdgeRouting;
 };
 
-// Pins the graph-level routing to a single valid value and rewrites every
-// routing key to it, so ELK and our section parsing agree.
 const resolveGraphRouting = (
   options: Record<string, string | number | boolean>,
 ): {
@@ -66,7 +61,6 @@ const resolveGraphRouting = (
   return { routing, options: normalized };
 };
 
-// ── ELK result shapes (only the fields we read) ─────────────────────────────
 type ElkPoint = { x: number; y: number };
 type ElkSection = {
   startPoint?: ElkPoint;
@@ -87,14 +81,11 @@ type ElkChild = {
   height?: number;
 };
 
-// ── Section → geometry ──────────────────────────────────────────────────────
 const sectionPoints = (section: ElkSection): Point[] => {
   if (!section.startPoint || !section.endPoint) return [];
   return [section.startPoint, ...(section.bendPoints ?? []), section.endPoint];
 };
 
-// A valid cubic spline needs a leading anchor plus (control, control, anchor)
-// triples: length ≥ 4 and (length − 1) % 3 === 0.
 const isSplineControlList = (points: Point[]) =>
   points.length >= 4 && (points.length - 1) % 3 === 0;
 
@@ -167,8 +158,6 @@ const nodeSize = (node: ModelNode) => ({
   height: node.height ?? DEFAULT_NODE_HEIGHT,
 });
 
-// Sizes are backend-authoritative, so ELK lays out purely from the model with
-// no render-then-measure round trip.
 export class ElkEngine implements LayoutEngine {
   private static readonly elk = new ELK();
 
@@ -239,8 +228,6 @@ export class ElkEngine implements LayoutEngine {
     return options;
   }
 
-  // ELK echoes each child's placement; the top-left position is exactly what
-  // React Flow needs.
   private readPositions(children: ElkChild[] = []): Record<string, Point> {
     const positions: Record<string, Point> = {};
     for (const child of children) {
@@ -251,8 +238,6 @@ export class ElkEngine implements LayoutEngine {
     return positions;
   }
 
-  // Sections are keyed by the ELK edge id, which is the id we passed in, so
-  // routes map back to edges directly.
   private readRoutes(
     edges: ElkEdge[] = [],
     graphRouting: EdgeRouting,

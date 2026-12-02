@@ -29,7 +29,6 @@ def find_absolute_imports(package_dir: Path):
 
         for node in ast.walk(tree):
             match node:
-                # Case 1: import mypkg...
                 case ast.Import(names=names) if any(
                     alias.name == package_name
                     or alias.name.startswith(package_name + ".")
@@ -43,7 +42,6 @@ def find_absolute_imports(package_dir: Path):
                         }
                     )
 
-                # Case 2: from mypkg... import ...
                 case ast.ImportFrom(module=mod) if mod and mod.startswith(package_name):
                     absolute_imports.append(
                         {
@@ -79,7 +77,7 @@ def load_package(pkg_dir: Path) -> ModuleType | None:
         spec = importlib.util.spec_from_file_location(
             module_name,
             init_py,
-            submodule_search_locations=[str(pkg_dir)],  # mark as a package
+            submodule_search_locations=[str(pkg_dir)],
         )
         if spec is None or spec.loader is None:
             print(f"⚠️  Skipping {pkg_dir}: could not create import spec")
@@ -88,7 +86,7 @@ def load_package(pkg_dir: Path) -> ModuleType | None:
         module = importlib.util.module_from_spec(spec)
         # ensure intra-package relative imports work during exec
         sys.modules[module_name] = module
-        spec.loader.exec_module(module)  # type: ignore[arg-type]
+        spec.loader.exec_module(module)
         return module
     except Exception:
         print(
@@ -109,7 +107,7 @@ def module_has_plugin(module: ModuleType) -> str | None:
 def zip_package(pkg_dir: Path, name: str | None) -> Path:
     """Create dist/<pkg>.zip including the package folder at the top level."""
     zip_path = DIST / f"{name or pkg_dir.name}.zip"
-    base_for_archive = pkg_dir.parent  # include folder name inside zip
+    base_for_archive = pkg_dir.parent
     with zipfile.ZipFile(zip_path, "w", compression=zipfile.ZIP_DEFLATED) as zf:
         for path in pkg_dir.rglob("*"):
             if "__pycache__" in path.parts or path.suffix in {".pyc", ".pyo"}:
@@ -135,7 +133,6 @@ def build_plugins() -> int:
 
         print(f"🔎 Checking {pkg_dir} ...")
 
-        # 🚨 check for absolute imports
         abs_imports = find_absolute_imports(pkg_dir)
         if abs_imports:
             print(f"❌ Skipping {pkg_dir}: found absolute imports:")

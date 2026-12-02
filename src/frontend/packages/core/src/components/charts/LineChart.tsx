@@ -13,7 +13,6 @@ export type LineChartProps = {
   yAxes?: "shared" | "independent";
 } & CartesianChartProps;
 
-/** Lines through ordered values, optionally with one scale per line. */
 export const LineChart = ({
   step = false,
   yAxes = "shared",

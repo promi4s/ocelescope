@@ -60,7 +60,7 @@ def duckdb_to_attribute_type(duckdb_type: str) -> str:
         return "boolean"
     if "TIMESTAMP" in t or "DATE" in t or t == "TIME":
         return "time"
-    if "INT" in t:  # TINYINT/SMALLINT/INTEGER/BIGINT/HUGEINT/UINTEGER...
+    if "INT" in t:
         return "integer"
     if any(kind in t for kind in ("DOUBLE", "FLOAT", "DECIMAL", "REAL", "NUMERIC")):
         return "float"

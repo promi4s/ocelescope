@@ -3,10 +3,8 @@ ARG NODE_VERSION=26-slim@sha256:0266f6c9d930c7e62881a56f737231ea23fc02b0e96703da
 FROM node:${NODE_VERSION} AS deps
 WORKDIR /repo
 
-# pnpm files now live at repo root
 COPY pnpm-lock.yaml pnpm-workspace.yaml package.json ./
 
-# frontend sources live under src/frontend/...
 COPY src/frontend/app ./src/frontend/app
 COPY src/frontend/packages ./src/frontend/packages
 COPY src/frontend/modules ./src/frontend/modules
@@ -41,10 +39,8 @@ ENV PORT=3000
 ENV HOSTNAME="0.0.0.0"
 ENV EXTERNAL_API_BASE_URL="http://backend:8000"
 
-# Copy the standalone bundle for the app as the runtime root
 COPY --from=builder /repo/src/frontend/app/.next/standalone ./
 
-# Static + public
 COPY --from=builder /repo/src/frontend/app/.next/static ./src/frontend/app/.next/static
 COPY --from=builder --chown=node:node /repo/src/frontend/app/public ./public
 

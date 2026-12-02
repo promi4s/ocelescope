@@ -1,4 +1,3 @@
-/** The dashboard a reader has built, kept per OCEL in browser storage. */
 import { useEffect, useState } from "react";
 import { findAnalysis, type Values } from "./analyses";
 
@@ -21,7 +20,6 @@ export const useCards = (ocelId: string) => {
   }, [ocelId]);
 
   useEffect(() => {
-    // Storage can be unavailable; the dashboard still works, it just forgets.
     if (!loaded) return;
     try {
       window.localStorage.setItem(key(ocelId), JSON.stringify(cards));
@@ -30,7 +28,6 @@ export const useCards = (ocelId: string) => {
 
   return {
     cards,
-    /** False until the stored dashboard has been read. */
     loaded,
     add: (analysis: string) => {
       const id = globalThis.crypto.randomUUID();
