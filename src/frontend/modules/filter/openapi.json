@@ -293,11 +293,6 @@
     "schemas": {
       "A2OTRelationFilter": {
         "properties": {
-          "type": {
-            "type": "string",
-            "const": "a2ot_relation",
-            "title": "Type"
-          },
           "source": {
             "type": "string",
             "title": "Source"
@@ -353,14 +348,19 @@
             ],
             "title": "Mode",
             "default": "include"
+          },
+          "type": {
+            "type": "string",
+            "const": "a2ot_relation",
+            "title": "Type"
           }
         },
         "type": "object",
         "required": [
-          "type",
           "source",
           "target",
-          "range"
+          "range",
+          "type"
         ],
         "title": "A2OTRelationFilter",
         "description": "Keep the objects that share an event of an activity with a given number of related objects of a type."

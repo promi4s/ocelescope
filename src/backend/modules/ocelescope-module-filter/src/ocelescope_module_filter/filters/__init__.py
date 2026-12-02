@@ -3,6 +3,9 @@ from __future__ import annotations
 from typing import Annotated, Literal, TypeAlias
 
 from ocelescope.ocel.filter import (
+    A2OTRelationFilter as _A2OTRelationFilter,
+)
+from ocelescope.ocel.filter import (
     E2OCountFilter as _E2OCountFilter,
 )
 from ocelescope.ocel.filter import (
@@ -19,7 +22,6 @@ from ocelescope.ocel.filter import (
 )
 from pydantic import Field
 
-from ocelescope_module_filter.filters.a2ot_relation import A2OTRelationFilter
 from ocelescope_module_filter.filters.attribute import (
     EventAttributeFilter,
     ObjectAttributeFilter,
@@ -55,6 +57,12 @@ class E2OCountFilter(_E2OCountFilter):
     """Keep events/objects by how many E2O relations of a given kind they have."""
 
     type: Literal["e2o_count"]
+
+
+class A2OTRelationFilter(_A2OTRelationFilter):
+    """Keep the objects that share an event of an activity with a given number of related objects of a type."""
+
+    type: Literal["a2ot_relation"]
 
 
 class O2OCountFilter(_O2OCountFilter):

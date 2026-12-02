@@ -1,5 +1,6 @@
 from ocelescope.ocel.filter.base import BaseFilter
 from ocelescope.ocel.filter.engine import apply_filters, filter_view
+from ocelescope.ocel.filter.filters.a2ot_relation import A2OTRelationFilter
 from ocelescope.ocel.filter.filters.attribute import (
     EventAttributeFilter,
     ObjectAttributeFilter,
@@ -17,6 +18,7 @@ from ocelescope.ocel.filter.filters.relation_count import E2OCountFilter, O2OCou
 from ocelescope.ocel.filter.filters.time_range import TimeFrameFilter
 
 __all__ = [
+    "A2OTRelationFilter",
     "BaseFilter",
     "E2OCountFilter",
     "EventAttributeFilter",
