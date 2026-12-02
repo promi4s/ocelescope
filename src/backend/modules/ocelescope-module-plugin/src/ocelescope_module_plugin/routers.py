@@ -11,7 +11,7 @@ from ocelescope.ocel.io import export_duckdb_ocel
 from ocelescope_backend.app.dependencies import ApiOcel, ApiSession
 from ocelescope_backend.app.internal.exceptions import NotFound
 from ocelescope_backend.app.internal.model.response import TempFileResponse
-from ocelescope_backend.app.internal.registry.resource import RegistryError
+from ocelescope_backend.app.internal.registry import RegistryError
 from ocelescope_backend.app.internal.tasks.store import TaskState
 from ocelescope_backend.app.sse_manager import (
     InvalidationRequest,

@@ -1,5 +1,5 @@
 export type Entity = {
-  type: "ocel" | "resource";
+  type: "ocel" | "log" | "resource";
   entityTypeName: string;
   id: string;
   name: string;

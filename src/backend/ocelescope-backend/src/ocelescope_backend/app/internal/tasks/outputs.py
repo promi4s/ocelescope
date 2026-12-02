@@ -5,7 +5,7 @@ from pathlib import Path
 from typing import TypeAlias
 from uuid import uuid4
 
-from ocelescope import OCEL, ResourceBase
+from ocelescope import OCEL, Log, ResourceBase
 
 
 def _new_id() -> str:
@@ -14,7 +14,7 @@ def _new_id() -> str:
 
 @dataclass
 class Output:
-    value: OCEL | ResourceBase | tuple[Path, str]
+    value: OCEL | Log | ResourceBase | tuple[Path, str]
     name: str | None = None
     id: str = field(default_factory=_new_id)
 

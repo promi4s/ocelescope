@@ -15,7 +15,7 @@ from typing import TYPE_CHECKING, Any
 from uuid import uuid4
 
 from ocelescope_backend.app.internal.config import config
-from ocelescope_backend.app.internal.registry import resource_registry
+from ocelescope_backend.app.internal.registry import log_registry, resource_registry
 from ocelescope_backend.app.internal.tasks import child
 from ocelescope_backend.app.internal.tasks.child import WrittenOutput
 from ocelescope_backend.app.internal.tasks.inputs import copy_files
@@ -273,15 +273,25 @@ class TaskRunner:
                         source_id=record.id,
                         hidden=hidden,
                     )
+                elif output.kind == "log":
+                    if output.log_format is None:
+                        raise ValueError(f"Output {output.name!r} has no log format")
+                    log_registry.get_class(output.log_format)
+                    session.register_log(
+                        output.id,
+                        output.path,
+                        output.name,
+                        output.log_format,
+                        source_id=record.id,
+                        hidden=hidden,
+                    )
                 else:
                     if output.schema_hash is None:
                         raise ValueError(f"Output {output.name!r} has no schema hash")
-                    resource_class = resource_registry.get_resource_class(
-                        output.schema_hash
-                    )
+                    resource_class = resource_registry.get_class(output.schema_hash)
                     if output.imported:
                         with resource_class.open(
-                            output.path, resolve=resource_registry.get_resource_class
+                            output.path, resolve=resource_registry.get_class
                         ):
                             pass
                     session.register_resource(
@@ -297,6 +307,8 @@ class TaskRunner:
             for output in added:
                 if output.kind == "ocel":
                     session.delete_ocel(output.id)
+                elif output.kind == "log":
+                    session.delete_log(output.id)
                 else:
                     session.delete_resource(output.id)
             raise

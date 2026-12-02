@@ -10,7 +10,7 @@ from multiprocessing.connection import Connection
 from pathlib import Path
 from typing import Any, Literal
 
-from ocelescope import OCEL, ResourceBase
+from ocelescope import OCEL, Log, ResourceBase
 from ocelescope_backend.app.internal.tasks.context import (
     TaskContext,
     set_task_context,
@@ -23,9 +23,10 @@ from ocelescope_backend.app.internal.tasks.outputs import Output, TaskResult
 class WrittenOutput:
     id: str
     name: str
-    kind: Literal["ocel", "resource"]
+    kind: Literal["ocel", "log", "resource"]
     path: Path
     schema_hash: str | None = None
+    log_format: str | None = None
     imported: bool = False
 
 
@@ -53,6 +54,9 @@ def _write(output: Output, index: int, task_name: str, task_dir: Path) -> Writte
         value.to_duckdb(path)
         return WrittenOutput(output.id, name, "ocel", path)
     path = task_dir / output.id
+    if isinstance(value, Log):
+        value.dump(path)
+        return WrittenOutput(output.id, name, "log", path, log_format=value.name)
     if isinstance(value, ResourceBase):
         value.dump(path)
         return WrittenOutput(output.id, name, "resource", path, value.get_schema_hash())

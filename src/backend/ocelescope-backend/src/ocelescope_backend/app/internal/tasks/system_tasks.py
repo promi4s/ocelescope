@@ -7,7 +7,7 @@ from tempfile import TemporaryDirectory
 import duckdb
 from ocelescope.util.sql import ident, literal
 
-from ocelescope import OCEL, ResourceBase
+from ocelescope import OCEL, Log, ResourceBase
 from ocelescope_backend.app.internal.config import config
 from ocelescope_backend.app.internal.model.upload import (
     UploadExtras,
@@ -176,4 +176,28 @@ def import_archive(
     return outputs
 
 
-SYSTEM_TASKS = [import_ocel, import_xes, import_resource, import_archive]
+@task(name="importLog")
+def import_log(file_path: Path, file_name: str, log_class: type[Log]) -> TaskResult:
+    # The class is passed in, as modules do not register theirs in the task process.
+    # "plant.sensor.csv" names the log "plant", not "plant.sensor".
+    suffix = next(
+        (
+            suffix
+            for suffix in log_class.suffixes
+            if file_name.lower().endswith(suffix) and len(file_name) > len(suffix)
+        ),
+        None,
+    )
+    name = file_name[: -len(suffix)] if suffix else Path(file_name).stem
+    log = log_class.read(file_path)
+    task_context().notify(
+        SystemNotification(
+            title="Log successfully uploaded",
+            message=f"{name} uploaded successfully",
+            notification_type="info",
+        )
+    )
+    return Output(log, name=name)
+
+
+SYSTEM_TASKS = [import_ocel, import_xes, import_resource, import_archive, import_log]

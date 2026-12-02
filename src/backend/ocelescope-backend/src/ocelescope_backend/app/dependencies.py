@@ -1,11 +1,11 @@
 from __future__ import annotations
 
 from collections.abc import Iterator
-from typing import Annotated, Literal
+from typing import Annotated, Any, Literal, TypeVar
 
 from fastapi import Depends, HTTPException, Request
 
-from ocelescope import OCEL
+from ocelescope import OCEL, Log
 from ocelescope_backend.app.internal.exceptions import NotFound
 from ocelescope_backend.app.internal.session import Session
 
@@ -18,6 +18,8 @@ def get_session(request: Request) -> Session:
 
 
 ApiSession = Annotated[Session, Depends(get_session)]
+
+L = TypeVar("L", bound=Log)
 
 
 def get_ocel(
@@ -52,3 +54,19 @@ def get_ocel(
 
 
 ApiOcel = Annotated[OCEL, Depends(get_ocel)]
+
+
+def log_as(log_class: type[L]) -> Any:
+    """A route parameter type giving the request's ``log_id`` opened as ``log_class``.
+
+    Use it as ``ApiSensorLog = log_as(SensorLog)`` and then ``log: ApiSensorLog``.
+    """
+
+    def get_log(session: ApiSession, log_id: str | None = None) -> Iterator[L]:
+        # Optional for the same reason as ``ocel_id`` in :func:`get_ocel`.
+        if not log_id:
+            raise HTTPException(status_code=500, detail="Log id is required")
+        with session.open_log(log_id, log_class) as log:
+            yield log
+
+    return Annotated[log_class, Depends(get_log)]  # ty: ignore[invalid-type-form]

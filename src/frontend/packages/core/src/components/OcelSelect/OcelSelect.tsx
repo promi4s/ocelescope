@@ -1,16 +1,18 @@
 import {
   Box,
   Center,
+  type ComboboxItem,
+  type ComboboxItemGroup,
   Group,
   Select,
   type SelectProps,
   Tooltip,
   useMantineTheme,
 } from "@mantine/core";
-import { useGetOcels } from "@ocelescope/api-base";
+import { useGetOcels, useLogs } from "@ocelescope/api-base";
 import { CheckIcon, FilterIcon } from "lucide-react";
 import { type ComponentProps, useCallback, useMemo } from "react";
-import { useCurrentOcel } from "../../hooks/useCurrentOCEL";
+import { OCEL_FORMAT, useCurrentLog } from "../../hooks/useCurrentLog";
 
 const iconProps = {
   color: "currentColor",
@@ -29,8 +31,12 @@ const OCELFilterIcon = ({ size }: { size: number }) => {
 
 export const OcelSelect = ({
   value,
+  extraGroups = [],
   ...props
-}: Omit<ComponentProps<typeof Select<string>>, "data">) => {
+}: Omit<ComponentProps<typeof Select<string>>, "data"> & {
+  /** Further options, shown in groups below the OCELs. */
+  extraGroups?: ComboboxItemGroup<ComboboxItem>[];
+}) => {
   const { data: ocels } = useGetOcels();
 
   const ocelIds = useMemo(
@@ -85,7 +91,11 @@ export const OcelSelect = ({
           <OCELFilterIcon size={14} />
         ) : undefined
       }
-      data={ocelIds}
+      data={
+        extraGroups.length > 0
+          ? [{ group: "OCEL", items: ocelIds }, ...extraGroups]
+          : ocelIds
+      }
       value={value}
       scrollAreaProps={{ styles: { content: { minWidth: 0 } } }}
       {...props}
@@ -95,15 +105,35 @@ export const OcelSelect = ({
 };
 
 export const CurrentOcelSelect: React.FC = () => {
-  const { id, setCurrentOcel } = useCurrentOcel();
+  const { log, setCurrentLog } = useCurrentLog();
+  const { data: logs = [] } = useLogs();
+
+  const logGroups = useMemo(
+    () =>
+      Object.values(
+        logs.reduce<Record<string, ComboboxItemGroup<ComboboxItem>>>(
+          (groups, { id, name, format, log_type_label }) => {
+            groups[format] ??= { group: log_type_label, items: [] };
+            groups[format].items.push({ value: id, label: name });
+            return groups;
+          },
+          {},
+        ),
+      ),
+    [logs],
+  );
 
   return (
     <OcelSelect
-      value={id}
+      value={log?.id ?? null}
       w={250}
+      extraGroups={logGroups}
       onChange={(id) => {
         if (id) {
-          setCurrentOcel(id);
+          setCurrentLog({
+            id,
+            format: logs.find((log) => log.id === id)?.format ?? OCEL_FORMAT,
+          });
         }
       }}
     />

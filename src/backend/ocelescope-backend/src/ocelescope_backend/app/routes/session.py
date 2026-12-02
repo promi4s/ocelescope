@@ -13,10 +13,11 @@ from pydantic import Json
 from ocelescope_backend.app.dependencies import ApiSession
 from ocelescope_backend.app.internal.config import config
 from ocelescope_backend.app.internal.model.upload import UploadExtras
-from ocelescope_backend.app.internal.registry import upload_claimers
+from ocelescope_backend.app.internal.registry import log_registry, upload_claimers
 from ocelescope_backend.app.internal.session import Session
 from ocelescope_backend.app.internal.tasks.system_tasks import (
     import_archive,
+    import_log,
     import_ocel,
     import_resource,
     import_xes,
@@ -63,13 +64,32 @@ async def upload(
             continue
 
         file_path = Path(file.filename)
-        tmp_path = await spool_upload_to_tempfile(file, suffix=file_path.suffix)
+        # All suffixes are kept, so formats can match e.g. ".sensor.csv".
+        tmp_path = await spool_upload_to_tempfile(
+            file, suffix="".join(file_path.suffixes)
+        )
 
         claimed = await run_in_threadpool(_claim_upload, tmp_path, file_path.name)
         if claimed is not None:
             tmp_path.unlink(missing_ok=True)
             for message in claimed:
                 await sse_manager.send(session_id=session.id, message=message)
+            continue
+
+        # Module formats come before the core ones, so they can claim e.g. a .json file.
+        log_class = await run_in_threadpool(log_registry.detect_log_class, tmp_path)
+        if log_class is not None:
+            try:
+                tasks.append(
+                    import_log.submit(
+                        session,
+                        file_path=tmp_path,
+                        file_name=file_path.name,
+                        log_class=log_class,
+                    )
+                )
+            finally:
+                tmp_path.unlink(missing_ok=True)
             continue
 
         task_method = None

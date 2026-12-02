@@ -74,7 +74,7 @@ const EntityActionsMenu: React.FC<EntityActionsMenuProps> = ({
             Create mapping
           </Menu.Item>
         )}
-        {type === "ocel" ? (
+        {type === "log" ? null : type === "ocel" ? (
           <Menu.Sub position="right-start">
             <Menu.Sub.Target>
               <Menu.Sub.Item leftSection={<DownloadIcon size={16} />}>

@@ -9,6 +9,7 @@ class SystemTaskApi(BaseModel):
     id: str
     name: str
     file_name: str
+    log_type_label: str | None
     state: TaskState
     created_at: str
     started_at: str | None
@@ -16,10 +17,12 @@ class SystemTaskApi(BaseModel):
 
     @classmethod
     def from_record(cls, record: TaskRecord) -> SystemTaskApi:
+        log_class = record.arguments.get("log_class")
         return cls(
             id=record.id,
             name=record.name,
             file_name=record.arguments["file_name"],
+            log_type_label=log_class.get_label() if log_class else None,
             state=record.state,
             created_at=record.created_at,
             started_at=record.started_at,

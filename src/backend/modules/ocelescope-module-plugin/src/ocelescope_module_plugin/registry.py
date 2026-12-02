@@ -9,7 +9,7 @@ from typing import TYPE_CHECKING, Any
 
 from ocelescope.plugin.decorators import PluginIO
 from ocelescope_backend.app.internal.exceptions import BadRequest
-from ocelescope_backend.app.internal.registry.resource import RegistryError
+from ocelescope_backend.app.internal.registry import RegistryError
 
 from ocelescope import OCEL, Plugin, PluginMethod, ResourceBase
 from ocelescope_module_plugin.dynamic_import import (
@@ -126,7 +126,7 @@ class PluginRegistry:
             )
 
         self._registry[id] = plugin_class()
-        self._module_registry.load(plugin_class.get_resources(), namespace=id)
+        self._module_registry.load(namespace=id, entries=plugin_class.get_resources())
 
         return self._registry[id]
 
