@@ -14,9 +14,12 @@ gate() {
 
 case "$rel" in
   src/frontend/*.ts | src/frontend/*.tsx)
-    [ -x node_modules/.bin/biome ] || exit 0
-    gate node_modules/.bin/biome lint --diagnostic-level=error "$rel"
+    [ -x node_modules/.bin/oxlint ] || exit 0
     gate node_modules/.bin/oxlint --type-aware --quiet "$rel"
+    ;;
+  src/frontend/*.css)
+    [ -x node_modules/.bin/stylelint ] || exit 0
+    gate node_modules/.bin/stylelint --quiet "$rel"
     ;;
   src/*.py)
     [ -d .venv ] || exit 0

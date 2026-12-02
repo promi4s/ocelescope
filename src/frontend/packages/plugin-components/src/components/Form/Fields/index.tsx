@@ -37,6 +37,7 @@ const CustomSchemaField: React.FC<FieldProps> = (props) => {
   const FormComponent = resolveField(props);
 
   return FormComponent ? (
+    // oxlint-disable-next-line react/static-components -- resolveField returns stable components from a lookup map
     <FormComponent {...props} />
   ) : (
     <DefaultSchemaField {...props} />

@@ -1,11 +1,35 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["typescript"],
+  "plugins": ["typescript", "react", "unicorn", "oxc", "import", "jsx-a11y"],
+  "jsPlugins": ["./scripts/oxlint-plugin.mjs"],
   "categories": {
-    "correctness": "off"
+    "correctness": "warn"
   },
   "ignorePatterns": ["**/dist/**"],
   "rules": {
+    "typescript/consistent-type-definitions": ["error", "type"],
+    "func-style": ["error", "expression"],
+    "eqeqeq": [
+      "error",
+      "always",
+      {
+        "null": "ignore"
+      }
+    ],
+    "no-restricted-imports": [
+      "error",
+      {
+        "patterns": [
+          {
+            "group": ["@ocelescope/*/**", "!@ocelescope/*/styles.css"],
+            "message": "Import a workspace package through its entry point, not its internals."
+          }
+        ]
+      }
+    ],
+    "ocelescope/no-narrating-comments": "error",
+    "typescript/no-base-to-string": "off",
+    "jsx-a11y/no-autofocus": "off",
     "typescript/no-floating-promises": "error",
     "typescript/no-misused-promises": [
       "error",
@@ -18,6 +42,94 @@
       {
         "considerDefaultExhaustiveForUnions": true
       }
+    ],
+    "react/exhaustive-deps": "error",
+    "react/static-components": "error",
+    "no-unused-vars": [
+      "error",
+      {
+        "ignoreRestSiblings": true
+      }
     ]
-  }
+  },
+  "overrides": [
+    {
+      "files": ["src/frontend/modules/**", "src/frontend/packages/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": [
+                  "@ocelescope/discovery",
+                  "@ocelescope/exploration",
+                  "@ocelescope/filter",
+                  "@ocelescope/log-overview",
+                  "@ocelescope/management",
+                  "@ocelescope/plugin",
+                  "@ocelescope/variants"
+                ],
+                "message": "Only the app composes feature modules. Packages and modules must not import one."
+              },
+              {
+                "group": ["@ocelescope/*/**", "!@ocelescope/*/styles.css"],
+                "message": "Import a workspace package through its entry point, not its internals."
+              },
+              {
+                "group": ["*.css", "**/*.css", "!./**", "!../**"],
+                "message": "Packages and modules do not import CSS. Import library styles once in app/pages/_app.tsx (see #258)."
+              }
+            ]
+          }
+        ],
+        "no-restricted-globals": [
+          "error",
+          {
+            "name": "setTimeout",
+            "message": "Use the @mantine/hooks timers (useDebouncedValue, useDebouncedCallback, useTimeout) instead of a hand-written one."
+          }
+        ]
+      }
+    },
+    {
+      "files": [
+        "src/frontend/packages/core/**",
+        "src/frontend/packages/resources/**"
+      ],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": [
+                  "@ocelescope/discovery",
+                  "@ocelescope/exploration",
+                  "@ocelescope/filter",
+                  "@ocelescope/log-overview",
+                  "@ocelescope/management",
+                  "@ocelescope/plugin",
+                  "@ocelescope/variants"
+                ],
+                "message": "Only the app composes feature modules. Packages and modules must not import one."
+              },
+              {
+                "group": ["@ocelescope/plugin-components"],
+                "message": "core and resources sit below plugin-components."
+              },
+              {
+                "group": ["@ocelescope/*/**", "!@ocelescope/*/styles.css"],
+                "message": "Import a workspace package through its entry point, not its internals."
+              },
+              {
+                "group": ["*.css", "**/*.css", "!./**", "!../**"],
+                "message": "Packages and modules do not import CSS. Import library styles once in app/pages/_app.tsx (see #258)."
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
 }
