@@ -1,35 +1,26 @@
+# syntax=docker/dockerfile:1
 ARG NODE_VERSION=26-slim@sha256:0266f6c9d930c7e62881a56f737231ea23fc02b0e96703da0784a09032f71389
 
-FROM node:${NODE_VERSION} AS deps
-WORKDIR /repo
-
-COPY pnpm-lock.yaml pnpm-workspace.yaml package.json ./
-
-COPY src/frontend/app ./src/frontend/app
-COPY src/frontend/packages ./src/frontend/packages
-COPY src/frontend/modules ./src/frontend/modules
-
-RUN npm install -g corepack@0.36.0 && corepack enable && pnpm install --frozen-lockfile
-
-FROM node:${NODE_VERSION} AS builder
+FROM node:${NODE_VERSION} AS base
 WORKDIR /repo
 RUN npm install -g corepack@0.36.0 && corepack enable
 
-COPY --from=deps /repo/node_modules ./node_modules
-COPY --from=deps /repo/pnpm-lock.yaml ./pnpm-lock.yaml
-COPY --from=deps /repo/pnpm-workspace.yaml ./pnpm-workspace.yaml
-COPY --from=deps /repo/package.json ./package.json
+FROM base AS builder
 
-COPY src/frontend/app ./src/frontend/app
-COPY src/frontend/packages ./src/frontend/packages
-COPY src/frontend/modules ./src/frontend/modules
+COPY pnpm-lock.yaml pnpm-workspace.yaml package.json ./
+COPY --parents src/frontend/**/package.json ./
+RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store \
+  pnpm install --frozen-lockfile --store-dir /pnpm/store
+
+COPY src/frontend ./src/frontend
 
 ENV EXTERNAL_API_BASE_URL="http://backend:8000"
 
 ARG NEXT_PUBLIC_APP_VERSION=0.0.0
 ENV NEXT_PUBLIC_APP_VERSION=${NEXT_PUBLIC_APP_VERSION}
 
-RUN pnpm install --frozen-lockfile && pnpm --filter "@ocelescope/app..." build
+RUN --mount=type=cache,id=next-cache,target=/repo/src/frontend/app/.next/cache \
+  pnpm --filter "@ocelescope/app..." build
 
 FROM node:${NODE_VERSION} AS runner
 WORKDIR /app
