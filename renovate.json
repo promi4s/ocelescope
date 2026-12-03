@@ -1,35 +1,29 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "timezone": "Europe/Berlin",
-  "extends": ["config:best-practices", "group:monorepos", "group:recommended"],
-  "dependencyDashboard": {
-    "enabled": true
-  },
-  "prConcurrentLimit": 10,
-  "prHourlyLimit": 2,
+  "extends": [
+    "config:best-practices",
+    "group:monorepos",
+    "group:recommended",
+    "group:allNonMajor",
+    ":automergeMinor",
+    "schedule:weekly"
+  ],
   "commitMessagePrefix": ":arrow_up: ",
   "lockFileMaintenance": {
-    "enabled": true
+    "enabled": true,
+    "automerge": true
   },
   "packageRules": [
+    {
+      "description": "Dev tooling is fully covered by CI, so let even majors merge themselves",
+      "matchDepTypes": ["devDependencies"],
+      "automerge": true
+    },
     {
       "description": "tsdown and @tsdown/css are released in lockstep and must be updated together",
       "matchPackageNames": ["tsdown", "@tsdown/css"],
       "groupName": "tsdown"
-    },
-    {
-      "description": "Action version and digest bumps are low-risk; majors are still held back by the rule below",
-      "matchManagers": ["github-actions"],
-      "automerge": true
-    },
-    {
-      "matchUpdateTypes": ["major"],
-      "automerge": false
-    },
-    {
-      "matchDepTypes": ["devDependencies"],
-      "matchUpdateTypes": ["patch"],
-      "automerge": true
     },
     {
       "description": "next 16.3.1 ships a broken `output: standalone` bundle under pnpm (@swc/helpers esm/ is not traced); fixed in canary, so allow 16.3.2+",
