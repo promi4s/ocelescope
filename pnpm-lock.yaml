@@ -368,8 +368,8 @@ catalogs:
       specifier: ^6.0.0
       version: 6.0.0
     stylelint:
-      specifier: 18.0.0
-      version: 18.0.0
+      specifier: 18.1.0
+      version: 18.1.0
     stylelint-config-recommended:
       specifier: 19.0.0
       version: 19.0.0
@@ -413,10 +413,10 @@ importers:
         version: 7.0.2009
       stylelint:
         specifier: 'catalog:'
-        version: 18.0.0
+        version: 18.1.0
       stylelint-config-recommended:
         specifier: 'catalog:'
-        version: 19.0.0(stylelint@18.0.0)
+        version: 19.0.0(stylelint@18.1.0)
 
   src/frontend/app:
     dependencies:
@@ -5639,8 +5639,8 @@ packages:
     peerDependencies:
       stylelint: ^18.0.0
 
-  stylelint@18.0.0:
-    resolution: {integrity: sha512-kI10GsHXQvsH/AcklVZdQgwDuxtHi+A+h1Ujzd7h9LDf3e5jQiLQkWFlPtpynX3E6oVWHG1wo9v6dL0Mr+nnSA==}
+  stylelint@18.1.0:
+    resolution: {integrity: sha512-QbF/IY7KY6lZRhYU/vmPU1KYxc71wgkXdgeptqzTh3lbnZps6WHaskfPjpL6Fh4JaCzwkKKitVcMrpfQTSwwPA==}
     engines: {node: ^22.22.2 || ^24.15.0 || >=26.0.0}
     hasBin: true
 
@@ -10148,11 +10148,11 @@ snapshots:
       client-only: 0.0.1
       react: 19.3.1
 
-  stylelint-config-recommended@19.0.0(stylelint@18.0.0):
+  stylelint-config-recommended@19.0.0(stylelint@18.1.0):
     dependencies:
-      stylelint: 18.0.0
+      stylelint: 18.1.0
 
-  stylelint@18.0.0:
+  stylelint@18.1.0:
     dependencies:
       '@csstools/css-calc': 3.4.4(@csstools/css-parser-algorithms@4.0.3)(@csstools/css-tokenizer@4.0.3)
       '@csstools/css-parser-algorithms': 4.0.3(@csstools/css-tokenizer@4.0.3)
