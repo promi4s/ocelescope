@@ -73,14 +73,12 @@ const toGraph = (
     },
     { id: objectId(row.target), label: row.target, kind: "object" },
   ]);
-  const edges = rows.map(
-    (row): OcelTypeGraphEdge => ({
-      id: edgeId(kind, row),
-      source: sourceId(row.source),
-      target: objectId(row.target),
-      qualifier: row.qualifier || undefined,
-    }),
-  );
+  const edges = rows.map((row): OcelTypeGraphEdge => ({
+    id: edgeId(kind, row),
+    source: sourceId(row.source),
+    target: objectId(row.target),
+    qualifier: row.qualifier || undefined,
+  }));
   const values = rows.map((row): [string, RelationGraphValue] => [
     edgeId(kind, row),
     {

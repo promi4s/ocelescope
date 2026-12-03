@@ -11,7 +11,7 @@ Review a change the way the maintainer does after merge, so the fix happens befo
 
 Use the files or diff the user names. Otherwise use the branch diff against `main`, including uncommitted changes.
 
-Run `pnpm run check` first. It covers formatting, spelling, types, tests, and the Biome, oxlint and import-layer rules. Do not repeat anything those checks decide. If the check fails, report the failure and stop.
+Run `pnpm run check` first. It covers formatting, spelling, types, tests, and the oxlint and import-layer rules. Do not repeat anything those checks decide. If the check fails, report the failure and stop.
 
 ## Prove every finding
 

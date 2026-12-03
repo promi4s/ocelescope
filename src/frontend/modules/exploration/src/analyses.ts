@@ -138,11 +138,8 @@ const histogram = (
   SELECT hi, NULL, count(*) FROM raw, plan WHERE value > hi GROUP BY ALL
   ORDER BY 1 NULLS FIRST`;
 
-const distribution = (
-  source: string,
-  attribute: unknown,
-  isNumeric: boolean,
-) => (isNumeric ? histogram(source, attribute) : counts(source));
+const distribution = (source: string, attribute: unknown, isNumeric: boolean) =>
+  isNumeric ? histogram(source, attribute) : counts(source);
 
 const distributionChart = (
   attribute: unknown,

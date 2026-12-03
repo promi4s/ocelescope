@@ -215,7 +215,7 @@ export class ElkEngine implements LayoutEngine {
     node: ModelNode,
   ): Record<string, string | number | boolean> {
     const options: Record<string, string | number | boolean> = {
-      ...(node.layout_attrs ?? {}),
+      ...node.layout_attrs,
     };
     const rank = node.rank ?? null;
     if (rank === "source") {

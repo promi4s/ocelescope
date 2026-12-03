@@ -47,8 +47,9 @@ jobs:
             frontend:
               - '.github/**'
               - 'src/frontend/**'
-              - 'biome.json'
               - '.oxlintrc.json'
+              - '.oxfmtrc.json'
+              - '.stylelintrc.json'
               - '**/package.json'
               - '**/tsconfig*.json'
               - 'pnpm-lock.yaml'
@@ -92,8 +93,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - check: Biome
-            run: pnpm exec biome ci .
+          - check: oxfmt
+            run: pnpm exec oxfmt --check
+          - check: Stylelint
+            run: pnpm exec stylelint "src/frontend/**/*.css"
           - check: Spellcheck
             run: pnpm run spellcheck
     steps:
