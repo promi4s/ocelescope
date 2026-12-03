@@ -28,7 +28,6 @@ def get_activities(ocel: ApiOcel) -> list[str]:
     operation_id="eventCounts",
 )
 def get_event_counts(ocel: ApiOcel) -> dict[str, int]:
-    # Ordered most frequent first, which the response preserves.
     return {
         str(activity): int(count)
         for activity, count in ocel.events.activity_counts.items()

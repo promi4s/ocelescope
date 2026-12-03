@@ -5,8 +5,6 @@ const catalog = JSON.parse(
 );
 
 export const hooks = {
-  // Ocelescope's versions win over the module's own catalog, so the
-  // module always builds against what the installed release expects.
   updateConfig(config) {
     config.catalogs ??= {};
     config.catalogs.default = { ...config.catalogs.default, ...catalog };

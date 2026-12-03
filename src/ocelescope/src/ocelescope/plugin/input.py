@@ -8,7 +8,6 @@ class PluginInput(ABC, BaseModel):
     pass
 
 
-# TODO: Make Field functions for each field type
 def OCEL_FIELD(
     *,
     field_type: Literal[

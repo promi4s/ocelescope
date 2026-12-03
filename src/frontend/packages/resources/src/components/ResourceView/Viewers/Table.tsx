@@ -1,5 +1,5 @@
 import { DataTable, type DataTableColumn } from "mantine-datatable";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import dayjs, { formatDate, formatDateTime } from "../../../util/dayjs";
 import type { VisualizationProps } from "..";
 
@@ -28,7 +28,6 @@ const PAGE_SIZES = [20, 50, 75] as const;
 const TableView = ({ visualization }: VisualizationProps<"table">) => {
   const [pageSize, setPageSize] = useState<number>(PAGE_SIZES[0]);
 
-  //TODO: Make everything sortable and searchable
   const columns: DataTableColumn[] = useMemo(
     () =>
       visualization.columns.map((col) => ({
@@ -39,13 +38,10 @@ const TableView = ({ visualization }: VisualizationProps<"table">) => {
     [visualization.columns],
   );
   const [page, setPage] = useState(1);
-  const [records, setRecords] = useState(visualization.rows.slice(0, pageSize));
-
-  useEffect(() => {
+  const records = useMemo(() => {
     const from = (page - 1) * pageSize;
-    const to = from + pageSize;
-    setRecords(visualization.rows.slice(from, to));
-  }, [page, pageSize, visualization]);
+    return visualization.rows.slice(from, from + pageSize);
+  }, [page, pageSize, visualization.rows]);
 
   const paginationProps =
     visualization.rows.length > PAGE_SIZES[0]

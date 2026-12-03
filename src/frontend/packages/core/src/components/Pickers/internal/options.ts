@@ -1,15 +1,15 @@
 import type { PickerProps, Selection } from "../types";
 
 /** A heading that options are shown together under. */
-export interface PickerGroup {
+export type PickerGroup = {
   label: string;
   color?: string;
   /** Muted text beside the heading, e.g. "event attributes". */
   caption?: string;
-}
+};
 
 /** One choice of a picker. */
-export interface PickerOption<T> {
+export type PickerOption<T> = {
   value: T;
   /** What the reader sees. Unique within the option's group. */
   label: string;
@@ -18,7 +18,7 @@ export interface PickerOption<T> {
   count?: number;
   color?: string;
   group?: PickerGroup;
-}
+};
 
 /** Everything the presentational pickers need, beyond the options. */
 export type OptionPickerProps<T> = PickerProps &
@@ -46,7 +46,6 @@ export type OptionPickerProps<T> = PickerProps &
 export const defaultIdOf = (value: unknown) =>
   typeof value === "string" ? value : JSON.stringify(value);
 
-/** The picked values, however the caller holds them. */
 export const pickedValues = <T>(selection: Selection<T>): T[] =>
   selection.multiple
     ? [...selection.value]
@@ -54,13 +53,11 @@ export const pickedValues = <T>(selection: Selection<T>): T[] =>
       ? []
       : [selection.value];
 
-/** Report values back as the one value, or the list, the caller asked for. */
 export const report = <T>(selection: Selection<T>, values: T[]) => {
   if (selection.multiple) selection.onChange(values);
   else selection.onChange(values[0]);
 };
 
-/** Options in groups, in first-seen order. Ungrouped options form one group. */
 export const groupOptions = <T>(options: readonly PickerOption<T>[]) => {
   const groups = new Map<
     string,

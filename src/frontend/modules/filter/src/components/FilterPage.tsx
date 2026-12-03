@@ -36,7 +36,7 @@ const FilterPage = () => {
         queryClient.removeQueries({
           queryKey: getRegisterViewQueryKey(ocelId).slice(0, 2),
         });
-        refetch();
+        void refetch();
         await invalidate(["ocels"]);
       },
     },

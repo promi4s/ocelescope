@@ -55,8 +55,6 @@ def convert_ocel_duckdb(source: str | Path, target: DuckDBTarget):
             import_extras_json(source, target)
         case ".xml" | ".xmlocel":
             import_extras_xml(source, target)
-    # after the extras, so a log's own quantity tables are not in their way; the
-    # database then holds all eight tables, and can be opened read-only as an OCEL
     with connect_target(target) as con:
         ensure_quantity_tables(con)
 

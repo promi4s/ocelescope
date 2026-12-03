@@ -16,10 +16,6 @@ export type E2ORelationPickerProps = OcelPickerProps<Relation> & {
   activity?: string;
 };
 
-/**
- * How events relate to objects: one choice per object type and qualifier,
- * with how many objects an event relates to.
- */
 export const E2ORelationPicker = ({
   activity,
   ocelId,

@@ -32,24 +32,19 @@ class Session:
     ):
         self.id = id or str(uuid4())
 
-        # Plugins
         self.module_states = StateStore()
 
-        # Resources
         self._resources: dict[str, ResourceStore] = {}
         self._resource_dir = Path(
             tempfile.mkdtemp(prefix=f"ocelescope_{self.id}_resources_")
         )
 
-        # OCELS
         self.ocels: dict[str, SessionOCEL] = {}
         self._ocel_dir = Path(tempfile.mkdtemp(prefix=f"ocelescope_{self.id}_"))
 
         self.response_cache: dict[str, Any] = {}
-        # Set first state to UUID, to be updated on each response
         self.update_state()
 
-        # Store session in static variable
         Session.sessions[self.id] = self
 
     @staticmethod
@@ -76,7 +71,6 @@ class Session:
         shutil.rmtree(self._ocel_dir, ignore_errors=True)
         shutil.rmtree(self._resource_dir, ignore_errors=True)
 
-    # region OCEL management
     def dump_ocel(self, ocel: OCEL) -> Path:
         """Persist an OCEL to its own DuckDB file without adding it to the session."""
         db_path = self._ocel_dir / f"{uuid4()}.duckdb"
@@ -178,8 +172,6 @@ class Session:
         handle.delete()
         self._invalidate(["ocels"])
 
-    # endregion
-    # region Resource management
     def dump_resource(
         self,
         resource: ResourceBase,

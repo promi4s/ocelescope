@@ -10,7 +10,6 @@ export type EventPickerProps = OcelPickerProps<string> & {
   limit?: number;
 };
 
-/** Events of the log, found by typing part of an id. */
 export const EventPicker = ({
   ocelId,
   ocelVersion = "filtered",
@@ -24,7 +23,6 @@ export const EventPicker = ({
     { search: debounced, size: limit, ocel_version: ocelVersion },
     { query: { enabled: id != null } },
   );
-  // How many events the log holds, which the page of ids cannot tell.
   const counts = useEventCounts(
     id,
     { ocel_version: ocelVersion },

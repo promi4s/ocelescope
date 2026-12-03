@@ -1,13 +1,6 @@
 import type { AttributeStats, ValueType } from "@ocelescope/api-base";
 import type { PickerGroup, PickerOption } from "./options";
 
-/**
- * Attributes as options: one per name, with its value types as description
- * and its distinct values as count.
- *
- * Without a type filter the endpoints return an attribute once per event or
- * object type that carries it, so "status" on two object types is merged.
- */
 export const attributeOptions = <T>(
   attributes: readonly AttributeStats[] | undefined,
   valueTypes: readonly ValueType[] | undefined,
@@ -31,8 +24,6 @@ export const attributeOptions = <T>(
   }));
 };
 
-/** Distinct values say how varied an attribute is, not how often it occurs,
- * so by default they neither sort the choices nor draw bars. */
 export const attributeDefaults = {
   sort: "name",
   bars: false,

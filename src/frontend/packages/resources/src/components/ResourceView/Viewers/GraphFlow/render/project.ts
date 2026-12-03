@@ -12,11 +12,6 @@ import {
 } from "../model/types";
 import { isDegenerate, routeToPath, straightEdgeLayout } from "./routeToPath";
 
-// The single hand-off from "layout geometry" to "what React Flow draws". It
-// takes the model plus a `LayoutResult` and produces positioned React Flow
-// nodes and edges with absolute paths. This is the only step that knows both
-// the domain model and the render model; the renderer downstream reads its
-// output and nothing else.
 export const projectToRenderModel = (
   model: GraphModel,
   layout: LayoutResult,
@@ -53,9 +48,6 @@ const sizeOf = (node: ModelNode) => ({
   height: node.height ?? DEFAULT_NODE_HEIGHT,
 });
 
-// Node centers, derived from top-left positions plus (backend-authoritative)
-// sizes. Used only for the straight-line edge fallback — the engines never need
-// to report centers, keeping the layout contract to positions + routes.
 const nodeCenters = (
   nodes: ModelNode[],
   positions: Record<string, Point>,
@@ -73,9 +65,6 @@ const nodeCenters = (
   return centers;
 };
 
-// Every edge is resolved in one place: keep the engine's routed path if it
-// produced one, else draw a straight line between node centers, else leave it
-// `null` so the edge renderer draws its own last resort (self-loop / bezier).
 const finalizeEdge = (
   route: EdgeRoute | undefined,
   sourceCenter: Point | undefined,

@@ -16,10 +16,6 @@ export type O2ORelationPickerProps = OcelPickerProps<Relation> & {
   objectType?: string;
 };
 
-/**
- * How objects relate to objects: one choice per object type and qualifier,
- * with how many objects an object relates to.
- */
 export const O2ORelationPicker = ({
   objectType,
   ocelId,

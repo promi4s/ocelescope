@@ -2,16 +2,6 @@ import dynamic from "next/dynamic";
 import type { ComponentType, JSX } from "react";
 import type { OptionPickerProps } from "./OptionPicker";
 
-/**
- * Picking things out of an OCEL: event and object types, events and
- * objects, their attributes, and E2O and O2O relations.
- *
- * Every picker takes the same props: `variant` ("dropdown" or "list"),
- * `multiple`, `value` and `onChange`, `label`, and which OCEL to read
- * (the selected one by default). `OptionPicker` is the presentational core
- * they all wrap around an endpoint; use it for choices from elsewhere.
- */
-
 export type { ActivityPickerProps } from "./ActivityPicker";
 export type { AttributePickerProps } from "./AttributePicker";
 export type { E2ORelationPickerProps } from "./E2ORelationPicker";

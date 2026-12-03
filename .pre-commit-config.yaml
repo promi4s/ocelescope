@@ -15,7 +15,6 @@ repos:
       - id: trailing-whitespace
         stages: [pre-commit]
         files: .*\.py$
-  # ruff runs through uv so it uses the version pinned in uv.lock, the same one CI uses.
   - repo: local
     hooks:
       - id: ruff
@@ -37,7 +36,6 @@ repos:
     hooks:
       - id: biome-check
         additional_dependencies: ["@biomejs/biome@2.6.3"]
-        # Upstream default plus YAML and Markdown (lockfiles are excluded in biome.json).
         files: \.(jsx?|tsx?|c(js|ts)|m(js|ts)|d\.(ts|cts|mts)|jsonc?|css|graphql|gql|ya?ml|md)$
   - repo: local
     hooks:

@@ -38,3 +38,7 @@ jobs:
           push: true
           set: |
             *.platform=linux/amd64,linux/arm64
+            backend.cache-from=type=gha,scope=backend
+            backend.cache-to=type=gha,mode=max,scope=backend
+            frontend.cache-from=type=gha,scope=frontend
+            frontend.cache-to=type=gha,mode=max,scope=frontend

@@ -1,6 +1,5 @@
 import { Stack, Text, useMantineTheme } from "@mantine/core";
 import { useDebouncedValue } from "@mantine/hooks";
-import type { AttributeValueCount } from "@ocelescope/api-base";
 import { useMemo, useState } from "react";
 import { OptionPicker, type PickerOption } from "../../Pickers";
 import { useAttributeValues } from "../hooks";
@@ -21,18 +20,17 @@ const ValuePicker: React.FC<ViewProps> = ({
   const list = useAttributeValues(scope, objectValue, {
     search: debounced || undefined,
   });
-  const values: AttributeValueCount[] = list.data?.values ?? [];
   const total = list.data?.distinct_values ?? summary.distinct_values;
 
   const options = useMemo<PickerOption<string>[]>(
     () =>
-      values.map(({ value, count }) => ({
+      (list.data?.values ?? []).map(({ value, count }) => ({
         value,
         label: value,
         count,
         color: theme.colors.blue[6],
       })),
-    [values, theme],
+    [list.data?.values, theme],
   );
 
   const selected =
@@ -55,9 +53,9 @@ const ValuePicker: React.FC<ViewProps> = ({
         value={selected}
         onChange={(next) => onChange({ kind: "values", values: next })}
       />
-      {values.length < total && (
+      {options.length < total && (
         <Text size="xs" c="dimmed">
-          Showing the {values.length} most frequent of {total.toLocaleString()}{" "}
+          Showing the {options.length} most frequent of {total.toLocaleString()}{" "}
           values. Search to find the others.
         </Text>
       )}

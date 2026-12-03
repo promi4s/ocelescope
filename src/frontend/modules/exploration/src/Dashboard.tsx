@@ -1,4 +1,3 @@
-/** The exploration dashboard: choose a question, configure it, keep the result. */
 import {
   Badge,
   Button,
@@ -46,7 +45,6 @@ export const Dashboard = ({ ocelId }: { ocelId: string }) => {
   const addAnalysis = (analysis: string) => {
     const id = add(analysis);
     setCatalogOpen(false);
-    // Only an analysis that still needs a choice opens its configuration.
     const added = findAnalysis(analysis);
     if (added && !isConfigured(added, {})) setConfigure(id);
   };

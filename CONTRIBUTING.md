@@ -50,6 +50,12 @@ Examples:
 - How to test (steps/commands)
 - Screenshots/logs if it changes UI or runtime behavior
 
+### Before you open a PR
+
+Run `pnpm run check`. It runs the same checks as CI: formatting, lint, import layers, types, spelling, and tests. `pnpm run init` installs it as a pre-push hook.
+
+Some problems need a reviewer, such as building a second system beside an existing one. For AI-assisted changes, run the review skill in `.claude/skills/ocelescope-review` before asking for review.
+
 ## More details (wiki)
 
 For more details about the project and internal step-by-step guides, see the repo wiki:

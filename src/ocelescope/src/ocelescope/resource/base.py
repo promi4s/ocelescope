@@ -43,7 +43,6 @@ class ResourceBase(ABC):
                 f"{Path(path).name} was written by a different version of {cls.__name__}"
             )
 
-    # region Storage
     @abstractmethod
     def dump(self, path: str | Path) -> Path:
         """Persist the resource in its internal storage format."""
@@ -114,8 +113,6 @@ class ResourceBase(ABC):
 
     def __exit__(self, exc_type, exc, tb) -> None:
         self.close()
-
-    # endregion
 
     @classmethod
     def get_label(cls) -> str:

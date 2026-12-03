@@ -9,24 +9,22 @@ import {
   sortOptions,
 } from "./options";
 
-export interface PickedValue<T> {
+export type PickedValue<T> = {
   id: string;
   value: T;
   label: string;
   color?: string;
-}
+};
 
-/** What both variants share: the options in order, and what is picked. */
-export interface PickerModel<T> {
+export type PickerModel<T> = {
   options: PickerOption<T>[];
   idOf: (value: T) => string;
   multiple: boolean;
   picked: PickedValue<T>[];
   pickedIds: Set<string>;
-  /** Replace the whole selection. */
   set: (values: T[]) => void;
   remove: (id: string) => void;
-}
+};
 
 export const usePickerModel = <T>(
   props: OptionPickerProps<T>,
@@ -38,7 +36,6 @@ export const usePickerModel = <T>(
     labelOf,
   } = props;
 
-  // Groups stay in the order they are given; options are sorted within them.
   const sorted = useMemo(
     () =>
       groupOptions(options).flatMap((group) =>
@@ -54,8 +51,6 @@ export const usePickerModel = <T>(
   const picked = pickedValues(props).map((value) => {
     const id = idOf(value);
     const option = byId.get(id);
-    // A label need only be unique within its group, so a picked value names
-    // its group too, as in "price (orders)".
     const label = option?.label ?? labelOf?.(value) ?? id;
     return {
       id,

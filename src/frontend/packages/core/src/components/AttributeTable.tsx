@@ -164,8 +164,6 @@ const AttributesTable: React.FC<{
 
   const [filteredEntityNames, setFilteredEntityNames] = useState<string[]>([]);
 
-  // `visibleAttributes` is an external constraint: undefined = no constraint
-  // (show all), a defined array = show only those (an empty array shows none).
   const isConstrained = visibleAttributes !== undefined;
 
   const attributeNameOptions = useMemo(() => {
@@ -186,8 +184,6 @@ const AttributesTable: React.FC<{
     return base.filter((name) => visibleAttributes.includes(name));
   }, [filteredAttributes, isConstrained, visibleAttributes]);
 
-  // When constrained to an empty set, show nothing instead of querying with no
-  // `attribute_names` (which the API would treat as "all").
   const showNoAttributes =
     isConstrained && effectiveAttributeNames.length === 0;
 

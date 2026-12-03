@@ -61,7 +61,7 @@ def create_ocel_from_xml(
     fallback_object_name: str = "Case",
     type_attribute: str | None = None,
 ) -> "OCEL":
-    from ocelescope.ocel.core import OCEL  # avoid circular import
+    from ocelescope.ocel.core import OCEL
 
     log, _meta = r4pm.df.import_xes(path)
 

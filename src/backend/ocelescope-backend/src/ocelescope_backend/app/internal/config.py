@@ -34,7 +34,7 @@ class OceanConfig(BaseSettings):
         description="Maximum number of files accepted in an uploaded zip archive",
     )
     ARCHIVE_MAX_UNCOMPRESSED_BYTES: int = Field(
-        default=5 * 1024 * 1024 * 1024,  # 5gb
+        default=5 * 1024 * 1024 * 1024,
         ge=1,
         description="Maximum total expanded size accepted for an uploaded zip archive",
     )
@@ -55,4 +55,4 @@ class OceanConfig(BaseSettings):
     )
 
 
-config = OceanConfig()  # type: ignore
+config = OceanConfig()

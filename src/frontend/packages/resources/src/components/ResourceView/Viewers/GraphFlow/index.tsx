@@ -31,12 +31,11 @@ const GraphFlowCanvas = ({
   const { downloadPng, downloadSvg, downloadPdf } = useGraphExport(wrapperRef);
 
   const fitViewWithEdges = useCallback(() => {
-    fitBounds(computeAutoFitBounds(getNodes(), getEdges()), {
+    void fitBounds(computeAutoFitBounds(getNodes(), getEdges()), {
       padding: FIT_VIEW_PADDING,
     });
   }, [fitBounds, getNodes, getEdges]);
 
-  // Fit the view once, the first time a layout becomes ready.
   const wasReadyRef = useRef(false);
   useEffect(() => {
     if (!ready) {

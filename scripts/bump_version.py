@@ -28,7 +28,6 @@ new = {
 major, minor, _ = map(int, new.split("."))
 print(f"{current} -> {new}")
 
-# "ocelescope-backend>=0.4.0,<0.5.0" -> ">=NEW,<NEXT_MINOR"; external deps untouched
 names = "|".join(re.escape(n) for n in sorted(members, key=len, reverse=True))
 dep_re = re.compile(rf'"({names})(\[[^\]]*\])?[<>=~!][^"]*"')
 

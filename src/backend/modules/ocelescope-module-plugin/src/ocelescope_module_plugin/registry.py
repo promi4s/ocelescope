@@ -88,7 +88,6 @@ def import_plugin_module(plugin_dir: Path, id: str) -> ModuleType:
 
     module_path = plugin_dir / id
 
-    # TODO: Put wheels folder into config
     if (module_path / "wheels").exists():
         for wheel in (module_path / "wheels").iterdir():
             if wheel.suffix == ".whl" and is_wheel_compatible(wheel.name):
@@ -221,8 +220,6 @@ class PluginRegistry:
 
         return inputs
 
-    # TODO: Providers run plugin code synchronously in the API process, so a slow
-    # provider blocks the server. Run them through the task system instead.
     @contextmanager
     def computed_kwargs(
         self,

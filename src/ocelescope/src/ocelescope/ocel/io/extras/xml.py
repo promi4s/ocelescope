@@ -143,7 +143,6 @@ def _cast(column: str, ocel_type: str) -> str:
     """SQL that turns the text of ``column`` into its OCEL type."""
     duckdb_type = _duckdb_type(ocel_type)
     if duckdb_type == "TIMESTAMP":
-        # through TIMESTAMPTZ, so an offset like "Z" is applied instead of rejected
         return f"CAST(CAST({ident(column)} AS TIMESTAMPTZ) AS TIMESTAMP)"
     return f"CAST({ident(column)} AS {duckdb_type})"
 

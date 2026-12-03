@@ -3,15 +3,13 @@ import { paint, toSeries } from "./internal/series";
 import { useChart } from "./internal/useChart";
 import type { ChartProps } from "./types";
 
-export interface PieChartProps extends ChartProps {
+export type PieChartProps = {
   /** The hole in the middle, as a share of the radius. 0 for a full pie. */
   hole?: number;
-}
+} & ChartProps;
 
-/** Shares of a whole, one slice per category. */
 export const PieChart = ({ hole = 0.5, ...given }: PieChartProps) => {
   const props = useChart(given);
-  // A pie draws one measure; further traces would sit on top of each other.
   const [slices] = toSeries(props);
   const colors = slices && paint(slices, props.colorOf, true);
   const total = slices?.values.reduce<number>(
@@ -50,7 +48,6 @@ export const PieChart = ({ hole = 0.5, ...given }: PieChartProps) => {
             ]
           : []
       }
-      // Slices are named in the legend; there is no axis to name them.
       legend
       onSelect={props.onSelect}
       layout={{

@@ -33,10 +33,6 @@ const attributeId = (ref: AttributeRef) =>
       : ["object", ref.objectType, ref.name],
   );
 
-/**
- * Attributes around an activity: those its events carry, and those of the
- * object types its events relate to, grouped by where they come from.
- */
 export const AttributePicker = ({
   activity,
   objectTypes,
@@ -74,7 +70,6 @@ export const AttributePicker = ({
     const rows = (relations.data?.response ?? []).filter(
       (row) => row.source === activity,
     );
-    // Unique: one qualifier, and exactly one object per event.
     const isUnique = (type: string) => {
       const [row, ...rest] = rows.filter((r) => r.target === type);
       return (

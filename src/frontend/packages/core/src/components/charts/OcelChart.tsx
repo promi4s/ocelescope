@@ -3,13 +3,6 @@ import { useOcelQuery } from "../../hooks/useOcelQuery";
 import type { OcelChartProps } from ".";
 import { SqlChart } from "./SqlChart";
 
-/**
- * A chart of the current OCEL: give it SQL, get a chart.
- *
- * Loading, failure and emptiness are handled here, so the charts never have to
- * think about them; the failure shows the query's own error text, because that
- * is the part someone writing SQL can act on.
- */
 export const OcelChart = ({
   sql,
   parameters,

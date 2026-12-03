@@ -1,10 +1,3 @@
-/**
- * The parameter inputs a card is configured with.
- *
- * Anything chosen out of the log - an activity, an object type, an attribute,
- * an object - is one of core's pickers, so choosing here reads the same
- * endpoints and looks the same as on every other page. The rest is Mantine.
- */
 import {
   Box,
   Group,
@@ -26,14 +19,8 @@ import {
 import { CheckIcon } from "lucide-react";
 import { type Analysis, hasValue, type Param, type Values } from "./analyses";
 
-/** The value types a chart bins; the rest it counts by value. */
 const BINNED: string[] = [ValueType.int, ValueType.float];
 
-/**
- * Whether a card's attribute holds numbers, which is what decides bins versus
- * value counts. A card names one attribute, of its activity or of its object
- * type, so both lists are asked and whichever holds it answers.
- */
 export const useNumeric = (values: Values) => {
   const { id } = useCurrentOcel();
   const activity =
@@ -61,24 +48,17 @@ export const useNumeric = (values: Values) => {
     );
 };
 
-/** Whether a parameter narrows another: its choices depend on the activity. */
 const followsActivity = (analysis: Analysis, param: Param) =>
   param.kind === "eventAttribute" ||
   (param.kind === "objectType" &&
     param.required !== false &&
     analysis.params.some((other) => other.name === "activity"));
 
-/**
- * The parameters to clear when one changes, because what they offer depends
- * on it: an attribute on its activity or object type, an object type on the
- * activity it is narrowed to.
- */
 export const dependents = (analysis: Analysis, changed: Param) => {
   const stale = (param: Param) =>
     (changed.name === "activity" && followsActivity(analysis, param)) ||
     (changed.name === "object_type" && param.kind === "objectAttribute");
   const names = analysis.params.filter(stale).map((param) => param.name);
-  // An object type cleared with its activity takes its attribute along.
   return changed.name === "activity" && names.includes("object_type")
     ? [
         ...names,
@@ -89,11 +69,6 @@ export const dependents = (analysis: Analysis, changed: Param) => {
     : names;
 };
 
-/**
- * An analysis's parameters as numbered steps. A step shows a check once it
- * has a value; the next one to fill is highlighted, and optional ones are
- * dashed - so what is left to do is seen rather than read.
- */
 export const Fields = ({
   analysis,
   values,
@@ -170,7 +145,6 @@ const Control = ({
     );
   }
 
-  // Few enough to show them all, so nothing has to be opened to see them.
   if (param.kind === "choice") {
     return (
       <Input.Wrapper label={param.label}>
@@ -219,8 +193,6 @@ const Control = ({
     return <ObjectPicker label={param.label} {...chosen} />;
   }
 
-  // An attribute belongs to an activity or to an object type, so the card has
-  // to name one before there is anything to choose from.
   if (param.kind === "eventAttribute") {
     return (
       <EventAttributePicker
@@ -245,6 +217,5 @@ const Control = ({
     );
   }
 
-  // The remaining kinds belong to the custom chart, which has its own form.
   return null;
 };
