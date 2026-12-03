@@ -236,8 +236,8 @@ catalogs:
       specifier: ^0.13.0
       version: 0.13.0
     '@r4pm/components':
-      specifier: ^0.4.0
-      version: 0.4.1
+      specifier: ^0.5.0
+      version: 0.5.1
     '@rjsf/core':
       specifier: ^6.8.0
       version: 6.11.1
@@ -580,7 +580,7 @@ importers:
         version: link:../../packages/core
       '@r4pm/components':
         specifier: 'catalog:'
-        version: 0.4.1(@types/react-dom@19.3.0)(@types/react@19.3.3)(plotly.js@4.3.1)(react-dom@19.3.1)(react@19.3.1)
+        version: 0.5.1(@types/react-dom@19.3.0)(@types/react@19.3.3)(plotly.js@4.3.1)(react-dom@19.3.1)(react@19.3.1)
       '@tanstack/react-query':
         specifier: 'catalog:'
         version: 5.108.4(@types/react@19.3.3)(react@19.3.1)
@@ -632,7 +632,7 @@ importers:
         version: link:../../packages/core
       '@r4pm/components':
         specifier: 'catalog:'
-        version: 0.4.1(@types/react-dom@19.3.0)(@types/react@19.3.3)(plotly.js@4.3.1)(react-dom@19.3.1)(react@19.3.1)
+        version: 0.5.1(@types/react-dom@19.3.0)(@types/react@19.3.3)(plotly.js@4.3.1)(react-dom@19.3.1)(react@19.3.1)
       '@tanstack/react-query':
         specifier: 'catalog:'
         version: 5.108.4(@types/react@19.3.3)(react@19.3.1)
@@ -894,7 +894,7 @@ importers:
         version: link:../../packages/resources
       '@r4pm/components':
         specifier: 'catalog:'
-        version: 0.4.1(@types/react-dom@19.3.0)(@types/react@19.3.3)(plotly.js@4.3.1)(react-dom@19.3.1)(react@19.3.1)
+        version: 0.5.1(@types/react-dom@19.3.0)(@types/react@19.3.3)(plotly.js@4.3.1)(react-dom@19.3.1)(react@19.3.1)
       '@tanstack/react-query':
         specifier: 'catalog:'
         version: 5.108.4(@types/react@19.3.3)(react@19.3.1)
@@ -1060,7 +1060,7 @@ importers:
         version: link:../resources
       '@r4pm/components':
         specifier: 'catalog:'
-        version: 0.4.1(@types/react-dom@19.3.0)(@types/react@19.3.3)(plotly.js@4.3.1)(react-dom@19.3.1)(react@19.3.1)
+        version: 0.5.1(@types/react-dom@19.3.0)(@types/react@19.3.3)(plotly.js@4.3.1)(react-dom@19.3.1)(react@19.3.1)
       '@tanstack/react-query':
         specifier: 'catalog:'
         version: 5.108.4(@types/react@19.3.3)(react@19.3.1)
@@ -1178,7 +1178,7 @@ importers:
         version: link:../resources
       '@r4pm/components':
         specifier: 'catalog:'
-        version: 0.4.1(@types/react-dom@19.3.0)(@types/react@19.3.3)(plotly.js@4.3.1)(react-dom@19.3.1)(react@19.3.1)
+        version: 0.5.1(@types/react-dom@19.3.0)(@types/react@19.3.3)(plotly.js@4.3.1)(react-dom@19.3.1)(react@19.3.1)
       '@rjsf/core':
         specifier: 'catalog:'
         version: 6.11.1(@rjsf/utils@6.11.1)(react@19.3.1)(solid-js@1.9.20)
@@ -1250,7 +1250,7 @@ importers:
         version: link:../api/base
       '@r4pm/components':
         specifier: 'catalog:'
-        version: 0.4.1(@types/react-dom@19.3.0)(@types/react@19.3.3)(plotly.js@4.3.1)(react-dom@19.3.1)(react@19.3.1)
+        version: 0.5.1(@types/react-dom@19.3.0)(@types/react@19.3.3)(plotly.js@4.3.1)(react-dom@19.3.1)(react@19.3.1)
       '@xyflow/react':
         specifier: 'catalog:'
         version: 12.12.1(@types/react-dom@19.3.0)(@types/react@19.3.3)(react-dom@19.3.1)(react@19.3.1)
@@ -2729,6 +2729,12 @@ packages:
 
   '@r4pm/components@0.4.1':
     resolution: {integrity: sha512-VBLiIrbuc3h6DNjE+w73OQr4rhS8ujBoWNjiXiyDOpt4Uf53ah6rznjXNa2mwkNiXTbiouzIIbNMTKr9K4sM0Q==}
+    peerDependencies:
+      react: '>=18'
+      react-dom: '>=18'
+
+  '@r4pm/components@0.5.1':
+    resolution: {integrity: sha512-tGRnh7zsPXXetwA6w+SedBeaRwGa4XdmOEBoUvEJtWwDHIKWE8eV3GJNvFz21QeakP4CJVddRfK+zDh/ZGKGkg==}
     peerDependencies:
       react: '>=18'
       react-dom: '>=18'
@@ -7003,6 +7009,22 @@ snapshots:
       quansync: 1.0.0
 
   '@r4pm/components@0.4.1(@types/react-dom@19.3.0)(@types/react@19.3.3)(plotly.js@4.3.1)(react-dom@19.3.1)(react@19.3.1)':
+    dependencies:
+      '@radix-ui/themes': 3.3.0(@types/react-dom@19.3.0)(@types/react@19.3.3)(react-dom@19.3.1)(react@19.3.1)
+      '@tanstack/react-virtual': 3.14.28(react-dom@19.3.1)(react@19.3.1)
+      '@xyflow/react': 12.12.1(@types/react-dom@19.3.0)(@types/react@19.3.3)(react-dom@19.3.1)(react@19.3.1)
+      html-to-image: 1.11.13
+      react: 19.3.1
+      react-dom: 19.3.1(react@19.3.1)
+      react-icons: 5.7.0(react@19.3.1)
+      react-plotly.js: 2.6.0(plotly.js@4.3.1)(react@19.3.1)
+    transitivePeerDependencies:
+      - '@types/react'
+      - '@types/react-dom'
+      - immer
+      - plotly.js
+
+  '@r4pm/components@0.5.1(@types/react-dom@19.3.0)(@types/react@19.3.3)(plotly.js@4.3.1)(react-dom@19.3.1)(react@19.3.1)':
     dependencies:
       '@radix-ui/themes': 3.3.0(@types/react-dom@19.3.0)(@types/react@19.3.3)(react-dom@19.3.1)(react@19.3.1)
       '@tanstack/react-virtual': 3.14.28(react-dom@19.3.1)(react@19.3.1)
