@@ -5,7 +5,7 @@ import type {
   ObjectValue,
 } from "@ocelescope/core";
 import type {
-  EventAttributeCondition,
+  AttributeCondition,
   EventAttributeFilter,
   ObjectAttributeCondition,
   ObjectAttributeFilter,
@@ -14,9 +14,23 @@ import dayjs from "../../../util/dayjs";
 
 export type AttributeFilter = EventAttributeFilter | ObjectAttributeFilter;
 
-export type FilterCondition =
-  | EventAttributeCondition
-  | ObjectAttributeCondition;
+export type FilterCondition = AttributeCondition | ObjectAttributeCondition;
+
+type ValueAt = NonNullable<ObjectAttributeCondition["value_at"]>;
+
+const toObjectValue = (valueAt: ValueAt): ObjectValue => {
+  switch (valueAt) {
+    case "first":
+    case "initial":
+    case "last":
+      return { kind: valueAt };
+    default:
+      return { kind: "at", timestamp: valueAt };
+  }
+};
+
+const toValueAt = (value: ObjectValue): ValueAt =>
+  value.kind === "at" ? value.timestamp : value.kind;
 
 export const toInputValue = (
   condition: FilterCondition,
@@ -25,7 +39,9 @@ export const toInputValue = (
   negate: condition.negate,
   includeNull: condition.null !== "exclude",
   objectValue:
-    "value" in condition ? (condition.value as ObjectValue) : undefined,
+    "value_at" in condition && condition.value_at
+      ? toObjectValue(condition.value_at)
+      : undefined,
 });
 
 export const fromInputValue = (
@@ -36,7 +52,7 @@ export const fromInputValue = (
   condition: value.condition,
   negate: value.negate,
   null: value.includeNull === false ? "exclude" : "include",
-  ...(value.objectValue && { value: value.objectValue }),
+  ...(value.objectValue && { value_at: toValueAt(value.objectValue) }),
 });
 
 export const initialCondition = ({
@@ -79,16 +95,17 @@ const describe = ({ condition }: FilterCondition) => {
 };
 
 const selected = (condition: FilterCondition) => {
-  if (!("value" in condition) || !condition.value) {
+  if (!("value_at" in condition) || !condition.value_at) {
     return "";
   }
-  switch (condition.value.kind) {
+  const value = toObjectValue(condition.value_at);
+  switch (value.kind) {
     case "initial":
       return " (initial)";
     case "last":
       return " (last)";
     case "at":
-      return ` (at ${formatDate(condition.value.timestamp, "")})`;
+      return ` (at ${formatDate(value.timestamp, "")})`;
     default:
       return "";
   }

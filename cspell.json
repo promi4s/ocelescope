@@ -201,7 +201,8 @@
     "uhugeint",
     "setpgrp",
     "killpg",
-    "pytest"
+    "pytest",
+    "isnotnull"
   ],
   "ignorePaths": [
     "pnpm-lock.yaml",
