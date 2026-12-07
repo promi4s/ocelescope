@@ -398,6 +398,59 @@
         "title": "ActivityFilter",
         "description": "Keep (or exclude) events of the given activities."
       },
+      "AttributeCondition": {
+        "properties": {
+          "condition": {
+            "anyOf": [
+              {
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/RangeCondition"
+                  },
+                  {
+                    "$ref": "#/components/schemas/TimeRangeCondition"
+                  },
+                  {
+                    "$ref": "#/components/schemas/ValuesCondition"
+                  },
+                  {
+                    "$ref": "#/components/schemas/PatternCondition"
+                  }
+                ],
+                "discriminator": {
+                  "propertyName": "kind",
+                  "mapping": {
+                    "pattern": "#/components/schemas/PatternCondition",
+                    "range": "#/components/schemas/RangeCondition",
+                    "time_range": "#/components/schemas/TimeRangeCondition",
+                    "values": "#/components/schemas/ValuesCondition"
+                  }
+                }
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Condition"
+          },
+          "negate": {
+            "type": "boolean",
+            "title": "Negate",
+            "default": false
+          },
+          "null": {
+            "type": "string",
+            "enum": [
+              "exclude",
+              "include"
+            ],
+            "title": "Null",
+            "default": "include"
+          }
+        },
+        "type": "object",
+        "title": "AttributeCondition"
+      },
       "E2OCountFilter": {
         "properties": {
           "source": {
@@ -481,66 +534,8 @@
         "title": "E2OCountFilter",
         "description": "Keep events/objects by how many E2O relations of a given kind they have."
       },
-      "EventAttributeCondition": {
-        "properties": {
-          "condition": {
-            "anyOf": [
-              {
-                "oneOf": [
-                  {
-                    "$ref": "#/components/schemas/RangeCondition"
-                  },
-                  {
-                    "$ref": "#/components/schemas/TimeRangeCondition"
-                  },
-                  {
-                    "$ref": "#/components/schemas/ValuesCondition"
-                  },
-                  {
-                    "$ref": "#/components/schemas/PatternCondition"
-                  }
-                ],
-                "discriminator": {
-                  "propertyName": "kind",
-                  "mapping": {
-                    "pattern": "#/components/schemas/PatternCondition",
-                    "range": "#/components/schemas/RangeCondition",
-                    "time_range": "#/components/schemas/TimeRangeCondition",
-                    "values": "#/components/schemas/ValuesCondition"
-                  }
-                }
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Condition"
-          },
-          "negate": {
-            "type": "boolean",
-            "title": "Negate",
-            "default": false
-          },
-          "null": {
-            "type": "string",
-            "enum": [
-              "exclude",
-              "include"
-            ],
-            "title": "Null",
-            "default": "include"
-          }
-        },
-        "type": "object",
-        "title": "EventAttributeCondition"
-      },
       "EventAttributeFilter": {
         "properties": {
-          "type": {
-            "type": "string",
-            "const": "event_attribute",
-            "title": "Type"
-          },
           "target": {
             "anyOf": [
               {
@@ -557,7 +552,7 @@
           },
           "conditions": {
             "additionalProperties": {
-              "$ref": "#/components/schemas/EventAttributeCondition"
+              "$ref": "#/components/schemas/AttributeCondition"
             },
             "type": "object",
             "title": "Conditions"
@@ -570,26 +565,19 @@
             ],
             "title": "Mode",
             "default": "include"
+          },
+          "type": {
+            "type": "string",
+            "const": "event_attribute",
+            "title": "Type"
           }
         },
         "type": "object",
         "required": [
-          "type",
-          "conditions"
+          "conditions",
+          "type"
         ],
         "title": "EventAttributeFilter"
-      },
-      "FirstValue": {
-        "properties": {
-          "kind": {
-            "type": "string",
-            "const": "first",
-            "title": "Kind",
-            "default": "first"
-          }
-        },
-        "type": "object",
-        "title": "FirstValue"
       },
       "HTTPValidationError": {
         "properties": {
@@ -603,30 +591,6 @@
         },
         "type": "object",
         "title": "HTTPValidationError"
-      },
-      "InitialValue": {
-        "properties": {
-          "kind": {
-            "type": "string",
-            "const": "initial",
-            "title": "Kind",
-            "default": "initial"
-          }
-        },
-        "type": "object",
-        "title": "InitialValue"
-      },
-      "LastValue": {
-        "properties": {
-          "kind": {
-            "type": "string",
-            "const": "last",
-            "title": "Kind",
-            "default": "last"
-          }
-        },
-        "type": "object",
-        "title": "LastValue"
       },
       "O2OCountFilter": {
         "properties": {
@@ -760,34 +724,23 @@
             "title": "Null",
             "default": "include"
           },
-          "value": {
-            "oneOf": [
+          "value_at": {
+            "anyOf": [
               {
-                "$ref": "#/components/schemas/InitialValue"
+                "type": "string",
+                "enum": [
+                  "first",
+                  "initial",
+                  "last"
+                ]
               },
               {
-                "$ref": "#/components/schemas/FirstValue"
-              },
-              {
-                "$ref": "#/components/schemas/LastValue"
-              },
-              {
-                "$ref": "#/components/schemas/ValueAt"
+                "type": "string",
+                "format": "date-time"
               }
             ],
-            "title": "Value",
-            "default": {
-              "kind": "first"
-            },
-            "discriminator": {
-              "propertyName": "kind",
-              "mapping": {
-                "at": "#/components/schemas/ValueAt",
-                "first": "#/components/schemas/FirstValue",
-                "initial": "#/components/schemas/InitialValue",
-                "last": "#/components/schemas/LastValue"
-              }
-            }
+            "title": "Value At",
+            "default": "first"
           }
         },
         "type": "object",
@@ -795,11 +748,6 @@
       },
       "ObjectAttributeFilter": {
         "properties": {
-          "type": {
-            "type": "string",
-            "const": "object_attribute",
-            "title": "Type"
-          },
           "target": {
             "anyOf": [
               {
@@ -829,12 +777,17 @@
             ],
             "title": "Mode",
             "default": "include"
+          },
+          "type": {
+            "type": "string",
+            "const": "object_attribute",
+            "title": "Type"
           }
         },
         "type": "object",
         "required": [
-          "type",
-          "conditions"
+          "conditions",
+          "type"
         ],
         "title": "ObjectAttributeFilter"
       },
@@ -1068,25 +1021,6 @@
           "type"
         ],
         "title": "ValidationError"
-      },
-      "ValueAt": {
-        "properties": {
-          "kind": {
-            "type": "string",
-            "const": "at",
-            "title": "Kind",
-            "default": "at"
-          },
-          "timestamp": {
-            "type": "string",
-            "title": "Timestamp"
-          }
-        },
-        "type": "object",
-        "required": [
-          "timestamp"
-        ],
-        "title": "ValueAt"
       },
       "ValuesCondition": {
         "properties": {
