@@ -6,6 +6,7 @@ const nextConfig: NextConfig = {
   output: "standalone",
   reactStrictMode: true,
   experimental: {
+    agentUpgrade: false,
     proxyClientMaxBodySize: "1000gb",
     proxyTimeout: 30 * 60 * 1000,
   },
