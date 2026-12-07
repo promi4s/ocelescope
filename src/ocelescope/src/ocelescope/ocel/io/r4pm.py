@@ -223,8 +223,9 @@ def export_ocel_r4pm_streamed(source: DuckDBTarget, target: str | Path) -> None:
 
     Args:
         source: Path to a DuckDB database holding the flat OCEL tables, or an open
-            connection to one (e.g. an :class:`ocelescope.OCEL`'s own). It must be
-            writable: the output is attached to it and filled by ``CREATE TABLE AS``.
+            connection to one (e.g. an :class:`ocelescope.OCEL`'s own). It may be
+            read-only: the output is attached to it read-write and filled by
+            ``CREATE TABLE AS``.
         target: Output path for the r4pm database, replaced if it is already there.
     """
 
@@ -232,7 +233,9 @@ def export_ocel_r4pm_streamed(source: DuckDBTarget, target: str | Path) -> None:
         r4pm_file = Path(tmp) / "ocel.duckdb"
 
         with connect_target(source) as con:
-            con.execute(f"ATTACH {literal(str(r4pm_file))} AS {ident(OUT)}")
+            con.execute(
+                f"ATTACH {literal(str(r4pm_file))} AS {ident(OUT)} (READ_WRITE)"
+            )
             try:
                 con.execute(f"""
                     CREATE TABLE {ident(OUT)}.objects AS

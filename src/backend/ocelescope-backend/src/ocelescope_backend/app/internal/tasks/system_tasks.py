@@ -176,4 +176,11 @@ def import_archive(
     return outputs
 
 
-SYSTEM_TASKS = [import_ocel, import_xes, import_resource, import_archive]
+@task(name="exportOCEL")
+def export_ocel(ocel: OCEL, file_name: str) -> TaskResult:
+    path = task_context().work_dir / f"export{Path(file_name).suffix}"
+    ocel.write(path)
+    return Output(path, name=file_name)
+
+
+SYSTEM_TASKS = [import_ocel, import_xes, import_resource, import_archive, export_ocel]

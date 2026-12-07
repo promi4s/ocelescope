@@ -7,6 +7,7 @@ export default defineConfig({
       override: {
         operations: {
           getComputedValues: { query: { useQuery: true } },
+          getTaskFiles: { query: { useMutation: true } },
         },
       },
     },

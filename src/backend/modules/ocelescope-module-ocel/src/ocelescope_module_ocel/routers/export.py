@@ -1,6 +1,6 @@
-"""Download the OCEL, or a flattened XES log.
+"""Export the OCEL, or download a flattened XES log.
 
-``downloadOCEL`` streams the log straight from the DuckDB store (no materialization).
+``exportOCEL`` writes the log in a task and returns the task's id.
 The two XES routes flatten a chosen object type into a per-object trace log, which
 is pm4py-only, so those do pull the tables they need into memory.
 """
@@ -17,27 +17,23 @@ from ocelescope.ocel.constants.misc import OCELFileExtensions
 from ocelescope_backend.app.dependencies import ApiOcel, ApiSession
 from ocelescope_backend.app.internal.exceptions import NotFound
 from ocelescope_backend.app.internal.model.response import TempFileResponse
+from ocelescope_backend.app.internal.tasks.system_tasks import export_ocel
 
 router = APIRouter()
 
 
-@router.get("/{ocel_id}/download", summary="Download OCEL", operation_id="downloadOCEL")
-def download_ocel(
+@router.post("/{ocel_id}/export", summary="Export OCEL", operation_id="exportOCEL")
+def start_ocel_export(
     session: ApiSession,
     ocel_id: str,
     ext: OCELFileExtensions = ".json",
     ocel_version: Literal["original", "filtered"] | None = "filtered",
-) -> TempFileResponse:
-    name = session.get_ocel(ocel_id).name
-    tmp_file_prefix = datetime.now(tz=UTC).strftime("%Y%m%d-%H%M%S") + "-" + name
-    file_response = TempFileResponse(
-        prefix=tmp_file_prefix, suffix=ext, filename=name + ext
+) -> str:
+    return export_ocel.submit(
+        session,
+        ocel=session.ocel_input(ocel_id, use_original=ocel_version == "original"),
+        file_name=session.get_ocel(ocel_id).name + ext,
     )
-
-    session.get_ocel(ocel_id).export(
-        Path(file_response.tmp_path), use_original=ocel_version == "original"
-    )
-    return file_response
 
 
 @router.get(

@@ -12,6 +12,7 @@ import { generateColor } from "@marko19907/string-to-color";
 import {
   useDeleteOcel,
   useDeleteResource,
+  useExportOCEL,
   useGetOcels,
   useGetSystemTasks,
   useRenameOcel,
@@ -22,9 +23,9 @@ import {
   FullScreenUpload,
   OCELMappingWindow,
   UploadSection,
-  useDownloadOCEL,
   useDownloadResource,
   useDownloadResourceAsPnml,
+  useDownloadTaskFiles,
   useInvalidate,
 } from "@ocelescope/core";
 import { ResourceModal } from "@ocelescope/resources";
@@ -59,7 +60,10 @@ const ResourceManagementTable: React.FC = () => {
     { id: string; name: string } | undefined
   >(undefined);
 
-  const { download: downloadOCEL } = useDownloadOCEL();
+  const { downloadTaskFiles } = useDownloadTaskFiles();
+  const { mutate: exportOCEL } = useExportOCEL({
+    mutation: { onSuccess: downloadTaskFiles },
+  });
   const { download: downloadResource } = useDownloadResource();
   const { download: downloadResourceAsPnml } = useDownloadResourceAsPnml();
 
@@ -192,8 +196,8 @@ const ResourceManagementTable: React.FC = () => {
   );
   const downloadOcelAs = useCallback(
     (id: string, extension: OcelExtension) =>
-      downloadOCEL(id, { ext: extension }),
-    [downloadOCEL],
+      exportOCEL({ ocelId: id, params: { ext: extension } }),
+    [exportOCEL],
   );
 
   const columns = useMemo<DataTableColumn<Entity>[]>(

@@ -51,9 +51,9 @@ export { useCurrentOcel } from "./hooks/useCurrentOCEL";
 export {
   useDownloadFile,
   useDownloadFlatOCEL,
-  useDownloadOCEL,
   useDownloadResource,
   useDownloadResourceAsPnml,
+  useDownloadTaskFiles,
   useDownloadVariantFlatLog,
 } from "./hooks/useDownload";
 export { useInvalidate } from "./hooks/useInvalidate";

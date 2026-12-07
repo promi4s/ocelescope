@@ -1,5 +1,5 @@
 import { ActionIcon, Loader, Menu, MenuItem } from "@mantine/core";
-import { DownloadOCELExt } from "@ocelescope/api-base";
+import { ExportOCELExt } from "@ocelescope/api-base";
 import {
   DownloadIcon,
   EllipsisVerticalIcon,
@@ -11,9 +11,9 @@ import {
 import { memo } from "react";
 import type { Entity } from "../types";
 
-const ocelExtensions = Object.values(DownloadOCELExt);
+const ocelExtensions = Object.values(ExportOCELExt);
 
-export type OcelExtension = DownloadOCELExt;
+export type OcelExtension = ExportOCELExt;
 
 type EntityActionsMenuProps = {
   entity: Entity;
