@@ -236,6 +236,92 @@
         }
       }
     },
+    "/tasks/files/{file_id}": {
+      "get": {
+        "tags": [
+          "tasks"
+        ],
+        "summary": "downloads a file output of a task",
+        "operationId": "downloadTaskFile",
+        "parameters": [
+          {
+            "name": "file_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "File Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/tasks/{task_id}/files": {
+      "get": {
+        "tags": [
+          "tasks"
+        ],
+        "summary": "returns the file outputs of a task",
+        "operationId": "getTaskFiles",
+        "parameters": [
+          {
+            "name": "task_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Task Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/TaskFileApi"
+                  },
+                  "title": "Response Gettaskfiles"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/resources": {
       "get": {
         "tags": [
@@ -2262,6 +2348,29 @@
         ],
         "title": "TableViz",
         "description": "Tabular visualization with typed columns and row data.\n\nRows are dictionaries keyed by `TableColumn.id`.\n\nAttributes:\n    type: Fixed discriminator `\"table\"`.\n    columns: Column definitions.\n    rows: List of row dicts."
+      },
+      "TaskFileApi": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "created_at": {
+            "type": "string",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "created_at"
+        ],
+        "title": "TaskFileApi"
       },
       "TaskState": {
         "type": "string",
