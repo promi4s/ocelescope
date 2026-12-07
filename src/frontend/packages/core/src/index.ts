@@ -50,11 +50,9 @@ export * from "./components/ViewBuilder";
 export { useCurrentOcel } from "./hooks/useCurrentOCEL";
 export {
   useDownloadFile,
-  useDownloadFlatOCEL,
   useDownloadResource,
   useDownloadResourceAsPnml,
   useDownloadTaskFiles,
-  useDownloadVariantFlatLog,
 } from "./hooks/useDownload";
 export { useInvalidate } from "./hooks/useInvalidate";
 export { type OcelQueryOptions, useOcelQuery } from "./hooks/useOcelQuery";

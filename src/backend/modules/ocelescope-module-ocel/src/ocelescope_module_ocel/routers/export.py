@@ -1,23 +1,17 @@
-"""Export the OCEL, or download a flattened XES log.
+"""Export the OCEL, or a flattened XES log, in a task.
 
-``exportOCEL`` writes the log in a task and returns the task's id.
-The two XES routes flatten a chosen object type into a per-object trace log, which
-is pm4py-only, so those do pull the tables they need into memory.
+``exportOCEL`` writes the log, and the two XES routes flatten a chosen object type
+into a per-object trace log. Each starts a task and returns the task's id.
 """
 
 from __future__ import annotations
 
-from datetime import UTC, datetime
-from pathlib import Path
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, Query
-from ocelescope.ocel import ObjectIdFilter
 from ocelescope.ocel.constants.misc import OCELFileExtensions
-from ocelescope_backend.app.dependencies import ApiOcel, ApiSession
-from ocelescope_backend.app.internal.exceptions import NotFound
-from ocelescope_backend.app.internal.model.response import TempFileResponse
-from ocelescope_backend.app.internal.tasks.system_tasks import export_ocel
+from ocelescope_backend.app.dependencies import ApiSession
+from ocelescope_backend.app.internal.tasks.system_tasks import export_ocel, export_xes
 
 router = APIRouter()
 
@@ -36,53 +30,42 @@ def start_ocel_export(
     )
 
 
-@router.get(
-    "/{ocel_id}/download/xes",
-    summary="Download OCEL as a xes",
-    operation_id="downloadFlatLog",
+@router.post(
+    "/{ocel_id}/export/xes",
+    summary="Export OCEL as a xes",
+    operation_id="exportFlatLog",
 )
-def download_flat_log(
-    ocel: ApiOcel, ocel_id: str, session: ApiSession, object_type_name: str
-) -> TempFileResponse:
-    name = session.get_ocel(ocel_id).name
-    tmp_file_prefix = f"{datetime.now(tz=UTC).strftime('%Y%m%d-%H%M%S')}-{name}"
-    file_response = TempFileResponse(
-        prefix=tmp_file_prefix, suffix=".xes", filename=f"{name}_{object_type_name}.xes"
+def start_flat_log_export(
+    session: ApiSession, ocel_id: str, object_type_name: str
+) -> str:
+    return export_xes.submit(
+        session,
+        ocel=session.ocel_input(ocel_id),
+        object_type=object_type_name,
+        file_name=f"{session.get_ocel(ocel_id).name}_{object_type_name}.xes",
     )
 
-    ocel.write_xes(object_type_name, Path(file_response.tmp_path))
-    return file_response
 
-
-@router.get(
-    "/{ocel_id}/objects/variants/download/xes",
-    summary="Download selected object variants as a flat XES log",
+@router.post(
+    "/{ocel_id}/objects/variants/export/xes",
+    summary="Export selected object variants as a flat XES log",
     description=(
         "Filters the OCEL to the objects of `object_type` that follow any of the "
         "given `variant_ids`, then flattens that sub-log by `object_type` into a "
         "XES file (one trace per object)."
     ),
-    operation_id="downloadVariantFlatLog",
+    operation_id="exportVariantFlatLog",
 )
-def download_variant_flat_log(
-    ocel: ApiOcel,
+def start_variant_flat_log_export(
     session: ApiSession,
     ocel_id: str,
     object_type: str,
     variant_ids: Annotated[list[str], Query(min_length=1)],
-) -> TempFileResponse:
-    name = session.get_ocel(ocel_id).name
-
-    object_ids = ocel.executions.get_variant_object_ids(object_type, variant_ids)
-
-    if not object_ids:
-        raise NotFound("No objects were found for the given variants")
-
-    tmp_file_prefix = datetime.now(tz=UTC).strftime("%Y%m%d-%H%M%S") + "-" + name
-    file_response = TempFileResponse(
-        prefix=tmp_file_prefix, suffix=".xes", filename=f"{name}_{object_type}.xes"
+) -> str:
+    return export_xes.submit(
+        session,
+        ocel=session.ocel_input(ocel_id),
+        object_type=object_type,
+        file_name=f"{session.get_ocel(ocel_id).name}_{object_type}.xes",
+        variant_ids=variant_ids,
     )
-
-    with ocel.filter([ObjectIdFilter(object_ids=object_ids)]) as variant_ocel:
-        variant_ocel.write_xes(object_type, Path(file_response.tmp_path))
-    return file_response
