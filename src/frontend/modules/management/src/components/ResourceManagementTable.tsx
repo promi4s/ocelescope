@@ -12,6 +12,7 @@ import { generateColor } from "@marko19907/string-to-color";
 import {
   useDeleteOcel,
   useDeleteResource,
+  useExportFlatLog,
   useExportOCEL,
   useGetOcels,
   useGetSystemTasks,
@@ -62,6 +63,9 @@ const ResourceManagementTable: React.FC = () => {
 
   const { downloadTaskFiles } = useDownloadTaskFiles();
   const { mutate: exportOCEL } = useExportOCEL({
+    mutation: { onSuccess: downloadTaskFiles },
+  });
+  const { mutate: exportFlatLog } = useExportFlatLog({
     mutation: { onSuccess: downloadTaskFiles },
   });
   const { download: downloadResource } = useDownloadResource();
@@ -198,6 +202,11 @@ const ResourceManagementTable: React.FC = () => {
     (id: string, extension: OcelExtension) =>
       exportOCEL({ ocelId: id, params: { ext: extension } }),
     [exportOCEL],
+  );
+  const exportOcelAsXes = useCallback(
+    (id: string, objectType: string) =>
+      exportFlatLog({ ocelId: id, params: { object_type_name: objectType } }),
+    [exportFlatLog],
   );
 
   const columns = useMemo<DataTableColumn<Entity>[]>(
@@ -370,6 +379,7 @@ const ResourceManagementTable: React.FC = () => {
       <XESExportWindow
         key={exportOcelId}
         ocelId={exportOcelId}
+        onExport={exportOcelAsXes}
         onClose={() => setExportOcelId(undefined)}
       />
       <OCELMappingWindow

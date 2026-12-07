@@ -3328,24 +3328,17 @@
         }
       }
     },
-    "/modules/ocel/v1/{ocel_id}/download/xes": {
-      "get": {
-        "summary": "Download OCEL as a xes",
-        "operationId": "downloadFlatLog",
+    "/modules/ocel/v1/{ocel_id}/export/xes": {
+      "post": {
+        "summary": "Export OCEL as a xes",
+        "operationId": "exportFlatLog",
         "parameters": [
           {
             "name": "ocel_id",
             "in": "path",
             "required": true,
             "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
+              "type": "string",
               "title": "Ocel Id"
             }
           },
@@ -3357,36 +3350,6 @@
               "type": "string",
               "title": "Object Type Name"
             }
-          },
-          {
-            "name": "ocel_version",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "enum": [
-                "original",
-                "filtered"
-              ],
-              "type": "string",
-              "default": "filtered",
-              "title": "Ocel Version"
-            }
-          },
-          {
-            "name": "view_id",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "View Id"
-            }
           }
         ],
         "responses": {
@@ -3394,7 +3357,10 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "type": "string",
+                  "title": "Response Exportflatlog"
+                }
               }
             }
           },
@@ -3411,25 +3377,18 @@
         }
       }
     },
-    "/modules/ocel/v1/{ocel_id}/objects/variants/download/xes": {
-      "get": {
-        "summary": "Download selected object variants as a flat XES log",
+    "/modules/ocel/v1/{ocel_id}/objects/variants/export/xes": {
+      "post": {
+        "summary": "Export selected object variants as a flat XES log",
         "description": "Filters the OCEL to the objects of `object_type` that follow any of the given `variant_ids`, then flattens that sub-log by `object_type` into a XES file (one trace per object).",
-        "operationId": "downloadVariantFlatLog",
+        "operationId": "exportVariantFlatLog",
         "parameters": [
           {
             "name": "ocel_id",
             "in": "path",
             "required": true,
             "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
+              "type": "string",
               "title": "Ocel Id"
             }
           },
@@ -3454,36 +3413,6 @@
               "minItems": 1,
               "title": "Variant Ids"
             }
-          },
-          {
-            "name": "ocel_version",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "enum": [
-                "original",
-                "filtered"
-              ],
-              "type": "string",
-              "default": "filtered",
-              "title": "Ocel Version"
-            }
-          },
-          {
-            "name": "view_id",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "View Id"
-            }
           }
         ],
         "responses": {
@@ -3491,7 +3420,10 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "type": "string",
+                  "title": "Response Exportvariantflatlog"
+                }
               }
             }
           },

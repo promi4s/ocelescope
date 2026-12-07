@@ -5,6 +5,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 import duckdb
+from ocelescope.ocel import ObjectIdFilter
 from ocelescope.util.sql import ident, literal
 
 from ocelescope import OCEL, ResourceBase
@@ -183,4 +184,27 @@ def export_ocel(ocel: OCEL, file_name: str) -> TaskResult:
     return Output(path, name=file_name)
 
 
-SYSTEM_TASKS = [import_ocel, import_xes, import_resource, import_archive, export_ocel]
+@task(name="exportXES")
+def export_xes(
+    ocel: OCEL, object_type: str, file_name: str, variant_ids: list[str] | None = None
+) -> TaskResult:
+    path = task_context().work_dir / "export.xes"
+    if variant_ids is None:
+        ocel.write_xes(object_type, path)
+    else:
+        object_ids = ocel.executions.get_variant_object_ids(object_type, variant_ids)
+        if not object_ids:
+            raise ValueError("No objects were found for the given variants")
+        with ocel.filter([ObjectIdFilter(object_ids=object_ids)]) as variant_ocel:
+            variant_ocel.write_xes(object_type, path)
+    return Output(path, name=file_name)
+
+
+SYSTEM_TASKS = [
+    import_ocel,
+    import_xes,
+    import_resource,
+    import_archive,
+    export_ocel,
+    export_xes,
+]

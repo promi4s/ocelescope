@@ -1,10 +1,8 @@
 import { hideNotification, showNotification } from "@mantine/notifications";
 import {
-  getDownloadFlatLogQueryKey,
   getDownloadResourceAsPnmlQueryKey,
   getDownloadResourceQueryKey,
   getDownloadTaskFileQueryKey,
-  getDownloadVariantFlatLogQueryKey,
   TaskState,
   useGetSystemTasks,
   useGetTaskFiles,
@@ -132,14 +130,6 @@ const useDownloadFromServer =
       },
     };
   };
-
-export const useDownloadFlatOCEL = useDownloadFromServer(
-  getDownloadFlatLogQueryKey,
-);
-
-export const useDownloadVariantFlatLog = useDownloadFromServer(
-  getDownloadVariantFlatLogQueryKey,
-);
 
 export const useDownloadResource = useDownloadFromServer(
   getDownloadResourceQueryKey,

@@ -11,11 +11,15 @@ import {
   Text,
 } from "@mantine/core";
 import { useDisclosure } from "@mantine/hooks";
-import { useObjectTypes, useObjectVariants } from "@ocelescope/api-base";
+import {
+  useExportVariantFlatLog,
+  useObjectTypes,
+  useObjectVariants,
+} from "@ocelescope/api-base";
 import {
   defineModuleRoute,
   useCurrentOcel,
-  useDownloadVariantFlatLog,
+  useDownloadTaskFiles,
 } from "@ocelescope/core";
 import type { TraceVariants } from "@r4pm/components";
 import { DownloadIcon, SearchIcon } from "lucide-react";
@@ -30,14 +34,18 @@ const LogVariants = dynamic(
 const ObjectTypeVariants = ({
   ocelId,
   objectType,
+  downloadTaskFiles,
 }: {
   ocelId: string;
   objectType: string;
+  downloadTaskFiles: (taskId: string) => void;
 }) => {
   const { data, isPending } = useObjectVariants(ocelId, {
     object_type: objectType,
   });
-  const { download } = useDownloadVariantFlatLog();
+  const { mutate: exportVariantFlatLog } = useExportVariantFlatLog({
+    mutation: { onSuccess: downloadTaskFiles },
+  });
   const [selectedIndices, setSelectedIndices] = useState<number[]>([]);
 
   const variants = useMemo<TraceVariants | null>(() => {
@@ -74,7 +82,10 @@ const ObjectTypeVariants = ({
       return;
     }
 
-    download(ocelId, { object_type: objectType, variant_ids: variantIds });
+    exportVariantFlatLog({
+      ocelId,
+      params: { object_type: objectType, variant_ids: variantIds },
+    });
   };
 
   return (
@@ -115,6 +126,7 @@ const ObjectTypeVariants = ({
 
 const VariantsPage = () => {
   const { id } = useCurrentOcel();
+  const { downloadTaskFiles } = useDownloadTaskFiles();
   const { data: objectTypes } = useObjectTypes(id, undefined, {
     query: { enabled: !!id },
   });
@@ -188,7 +200,11 @@ const VariantsPage = () => {
       </Group>
       {objectTypes.map((objectType) => (
         <Tabs.Panel key={objectType} value={objectType} flex={1} mih={0}>
-          <ObjectTypeVariants ocelId={id} objectType={objectType} />
+          <ObjectTypeVariants
+            ocelId={id}
+            objectType={objectType}
+            downloadTaskFiles={downloadTaskFiles}
+          />
         </Tabs.Panel>
       ))}
     </Tabs>
