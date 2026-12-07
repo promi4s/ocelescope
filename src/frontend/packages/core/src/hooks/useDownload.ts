@@ -1,4 +1,4 @@
-import { showNotification } from "@mantine/notifications";
+import { hideNotification, showNotification } from "@mantine/notifications";
 import {
   getDownloadFlatLogQueryKey,
   getDownloadResourceAsPnmlQueryKey,
@@ -13,7 +13,7 @@ import { env, useSessionStore } from "@ocelescope/api-client";
 import { parse } from "content-disposition-attachment";
 import FileSaver from "file-saver";
 import qs from "qs";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 export const useDownloadFile = () => {
   const { sessionId } = useSessionStore();
@@ -53,9 +53,10 @@ const runningStates = new Set<TaskState>([
   TaskState.STARTED,
 ]);
 
+const taskNotificationId = (taskId: string) => `task-download-${taskId}`;
+
 export const useDownloadTaskFiles = (): {
   downloadTaskFiles: (taskId: string) => void;
-  pendingTaskIds: Set<string>;
 } => {
   const [taskIds, setTaskIds] = useState<string[]>([]);
   const downloadFile = useDownloadFile();
@@ -85,6 +86,9 @@ export const useDownloadTaskFiles = (): {
 
     const finishedIds = new Set(finishedTasks.map(({ id }) => id));
     setTaskIds((current) => current.filter((id) => !finishedIds.has(id)));
+    for (const id of finishedIds) {
+      hideNotification(taskNotificationId(id));
+    }
 
     for (const { id, state } of finishedTasks) {
       if (state === TaskState.SUCCESS) {
@@ -93,14 +97,19 @@ export const useDownloadTaskFiles = (): {
     }
   }, [tasks, taskIds, downloadFinishedTaskFiles]);
 
-  const downloadTaskFiles = useCallback(
-    (taskId: string) => setTaskIds((current) => [...current, taskId]),
-    [],
-  );
+  const downloadTaskFiles = useCallback((taskId: string) => {
+    showNotification({
+      id: taskNotificationId(taskId),
+      loading: true,
+      autoClose: false,
+      withCloseButton: false,
+      title: "Preparing download",
+      message: "The download starts once the task is done.",
+    });
+    setTaskIds((current) => [...current, taskId]);
+  }, []);
 
-  const pendingTaskIds = useMemo(() => new Set(taskIds), [taskIds]);
-
-  return { downloadTaskFiles, pendingTaskIds };
+  return { downloadTaskFiles };
 };
 
 const useDownloadFromServer =

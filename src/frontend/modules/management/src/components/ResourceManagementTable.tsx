@@ -60,27 +60,10 @@ const ResourceManagementTable: React.FC = () => {
     { id: string; name: string } | undefined
   >(undefined);
 
-  const [ocelExports, setOcelExports] = useState<
-    { taskId: string; ocelId: string }[]
-  >([]);
-  const { downloadTaskFiles, pendingTaskIds } = useDownloadTaskFiles();
+  const { downloadTaskFiles } = useDownloadTaskFiles();
   const { mutate: exportOCEL } = useExportOCEL({
-    mutation: {
-      onSuccess: (taskId, { ocelId }) => {
-        downloadTaskFiles(taskId);
-        setOcelExports((current) => [...current, { taskId, ocelId }]);
-      },
-    },
+    mutation: { onSuccess: downloadTaskFiles },
   });
-  const exportingOcelIds = useMemo(
-    () =>
-      new Set(
-        ocelExports
-          .filter(({ taskId }) => pendingTaskIds.has(taskId))
-          .map(({ ocelId }) => ocelId),
-      ),
-    [ocelExports, pendingTaskIds],
-  );
   const { download: downloadResource } = useDownloadResource();
   const { download: downloadResourceAsPnml } = useDownloadResourceAsPnml();
 
@@ -159,7 +142,6 @@ const ResourceManagementTable: React.FC = () => {
         entityTypeName: "OCEL",
         createdAt: dayjs(created_at).toISOString(),
         isFiltered: !!filter_applied,
-        isExporting: exportingOcelIds.has(id),
       }),
     );
 
@@ -183,7 +165,7 @@ const ResourceManagementTable: React.FC = () => {
     }));
 
     return [...ocelEntities, ...resourceEntities, ...taskEntity];
-  }, [ocels, resources, tasks, exportingOcelIds]);
+  }, [ocels, resources, tasks]);
 
   const entities: Entity[] = useMemo(() => {
     const searchTerm = debouncedSearch?.trim().toLowerCase();
