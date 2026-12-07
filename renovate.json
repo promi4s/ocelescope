@@ -21,6 +21,11 @@
       "automerge": true
     },
     {
+      "description": "pnpm 12 rejects `pnpm update <dep>@<version>` for catalog deps (ERR_PNPM_UPDATE_VERSION_ON_INDIRECT_DEP), so Renovate's in-range lockfile-only updates fail the whole group. Only bump versions outside the range and leave in-range ones to lockFileMaintenance; catalog ranges are published as peer ranges, so don't narrow them with rangeStrategy bump",
+      "matchDepTypes": ["pnpm.catalog.default"],
+      "rangeStrategy": "replace"
+    },
+    {
       "description": "tsdown and @tsdown/css are released in lockstep and must be updated together",
       "matchPackageNames": ["tsdown", "@tsdown/css"],
       "groupName": "tsdown"
