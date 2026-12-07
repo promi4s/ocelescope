@@ -13,7 +13,7 @@ import { env, useSessionStore } from "@ocelescope/api-client";
 import { parse } from "content-disposition-attachment";
 import FileSaver from "file-saver";
 import qs from "qs";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 export const useDownloadFile = () => {
   const { sessionId } = useSessionStore();
@@ -59,7 +59,21 @@ export const useDownloadTaskFiles = (): {
   downloadTaskFiles: (taskId: string) => void;
 } => {
   const [taskIds, setTaskIds] = useState<string[]>([]);
+  const pendingTaskIds = useRef<string[]>([]);
   const downloadFile = useDownloadFile();
+
+  useEffect(() => {
+    pendingTaskIds.current = taskIds;
+  }, [taskIds]);
+
+  useEffect(
+    () => () => {
+      for (const id of pendingTaskIds.current) {
+        hideNotification(taskNotificationId(id));
+      }
+    },
+    [],
+  );
 
   const { mutate: downloadFinishedTaskFiles } = useGetTaskFiles({
     mutation: {
