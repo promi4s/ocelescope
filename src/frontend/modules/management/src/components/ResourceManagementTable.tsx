@@ -22,9 +22,9 @@ import {
   FullScreenUpload,
   OCELMappingWindow,
   UploadSection,
-  useDownloadOCEL,
   useDownloadResource,
   useDownloadResourceAsPnml,
+  useExportOCEL,
   useInvalidate,
 } from "@ocelescope/core";
 import { ResourceModal } from "@ocelescope/resources";
@@ -59,7 +59,7 @@ const ResourceManagementTable: React.FC = () => {
     { id: string; name: string } | undefined
   >(undefined);
 
-  const { download: downloadOCEL } = useDownloadOCEL();
+  const exportOCEL = useExportOCEL();
   const { download: downloadResource } = useDownloadResource();
   const { download: downloadResourceAsPnml } = useDownloadResourceAsPnml();
 
@@ -192,8 +192,8 @@ const ResourceManagementTable: React.FC = () => {
   );
   const downloadOcelAs = useCallback(
     (id: string, extension: OcelExtension) =>
-      downloadOCEL(id, { ext: extension }),
-    [downloadOCEL],
+      void exportOCEL(id, { ext: extension }),
+    [exportOCEL],
   );
 
   const columns = useMemo<DataTableColumn<Entity>[]>(

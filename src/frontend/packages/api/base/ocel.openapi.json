@@ -3250,10 +3250,10 @@
         }
       }
     },
-    "/modules/ocel/v1/{ocel_id}/download": {
-      "get": {
-        "summary": "Download OCEL",
-        "operationId": "downloadOCEL",
+    "/modules/ocel/v1/{ocel_id}/export": {
+      "post": {
+        "summary": "Export OCEL",
+        "operationId": "exportOCEL",
         "parameters": [
           {
             "name": "ocel_id",
@@ -3308,7 +3308,10 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "type": "string",
+                  "title": "Response Exportocel"
+                }
               }
             }
           },
