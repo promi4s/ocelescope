@@ -273,6 +273,10 @@ class TaskRunner:
                         source_id=record.id,
                         hidden=hidden,
                     )
+                elif output.kind == "file":
+                    session.register_file(
+                        output.id, output.path, output.name, source_id=record.id
+                    )
                 else:
                     if output.schema_hash is None:
                         raise ValueError(f"Output {output.name!r} has no schema hash")
@@ -297,6 +301,8 @@ class TaskRunner:
             for output in added:
                 if output.kind == "ocel":
                     session.delete_ocel(output.id)
+                elif output.kind == "file":
+                    session.delete_file(output.id)
                 else:
                     session.delete_resource(output.id)
             raise

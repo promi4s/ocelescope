@@ -14,7 +14,7 @@ def _new_id() -> str:
 
 @dataclass
 class Output:
-    value: OCEL | ResourceBase | tuple[Path, str]
+    value: OCEL | ResourceBase | tuple[Path, str] | Path
     name: str | None = None
     id: str = field(default_factory=_new_id)
 

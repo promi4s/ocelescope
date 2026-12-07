@@ -23,7 +23,7 @@ from ocelescope_backend.app.internal.tasks.outputs import Output, TaskResult
 class WrittenOutput:
     id: str
     name: str
-    kind: Literal["ocel", "resource"]
+    kind: Literal["ocel", "resource", "file"]
     path: Path
     schema_hash: str | None = None
     imported: bool = False
@@ -46,8 +46,9 @@ def _as_list(result: TaskResult) -> list[Output]:
 
 
 def _write(output: Output, index: int, task_name: str, task_dir: Path) -> WrittenOutput:
-    name = output.name or f"{task_name}_{index}"
     value = output.value
+    default_name = value.name if isinstance(value, Path) else f"{task_name}_{index}"
+    name = output.name or default_name
     if isinstance(value, OCEL):
         path = task_dir / f"{output.id}.duckdb"
         value.to_duckdb(path)
@@ -56,6 +57,9 @@ def _write(output: Output, index: int, task_name: str, task_dir: Path) -> Writte
     if isinstance(value, ResourceBase):
         value.dump(path)
         return WrittenOutput(output.id, name, "resource", path, value.get_schema_hash())
+    if isinstance(value, Path):
+        shutil.move(value, path)
+        return WrittenOutput(output.id, name, "file", path)
     source, schema_hash = value
     shutil.move(source, path)
     return WrittenOutput(output.id, name, "resource", path, schema_hash, imported=True)
@@ -86,7 +90,7 @@ def run(
         channel.send(("failed", str(exc), traceback.format_exc()))
     finally:
         for output in outputs:
-            if not isinstance(output.value, tuple):
+            if not isinstance(output.value, tuple | Path):
                 output.value.close()
         set_task_context(None)
         channel.close()

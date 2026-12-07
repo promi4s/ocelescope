@@ -12,6 +12,7 @@ from uuid import uuid4
 
 from ocelescope import OCEL, ResourceBase
 from ocelescope_backend.app.internal.exceptions import BadRequest, NotFound
+from ocelescope_backend.app.internal.model.file import FileStore
 from ocelescope_backend.app.internal.model.ocel import SessionOCEL
 from ocelescope_backend.app.internal.model.resource import ResourceApi, ResourceStore
 from ocelescope_backend.app.internal.model.state import StateStore
@@ -42,6 +43,9 @@ class Session:
         self.ocels: dict[str, SessionOCEL] = {}
         self._ocel_dir = Path(tempfile.mkdtemp(prefix=f"ocelescope_{self.id}_"))
 
+        self._files: dict[str, FileStore] = {}
+        self._file_dir = Path(tempfile.mkdtemp(prefix=f"ocelescope_{self.id}_files_"))
+
         self.response_cache: dict[str, Any] = {}
         self.update_state()
 
@@ -70,6 +74,7 @@ class Session:
             handle.delete()
         shutil.rmtree(self._ocel_dir, ignore_errors=True)
         shutil.rmtree(self._resource_dir, ignore_errors=True)
+        shutil.rmtree(self._file_dir, ignore_errors=True)
 
     def dump_ocel(self, ocel: OCEL) -> Path:
         """Persist an OCEL to its own DuckDB file without adding it to the session."""
@@ -341,6 +346,30 @@ class Session:
 
         self._resources[id].name = new_name
         sse_manager.send_safe(self.id, InvalidationRequest(routes=["resources"]))
+
+    def register_file(
+        self, id: str, path: Path, name: str, source_id: str | None = None
+    ) -> None:
+        target = self._file_dir / id
+        shutil.move(path, target)
+        self._files[id] = FileStore(name=name, path=target, source_id=source_id)
+
+    def get_file(self, id: str) -> FileStore:
+        if id not in self._files:
+            raise NotFound(f"File with id {id} not found")
+        return self._files[id]
+
+    def list_files(self, source_id: str | None = None) -> dict[str, FileStore]:
+        return {
+            id: store
+            for id, store in list(self._files.items())
+            if source_id is None or store.source_id == source_id
+        }
+
+    def delete_file(self, id: str) -> None:
+        store = self._files.pop(id, None)
+        if store is not None:
+            store.path.unlink(missing_ok=True)
 
     def __str__(self):
         d = {
