@@ -16,7 +16,6 @@ dependencies = [
 [project.entry-points."ocelescope_backend.modules"]
 filterV1 = "ocelescope_module_filter.module:Filter"
 
-
 [build-system]
 requires = ["uv_build>=0.13.0,<0.14.0"]
 build-backend = "uv_build"
