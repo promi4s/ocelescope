@@ -38,9 +38,9 @@ const EntityActionsMenu: React.FC<EntityActionsMenuProps> = ({
   onDownloadResourceAsPnml,
   onDelete,
 }) => {
-  const { id, type, entityTypeName, isUploading } = entity;
+  const { id, type, entityTypeName, isUploading, isExporting } = entity;
 
-  if (isUploading) {
+  if (isUploading || isExporting) {
     return <Loader size={20} />;
   }
 

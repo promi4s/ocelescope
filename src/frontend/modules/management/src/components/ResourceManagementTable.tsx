@@ -24,7 +24,6 @@ import {
   UploadSection,
   useDownloadResource,
   useDownloadResourceAsPnml,
-  useExportOCEL,
   useInvalidate,
 } from "@ocelescope/core";
 import { ResourceModal } from "@ocelescope/resources";
@@ -35,6 +34,7 @@ import {
   type DataTableSortStatus,
 } from "mantine-datatable";
 import { useCallback, useMemo, useState } from "react";
+import { useOcelExports } from "../hooks/useOcelExports";
 import type { Entity } from "../types";
 import dayjs, { formatDateTime } from "../util/dayjs";
 import EntityActionsMenu, { type OcelExtension } from "./EntityActionsMenu";
@@ -59,7 +59,7 @@ const ResourceManagementTable: React.FC = () => {
     { id: string; name: string } | undefined
   >(undefined);
 
-  const exportOCEL = useExportOCEL();
+  const { exportOCEL, exportingOcelIds } = useOcelExports();
   const { download: downloadResource } = useDownloadResource();
   const { download: downloadResourceAsPnml } = useDownloadResourceAsPnml();
 
@@ -138,6 +138,7 @@ const ResourceManagementTable: React.FC = () => {
         entityTypeName: "OCEL",
         createdAt: dayjs(created_at).toISOString(),
         isFiltered: !!filter_applied,
+        isExporting: exportingOcelIds.has(id),
       }),
     );
 
@@ -161,7 +162,7 @@ const ResourceManagementTable: React.FC = () => {
     }));
 
     return [...ocelEntities, ...resourceEntities, ...taskEntity];
-  }, [ocels, resources, tasks]);
+  }, [ocels, resources, tasks, exportingOcelIds]);
 
   const entities: Entity[] = useMemo(() => {
     const searchTerm = debouncedSearch?.trim().toLowerCase();
@@ -192,7 +193,7 @@ const ResourceManagementTable: React.FC = () => {
   );
   const downloadOcelAs = useCallback(
     (id: string, extension: OcelExtension) =>
-      void exportOCEL(id, { ext: extension }),
+      exportOCEL({ ocelId: id, params: { ext: extension } }),
     [exportOCEL],
   );
 

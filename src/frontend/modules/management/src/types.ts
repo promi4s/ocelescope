@@ -6,4 +6,5 @@ export type Entity = {
   createdAt: string;
   isFiltered?: boolean;
   isUploading?: boolean;
+  isExporting?: boolean;
 };

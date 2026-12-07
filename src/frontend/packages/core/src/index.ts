@@ -54,7 +54,6 @@ export {
   useDownloadResource,
   useDownloadResourceAsPnml,
   useDownloadVariantFlatLog,
-  useExportOCEL,
 } from "./hooks/useDownload";
 export { useInvalidate } from "./hooks/useInvalidate";
 export { type OcelQueryOptions, useOcelQuery } from "./hooks/useOcelQuery";
