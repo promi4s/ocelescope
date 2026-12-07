@@ -53,6 +53,7 @@ export {
   useDownloadFlatOCEL,
   useDownloadResource,
   useDownloadResourceAsPnml,
+  useDownloadTaskFiles,
   useDownloadVariantFlatLog,
 } from "./hooks/useDownload";
 export { useInvalidate } from "./hooks/useInvalidate";

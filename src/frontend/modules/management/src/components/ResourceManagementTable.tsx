@@ -12,6 +12,7 @@ import { generateColor } from "@marko19907/string-to-color";
 import {
   useDeleteOcel,
   useDeleteResource,
+  useExportOCEL,
   useGetOcels,
   useGetSystemTasks,
   useRenameOcel,
@@ -24,6 +25,7 @@ import {
   UploadSection,
   useDownloadResource,
   useDownloadResourceAsPnml,
+  useDownloadTaskFiles,
   useInvalidate,
 } from "@ocelescope/core";
 import { ResourceModal } from "@ocelescope/resources";
@@ -34,7 +36,6 @@ import {
   type DataTableSortStatus,
 } from "mantine-datatable";
 import { useCallback, useMemo, useState } from "react";
-import { useOcelExports } from "../hooks/useOcelExports";
 import type { Entity } from "../types";
 import dayjs, { formatDateTime } from "../util/dayjs";
 import EntityActionsMenu, { type OcelExtension } from "./EntityActionsMenu";
@@ -59,7 +60,27 @@ const ResourceManagementTable: React.FC = () => {
     { id: string; name: string } | undefined
   >(undefined);
 
-  const { exportOCEL, exportingOcelIds } = useOcelExports();
+  const [ocelExports, setOcelExports] = useState<
+    { taskId: string; ocelId: string }[]
+  >([]);
+  const { downloadTaskFiles, pendingTaskIds } = useDownloadTaskFiles();
+  const { mutate: exportOCEL } = useExportOCEL({
+    mutation: {
+      onSuccess: (taskId, { ocelId }) => {
+        downloadTaskFiles(taskId);
+        setOcelExports((current) => [...current, { taskId, ocelId }]);
+      },
+    },
+  });
+  const exportingOcelIds = useMemo(
+    () =>
+      new Set(
+        ocelExports
+          .filter(({ taskId }) => pendingTaskIds.has(taskId))
+          .map(({ ocelId }) => ocelId),
+      ),
+    [ocelExports, pendingTaskIds],
+  );
   const { download: downloadResource } = useDownloadResource();
   const { download: downloadResourceAsPnml } = useDownloadResourceAsPnml();
 

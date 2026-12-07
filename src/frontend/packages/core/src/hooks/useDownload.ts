@@ -3,12 +3,17 @@ import {
   getDownloadFlatLogQueryKey,
   getDownloadResourceAsPnmlQueryKey,
   getDownloadResourceQueryKey,
+  getDownloadTaskFileQueryKey,
   getDownloadVariantFlatLogQueryKey,
+  TaskState,
+  useGetSystemTasks,
+  useGetTaskFiles,
 } from "@ocelescope/api-base";
 import { env, useSessionStore } from "@ocelescope/api-client";
 import { parse } from "content-disposition-attachment";
 import FileSaver from "file-saver";
 import qs from "qs";
+import { useCallback, useEffect, useMemo, useState } from "react";
 
 export const useDownloadFile = () => {
   const { sessionId } = useSessionStore();
@@ -41,6 +46,61 @@ export const useDownloadFile = () => {
   };
 
   return downloadFile;
+};
+
+const runningStates = new Set<TaskState>([
+  TaskState.PENDING,
+  TaskState.STARTED,
+]);
+
+export const useDownloadTaskFiles = (): {
+  downloadTaskFiles: (taskId: string) => void;
+  pendingTaskIds: Set<string>;
+} => {
+  const [taskIds, setTaskIds] = useState<string[]>([]);
+  const downloadFile = useDownloadFile();
+
+  const { mutate: downloadFinishedTaskFiles } = useGetTaskFiles({
+    mutation: {
+      onSuccess: (files) => {
+        for (const { id } of files) {
+          void downloadFile(getDownloadTaskFileQueryKey(id)[0]);
+        }
+      },
+    },
+  });
+
+  const { data: tasks } = useGetSystemTasks(
+    { task_ids: taskIds, only_running: false },
+    { query: { enabled: taskIds.length > 0, refetchInterval: 500 } },
+  );
+
+  useEffect(() => {
+    const finishedTasks = (tasks ?? []).filter(
+      ({ id, state }) => taskIds.includes(id) && !runningStates.has(state),
+    );
+    if (finishedTasks.length === 0) {
+      return;
+    }
+
+    const finishedIds = new Set(finishedTasks.map(({ id }) => id));
+    setTaskIds((current) => current.filter((id) => !finishedIds.has(id)));
+
+    for (const { id, state } of finishedTasks) {
+      if (state === TaskState.SUCCESS) {
+        downloadFinishedTaskFiles({ taskId: id });
+      }
+    }
+  }, [tasks, taskIds, downloadFinishedTaskFiles]);
+
+  const downloadTaskFiles = useCallback(
+    (taskId: string) => setTaskIds((current) => [...current, taskId]),
+    [],
+  );
+
+  const pendingTaskIds = useMemo(() => new Set(taskIds), [taskIds]);
+
+  return { downloadTaskFiles, pendingTaskIds };
 };
 
 const useDownloadFromServer =
