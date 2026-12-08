@@ -20,6 +20,7 @@ from ocelescope.ocel.filter.filters.frequency import (
     EventTypeFrequencyFilter,
     ObjectTypeFrequencyFilter,
 )
+from ocelescope.ocel.filter.filters.or_filter import OrFilter
 from ocelescope.ocel.filter.filters.relation_count import E2OCountFilter, O2OCountFilter
 from ocelescope.ocel.filter.filters.time_range import TimeFrameFilter
 
@@ -37,6 +38,7 @@ __all__ = [
     "ObjectIdFilter",
     "ObjectTypeFilter",
     "ObjectTypeFrequencyFilter",
+    "OrFilter",
     "PatternCondition",
     "RangeCondition",
     "TimeFrameFilter",
