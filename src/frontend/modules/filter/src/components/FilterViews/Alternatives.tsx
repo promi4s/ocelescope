@@ -1,7 +1,7 @@
 import { ActionIcon, CloseButton, Tabs, Text, Tooltip } from "@mantine/core";
 import type { StepErrors, StepKind, StepPanel } from "@ocelescope/core";
 import { PlusIcon } from "lucide-react";
-import { type ComponentType, useState } from "react";
+import { type ComponentType, Fragment, useState } from "react";
 
 type AlternativesStep<T extends string, C> = { type: T; filters: C[] };
 
@@ -63,30 +63,44 @@ export const alternativesKind = <T extends string, C>({
       >
         <Tabs.List>
           {filters.map((_, index) => (
-            <Tabs.Tab
-              key={index}
-              value={String(index)}
-              onKeyDown={(event) => {
-                if (event.key === "Delete" && filters.length > 1) {
-                  remove(index);
+            <Fragment key={index}>
+              {index > 0 && (
+                <Text
+                  size="xs"
+                  c="dimmed"
+                  px={4}
+                  style={{ alignSelf: "center" }}
+                  aria-hidden
+                >
+                  or
+                </Text>
+              )}
+              <Tabs.Tab
+                value={String(index)}
+                aria-label={`Alternative ${index + 1}`}
+                onKeyDown={(event) => {
+                  if (event.key === "Delete" && filters.length > 1) {
+                    remove(index);
+                  }
+                }}
+                rightSection={
+                  filters.length > 1 &&
+                  index === current && (
+                    <CloseButton
+                      component="span"
+                      size="xs"
+                      aria-hidden
+                      onClick={(event) => {
+                        event.stopPropagation();
+                        remove(index);
+                      }}
+                    />
+                  )
                 }
-              }}
-              rightSection={
-                filters.length > 1 && (
-                  <CloseButton
-                    component="span"
-                    size="xs"
-                    aria-hidden
-                    onClick={(event) => {
-                      event.stopPropagation();
-                      remove(index);
-                    }}
-                  />
-                )
-              }
-            >
-              Alternative {index + 1}
-            </Tabs.Tab>
+              >
+                {index + 1}
+              </Tabs.Tab>
+            </Fragment>
           ))}
           <Tooltip label="Add alternative (OR)">
             <ActionIcon
