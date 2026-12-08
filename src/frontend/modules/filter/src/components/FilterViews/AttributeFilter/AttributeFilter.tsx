@@ -191,7 +191,7 @@ export const eventAttributeKind: StepKind<EventAttributeFilter> =
     entities: "events",
     title: "Event Attribute",
     description:
-      "Keeps the events whose value of one attribute satisfies a condition, such as a value range or a pattern. Pick the attribute with Use, then set the condition on its value distribution: a range for numbers and dates, chosen values or a pattern otherwise. With Exclude, the matching events are removed instead. Activities without the attribute are left untouched. Use + to add alternatives; an event is kept if any alternative keeps it.",
+      "Keeps the events whose value of one attribute satisfies a condition, such as a value range or a pattern. Pick the attribute with Use, then set the condition on its value distribution: a range for numbers and dates, chosen values or a pattern otherwise. With Exclude, the matching events are removed instead. Activities without the attribute are left untouched. Use + to add groups; an event is kept if any group keeps it.",
     Panel: AttributePanel(
       "events",
     ) as AlternativePanel<EventAttributeAlternative>,
@@ -206,7 +206,7 @@ export const objectAttributeKind: StepKind<ObjectAttributeFilter> =
     entities: "objects",
     title: "Object Attribute",
     description:
-      "Keeps the objects whose value of one attribute satisfies a condition, such as a value range or a pattern. Pick the attribute with Use, then set the condition on its value distribution: a range for numbers and dates, chosen values or a pattern otherwise. With Exclude, the matching objects are removed instead. Object types without the attribute are left untouched. Use + to add alternatives; an object is kept if any alternative keeps it.",
+      "Keeps the objects whose value of one attribute satisfies a condition, such as a value range or a pattern. Pick the attribute with Use, then set the condition on its value distribution: a range for numbers and dates, chosen values or a pattern otherwise. With Exclude, the matching objects are removed instead. Object types without the attribute are left untouched. Use + to add groups; an object is kept if any group keeps it.",
     Panel: AttributePanel(
       "objects",
     ) as AlternativePanel<ObjectAttributeAlternative>,

@@ -1,7 +1,15 @@
-import { ActionIcon, CloseButton, Tabs, Text, Tooltip } from "@mantine/core";
+import {
+  ActionIcon,
+  CloseButton,
+  Group,
+  Scroller,
+  Tabs,
+  Text,
+  Tooltip,
+} from "@mantine/core";
 import type { StepErrors, StepKind, StepPanel } from "@ocelescope/core";
 import { PlusIcon } from "lucide-react";
-import { type ComponentType, Fragment, useState } from "react";
+import { type ComponentType, useEffect, useRef, useState } from "react";
 
 type AlternativesStep<T extends string, C> = { type: T; filters: C[] };
 
@@ -40,6 +48,14 @@ export const alternativesKind = <T extends string, C>({
     const { filters } = step;
     const [active, setActive] = useState(0);
     const current = Math.min(active, filters.length - 1);
+    const selectedTab = useRef<HTMLButtonElement>(null);
+
+    useEffect(() => {
+      selectedTab.current?.scrollIntoView({
+        block: "nearest",
+        inline: "nearest",
+      });
+    }, [current, filters.length]);
 
     const add = () => {
       onChange({ ...step, filters: [...filters, create()] });
@@ -61,63 +77,52 @@ export const alternativesKind = <T extends string, C>({
         mih={0}
         style={{ display: "flex", flexDirection: "column" }}
       >
-        <Tabs.List>
-          {filters.map((_, index) => (
-            <Fragment key={index}>
-              {index > 0 && (
-                <Text
-                  size="xs"
-                  c="dimmed"
-                  px={4}
-                  style={{ alignSelf: "center" }}
-                  aria-hidden
-                >
-                  or
-                </Text>
-              )}
-              <Tabs.Tab
-                value={String(index)}
-                aria-label={`Alternative ${index + 1}`}
-                onKeyDown={(event) => {
-                  if (event.key === "Delete" && filters.length > 1) {
-                    remove(index);
+        <Group wrap="nowrap" gap={4}>
+          <Tabs.List flex={1} miw={0}>
+            <Scroller>
+              {filters.map((_, index) => (
+                <Tabs.Tab
+                  key={index}
+                  ref={index === current ? selectedTab : undefined}
+                  value={String(index)}
+                  onKeyDown={(event) => {
+                    if (event.key === "Delete" && filters.length > 1) {
+                      remove(index);
+                    }
+                  }}
+                  rightSection={
+                    filters.length > 1 && (
+                      <CloseButton
+                        component="span"
+                        size="xs"
+                        aria-hidden
+                        onClick={(event) => {
+                          event.stopPropagation();
+                          remove(index);
+                        }}
+                      />
+                    )
                   }
-                }}
-                rightSection={
-                  filters.length > 1 &&
-                  index === current && (
-                    <CloseButton
-                      component="span"
-                      size="xs"
-                      aria-hidden
-                      onClick={(event) => {
-                        event.stopPropagation();
-                        remove(index);
-                      }}
-                    />
-                  )
-                }
-              >
-                {index + 1}
-              </Tabs.Tab>
-            </Fragment>
-          ))}
-          <Tooltip label="Add alternative (OR)">
+                >
+                  Group {index + 1}
+                </Tabs.Tab>
+              ))}
+            </Scroller>
+          </Tabs.List>
+          <Tooltip label="Add group (OR)">
             <ActionIcon
               variant="subtle"
               size="sm"
-              ml={4}
-              style={{ alignSelf: "center" }}
-              aria-label="Add alternative"
+              aria-label="Add group"
               onClick={add}
             >
               <PlusIcon size={14} />
             </ActionIcon>
           </Tooltip>
-        </Tabs.List>
+        </Group>
         {filters.length > 1 && (
           <Text size="xs" c="dimmed" pt="xs">
-            Keeps the {entities} that any one alternative keeps.
+            Keeps the {entities} that any one group keeps.
           </Text>
         )}
         {filters.map((alternative, index) => (
@@ -165,7 +170,7 @@ export const alternativesKind = <T extends string, C>({
       return {
         filters:
           filters.length > 1
-            ? `Alternative ${index + 1}: ${problems[index]}`
+            ? `Group ${index + 1}: ${problems[index]}`
             : problems[index],
       };
     },
