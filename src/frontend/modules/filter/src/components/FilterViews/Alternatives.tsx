@@ -8,7 +8,7 @@ import {
 } from "@mantine/core";
 import type { StepErrors, StepKind, StepPanel } from "@ocelescope/core";
 import { PlusIcon } from "lucide-react";
-import { type ComponentType, useEffect, useRef, useState } from "react";
+import { type ComponentType, useState } from "react";
 
 type AlternativesStep<T extends string, C> = { type: T; filters: C[] };
 
@@ -45,14 +45,6 @@ export const alternativesKind = <T extends string, C>({
     const { filters } = step;
     const [active, setActive] = useState(0);
     const current = Math.min(active, filters.length - 1);
-    const selectedTab = useRef<HTMLButtonElement>(null);
-
-    useEffect(() => {
-      selectedTab.current?.scrollIntoView({
-        block: "nearest",
-        inline: "nearest",
-      });
-    }, [current, filters.length]);
 
     const add = () => {
       onChange({ ...step, filters: [...filters, create()] });
@@ -80,7 +72,6 @@ export const alternativesKind = <T extends string, C>({
               {filters.map((_, index) => (
                 <Tabs.Tab
                   key={index}
-                  ref={index === current ? selectedTab : undefined}
                   value={String(index)}
                   onKeyDown={(event) => {
                     if (event.key === "Delete" && filters.length > 1) {
