@@ -16,9 +16,17 @@ from ocelescope_backend.app.internal.model.file import FileStore
 from ocelescope_backend.app.internal.model.ocel import SessionOCEL
 from ocelescope_backend.app.internal.model.resource import ResourceApi, ResourceStore
 from ocelescope_backend.app.internal.model.state import StateStore
-from ocelescope_backend.app.internal.registry import resource_registry
+from ocelescope_backend.app.internal.registry import (
+    extension_registry,
+    resource_registry,
+)
 from ocelescope_backend.app.internal.tasks.inputs import OcelInput, ResourceInput
-from ocelescope_backend.app.sse_manager import InvalidationRequest, Route, sse_manager
+from ocelescope_backend.app.sse_manager import (
+    InvalidationRequest,
+    Route,
+    SystemNotification,
+    sse_manager,
+)
 
 T = TypeVar("T")
 R = TypeVar("R", bound=ResourceBase)
@@ -102,18 +110,7 @@ class Session:
             shutil.copyfile(ocel, db_path)
 
         id = str(uuid4())
-        self.ocels[id] = SessionOCEL(
-            id=id,
-            db_path=db_path,
-            name=name,
-            created_at=datetime.now(tz=UTC).isoformat(),
-            notify=self._invalidate,
-            source_id=source_id,
-            hidden=hidden,
-        )
-        if not hidden:
-            self._invalidate(["ocels"])
-
+        self._store_ocel(id, db_path, name, source_id, hidden)
         return id
 
     def register_ocel(
@@ -126,6 +123,12 @@ class Session:
     ) -> None:
         db_path = self._ocel_dir / f"{id}.duckdb"
         shutil.move(path, db_path)
+        self._store_ocel(id, db_path, name, source_id, hidden)
+
+    def _store_ocel(
+        self, id: str, db_path: Path, name: str, source_id: str | None, hidden: bool
+    ) -> None:
+        extensions, warnings = self._check_extensions(db_path, name)
         self.ocels[id] = SessionOCEL(
             id=id,
             db_path=db_path,
@@ -134,9 +137,45 @@ class Session:
             notify=self._invalidate,
             source_id=source_id,
             hidden=hidden,
+            extensions=extensions,
         )
         if not hidden:
             self._invalidate(["ocels"])
+            for warning in warnings:
+                sse_manager.send_safe(self.id, warning)
+
+    @staticmethod
+    def _check_extensions(
+        db_path: Path, name: str
+    ) -> tuple[tuple[str, ...], list[SystemNotification]]:
+        """The extensions the OCEL has, and a warning for each one that fails.
+
+        Declared tables the OCEL lacks are added, empty, because JSON cannot
+        store an empty table.
+        """
+        found: list[str] = []
+        warnings: list[SystemNotification] = []
+        extensions = extension_registry.extension_types().values()
+        if not extensions:
+            return (), warnings
+        with OCEL.read_duckdb(db_path) as ocel:
+            for extension in extensions:
+                try:
+                    if not extension.is_present(ocel):
+                        continue
+                    extension.add_missing_tables(ocel)
+                    extension.validate(ocel)
+                except Exception as error:
+                    warnings.append(
+                        SystemNotification(
+                            title=f"{name} is not a valid {extension.label}",
+                            message=str(error),
+                            notification_type="warning",
+                        )
+                    )
+                else:
+                    found.append(extension.name)
+        return tuple(sorted(found)), warnings
 
     def ocel_input(self, ocel_id: str, use_original: bool = False) -> OCEL:
         handle = self.get_ocel(ocel_id)

@@ -4087,6 +4087,13 @@
               }
             ],
             "title": "Filter Applied"
+          },
+          "extensions": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Extensions"
           }
         },
         "type": "object",
@@ -4094,7 +4101,8 @@
           "id",
           "name",
           "created_at",
-          "filter_applied"
+          "filter_applied",
+          "extensions"
         ],
         "title": "OcelMetadata"
       },

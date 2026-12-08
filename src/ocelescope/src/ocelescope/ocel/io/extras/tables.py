@@ -7,6 +7,7 @@ from typing import Any
 import duckdb
 import pyarrow as pa
 
+from ocelescope.ocel.constants.quantity import QUANTITY_TABLES
 from ocelescope.ocel.constants.tables import (
     E2O_TABLE,
     EVENTS_TABLE,
@@ -20,11 +21,13 @@ FLAT_TABLES = {OBJECTS_TABLE, OBJECT_CHANGES_TABLE, O2O_TABLE, EVENTS_TABLE, E2O
 """Written by the OCEL exporter itself, never as an extra."""
 
 
-def tables_to_export(con: duckdb.DuckDBPyConnection) -> list[str]:
-    """The tables to write as extras: every non-empty one but the five flat tables, sorted.
+def tables_to_export(
+    con: duckdb.DuckDBPyConnection, *, include_empty: bool = False
+) -> list[str]:
+    """The extra tables to write, sorted.
 
-    Empty tables are left out, so a log without quantities does not grow empty
-    quantity lists on the way out.
+    Formats with a column declaration can carry empty tables. Empty quantity
+    tables are implicit in every OCEL, so they are always omitted.
     """
     tables = [
         name
@@ -38,7 +41,8 @@ def tables_to_export(con: duckdb.DuckDBPyConnection) -> list[str]:
     return [
         table
         for table in tables
-        if con.execute(f"SELECT 1 FROM {ident(table)} LIMIT 1").fetchone() is not None
+        if (include_empty and table not in QUANTITY_TABLES)
+        or con.execute(f"SELECT 1 FROM {ident(table)} LIMIT 1").fetchone() is not None
     ]
 
 

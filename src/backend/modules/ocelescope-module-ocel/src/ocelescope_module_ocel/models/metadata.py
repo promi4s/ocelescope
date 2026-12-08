@@ -11,6 +11,7 @@ class OcelMetadata(BaseModel):
     name: str
     created_at: str
     filter_applied: bool | None
+    extensions: list[str]
 
     @classmethod
     def from_handle(cls, handle: "SessionOCEL", filter_applied: bool | None = None):
@@ -19,4 +20,5 @@ class OcelMetadata(BaseModel):
             created_at=handle.created_at,
             name=handle.name,
             filter_applied=filter_applied,
+            extensions=list(handle.extensions),
         )

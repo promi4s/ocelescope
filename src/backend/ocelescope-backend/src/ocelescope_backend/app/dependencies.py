@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from typing import Annotated, Literal
 
 from fastapi import Depends, HTTPException, Request
@@ -8,6 +8,7 @@ from fastapi import Depends, HTTPException, Request
 from ocelescope import OCEL
 from ocelescope_backend.app.internal.exceptions import NotFound
 from ocelescope_backend.app.internal.session import Session
+from ocelescope_backend.app.ocel_extension import OCELExtension
 
 
 def get_session(request: Request) -> Session:
@@ -51,3 +52,17 @@ def get_ocel(
 
 
 ApiOcel = Annotated[OCEL, Depends(get_ocel)]
+
+
+def ocel_with(extension: type[OCELExtension]) -> Callable[..., OCEL]:
+    """Require the original log to have the given extension."""
+
+    def require_extension(ocel: ApiOcel, session: ApiSession, ocel_id: str) -> OCEL:
+        if extension.name not in session.get_ocel(ocel_id).extensions:
+            raise HTTPException(
+                status_code=422,
+                detail=f"The selected OCEL does not have the {extension.label} extension",
+            )
+        return ocel
+
+    return require_extension

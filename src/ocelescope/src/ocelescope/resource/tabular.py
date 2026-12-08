@@ -74,6 +74,18 @@ def _to_column_type(duckdb_type: DuckDBPyType) -> COLUMN_TYPE:
     return "str"
 
 
+def _fits(declared: DuckDBPyType, actual: DuckDBPyType | None) -> bool:
+    """Whether a column of type ``actual`` satisfies a ``declared`` one.
+
+    A float column takes any number: JSON reads ``2`` as an integer.
+    """
+    return actual == declared or (
+        declared == COLUMN_TYPES_TO_MAP["float"]
+        and actual is not None
+        and actual.id in INT_DUCKDB_TYPES | FLOAT_DUCKDB_TYPES
+    )
+
+
 class TabularResourceError(Exception):
     pass
 
@@ -130,11 +142,10 @@ class Table:
         except CatalogException:
             raise TableNotFoundException(self.table_name)
 
-        is_valid = (
-            schema == table_desc
-            if self.extra_columns == "raise"
-            else schema <= table_desc
-        )
+        columns = dict(table_desc)
+        is_valid = all(
+            _fits(declared, columns.get(name)) for name, declared in schema
+        ) and (self.extra_columns != "raise" or len(columns) == len(schema))
         if not is_valid:
             raise InvalidSchemaException(
                 table_name=self.table_name, table_ddl=table_desc, schema_ddl=schema

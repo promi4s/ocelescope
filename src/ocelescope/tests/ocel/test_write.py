@@ -27,6 +27,7 @@ def test_read_only_log_is_written_with_its_extra_tables(
         o2o=[{"source": "order", "target": "item", "qualifier": "contains"}],
     ) as log:
         log.con.execute(f"CREATE TABLE {ident(EXTRA_TABLE)} AS SELECT 1 AS value")
+        log.con.execute("CREATE TABLE empty_extra (value DOUBLE)")
         log.to_duckdb(db_path)
 
     target = tmp_path / f"log{suffix}"
@@ -38,3 +39,8 @@ def test_read_only_log_is_written_with_its_extra_tables(
         assert events.fetchone() == (1,)
         extra = written.con.execute(f"SELECT value FROM {ident(EXTRA_TABLE)}")
         assert extra.fetchall() == [(1,)]
+        if suffix == ".json":
+            assert ("empty_extra",) not in written.sql("SHOW TABLES").fetchall()
+        else:
+            assert written.sql("FROM empty_extra").types == ["DOUBLE"]
+            assert written.sql("FROM empty_extra").fetchall() == []

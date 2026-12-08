@@ -16,6 +16,7 @@ class Clean(ViewOperation):
         conditions = kept_rows(
             step.materialize("kept_events", events),
             step.materialize("kept_objects", objects),
+            {table: step.relation(table).columns for table in step.tables},
         )
         for table, condition in conditions.items():
             step[table] = f"SELECT * FROM {step[table]} WHERE {condition}"
