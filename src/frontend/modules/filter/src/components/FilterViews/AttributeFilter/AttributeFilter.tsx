@@ -188,7 +188,6 @@ const validate = (filter: AttributeFilter) =>
 export const eventAttributeKind: StepKind<EventAttributeFilter> =
   alternativesKind({
     type: "event_attribute",
-    entities: "events",
     title: "Event Attribute",
     description:
       "Keeps the events whose value of one attribute satisfies a condition, such as a value range or a pattern. Pick the attribute with Use, then set the condition on its value distribution: a range for numbers and dates, chosen values or a pattern otherwise. With Exclude, the matching events are removed instead. Activities without the attribute are left untouched. Use + to add groups; an event is kept if any group keeps it.",
@@ -203,7 +202,6 @@ export const eventAttributeKind: StepKind<EventAttributeFilter> =
 export const objectAttributeKind: StepKind<ObjectAttributeFilter> =
   alternativesKind({
     type: "object_attribute",
-    entities: "objects",
     title: "Object Attribute",
     description:
       "Keeps the objects whose value of one attribute satisfies a condition, such as a value range or a pattern. Pick the attribute with Use, then set the condition on its value distribution: a range for numbers and dates, chosen values or a pattern otherwise. With Exclude, the matching objects are removed instead. Object types without the attribute are left untouched. Use + to add groups; an object is kept if any group keeps it.",

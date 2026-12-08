@@ -4,7 +4,6 @@ import {
   Group,
   Scroller,
   Tabs,
-  Text,
   Tooltip,
 } from "@mantine/core";
 import type { StepErrors, StepKind, StepPanel } from "@ocelescope/core";
@@ -22,7 +21,6 @@ export type AlternativePanel<C> = ComponentType<{
 
 export const alternativesKind = <T extends string, C>({
   type,
-  entities,
   title,
   description,
   Panel,
@@ -31,7 +29,6 @@ export const alternativesKind = <T extends string, C>({
   validate,
 }: {
   type: T;
-  entities: "events" | "objects";
   title: string;
   description: string;
   Panel: AlternativePanel<C>;
@@ -120,11 +117,6 @@ export const alternativesKind = <T extends string, C>({
             </ActionIcon>
           </Tooltip>
         </Group>
-        {filters.length > 1 && (
-          <Text size="xs" c="dimmed" pt="xs">
-            Keeps the {entities} that any one group keeps.
-          </Text>
-        )}
         {filters.map((alternative, index) => (
           <Tabs.Panel
             key={index}

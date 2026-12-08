@@ -62,7 +62,6 @@ const E2OObjectPanel: AlternativePanel<A2OTRelationAlternative> = ({
 
 export const a2otRelationKind: StepKind<A2OTRelationFilter> = alternativesKind({
   type: "a2ot_relation",
-  entities: "objects",
   title: "A2OT Relations",
   description:
     "Keeps the objects (of any type) that take part in an event of the source activity whose number of related objects of the target type falls within a range, by default at least one. Pick the relation in the graph, then set the range and optionally a qualifier. All other objects are dropped; with Exclude it is the other way around. Use + to add groups; an object is kept if any group keeps it.",
