@@ -11,15 +11,17 @@ import {
   ActivityPicker,
   ObjectTypePicker,
   type StepKind,
-  type StepPanel,
   viewProps,
 } from "@ocelescope/core";
 import { InfoIcon } from "lucide-react";
 import { useMemo, useState } from "react";
 import type {
+  EventAttributeAlternative,
   EventAttributeFilter,
+  ObjectAttributeAlternative,
   ObjectAttributeFilter,
 } from "../../../api/base";
+import { type AlternativePanel, alternativesKind } from "../Alternatives";
 import AttributeTable from "./AttributeTable";
 import ConditionView from "./ConditionView";
 import {
@@ -56,7 +58,7 @@ const InfoLabel: React.FC<{ label: string; info: string }> = ({
 
 const AttributePanel: (
   entityType: "objects" | "events",
-) => StepPanel<AttributeFilter> = (entityType) => {
+) => AlternativePanel<AttributeFilter> = (entityType) => {
   const TypePicker =
     entityType === "events" ? ActivityPicker : ObjectTypePicker;
   const typeNoun = entityType === "events" ? "activities" : "object types";
@@ -183,22 +185,30 @@ const validate = (filter: AttributeFilter) =>
     ? {}
     : { conditions: "Pick an attribute" };
 
-export const eventAttributeKind: StepKind<EventAttributeFilter> = {
-  title: "Event Attribute",
-  description:
-    "Keeps the events whose value of one attribute satisfies a condition, such as a value range or a pattern. Pick the attribute with Use, then set the condition on its value distribution: a range for numbers and dates, chosen values or a pattern otherwise. With Exclude, the matching events are removed instead. Activities without the attribute are left untouched.",
-  Panel: AttributePanel("events") as StepPanel<EventAttributeFilter>,
-  create: () => ({ type: "event_attribute", conditions: {} }),
-  summary,
-  validate,
-};
+export const eventAttributeKind: StepKind<EventAttributeFilter> =
+  alternativesKind({
+    type: "event_attribute",
+    title: "Event Attribute",
+    description:
+      "Keeps the events whose value of one attribute satisfies a condition, such as a value range or a pattern. Pick the attribute with Use, then set the condition on its value distribution: a range for numbers and dates, chosen values or a pattern otherwise. With Exclude, the matching events are removed instead. Activities without the attribute are left untouched. Use + to add groups; an event is kept if any group keeps it.",
+    Panel: AttributePanel(
+      "events",
+    ) as AlternativePanel<EventAttributeAlternative>,
+    create: () => ({ conditions: {} }),
+    summary,
+    validate,
+  });
 
-export const objectAttributeKind: StepKind<ObjectAttributeFilter> = {
-  title: "Object Attribute",
-  description:
-    "Keeps the objects whose value of one attribute satisfies a condition, such as a value range or a pattern. Pick the attribute with Use, then set the condition on its value distribution: a range for numbers and dates, chosen values or a pattern otherwise. With Exclude, the matching objects are removed instead. Object types without the attribute are left untouched.",
-  Panel: AttributePanel("objects") as StepPanel<ObjectAttributeFilter>,
-  create: () => ({ type: "object_attribute", conditions: {} }),
-  summary,
-  validate,
-};
+export const objectAttributeKind: StepKind<ObjectAttributeFilter> =
+  alternativesKind({
+    type: "object_attribute",
+    title: "Object Attribute",
+    description:
+      "Keeps the objects whose value of one attribute satisfies a condition, such as a value range or a pattern. Pick the attribute with Use, then set the condition on its value distribution: a range for numbers and dates, chosen values or a pattern otherwise. With Exclude, the matching objects are removed instead. Object types without the attribute are left untouched. Use + to add groups; an object is kept if any group keeps it.",
+    Panel: AttributePanel(
+      "objects",
+    ) as AlternativePanel<ObjectAttributeAlternative>,
+    create: () => ({ conditions: {} }),
+    summary,
+    validate,
+  });

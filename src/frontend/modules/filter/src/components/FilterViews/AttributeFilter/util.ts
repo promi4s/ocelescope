@@ -6,13 +6,15 @@ import type {
 } from "@ocelescope/core";
 import type {
   AttributeCondition,
-  EventAttributeFilter,
+  EventAttributeAlternative,
+  ObjectAttributeAlternative,
   ObjectAttributeCondition,
-  ObjectAttributeFilter,
 } from "../../../api/base";
 import dayjs from "../../../util/dayjs";
 
-export type AttributeFilter = EventAttributeFilter | ObjectAttributeFilter;
+export type AttributeFilter =
+  | EventAttributeAlternative
+  | ObjectAttributeAlternative;
 
 export type FilterCondition = AttributeCondition | ObjectAttributeCondition;
 
