@@ -15,6 +15,7 @@ from ocelescope.ocel import (
     ObjectTypeFilter,
     ObjectTypeFrequencyFilter,
     OCELView,
+    OrFilter,
     TimeFrameFilter,
     ViewOperation,
 )
@@ -102,6 +103,7 @@ __all__ = [
     "ObjectIdFilter",
     "ObjectTypeFilter",
     "ObjectTypeFrequencyFilter",
+    "OrFilter",
     "PetriNet",
     "Plotly",
     "Plugin",
