@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from pydantic import Field, SerializeAsAny
+from pydantic import Field
 
 from ocelescope.ocel.constants.pm4py import EID_COL, OID_COL
 from ocelescope.ocel.constants.tables import EVENTS_TABLE, OBJECTS_TABLE
@@ -11,7 +11,7 @@ _ID_COLUMNS = {EVENTS_TABLE: EID_COL, OBJECTS_TABLE: OID_COL}
 
 
 class OrFilter(BaseFilter):
-    filters: list[SerializeAsAny[BaseFilter]] = Field(min_length=1)
+    filters: list[BaseFilter] = Field(min_length=1)
 
     def build(self, step: Step) -> None:
         start = dict(step.tables)

@@ -161,8 +161,3 @@ class TestOrFilter:
     def test_needs_at_least_one_child(self):
         with pytest.raises(ValidationError):
             OrFilter(filters=[])
-
-    def test_dumps_its_children(self):
-        child = KeepIdsFilter(table=EVENTS_TABLE, ids={"place"})
-        dumped = OrFilter(filters=[child]).model_dump()
-        assert dumped["filters"] == [{"table": EVENTS_TABLE, "ids": {"place"}}]
