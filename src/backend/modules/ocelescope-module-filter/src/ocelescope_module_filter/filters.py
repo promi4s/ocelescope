@@ -27,6 +27,9 @@ from ocelescope.ocel.filter import (
 from ocelescope.ocel.filter import (
     TimeFrameFilter as _TimeFrameFilter,
 )
+from ocelescope.ocel.filter import (
+    VariantFilter as _VariantFilter,
+)
 from ocelescope.ocel.view import Step
 from pydantic import Field
 
@@ -106,6 +109,10 @@ class O2OCountFilter(_O2OCountFilter):
     type: Literal["o2o_count"]
 
 
+class VariantFilter(_VariantFilter):
+    type: Literal["variant"]
+
+
 NativeFilter: TypeAlias = Annotated[
     TimeFrameFilter
     | ActivityFilter
@@ -114,6 +121,7 @@ NativeFilter: TypeAlias = Annotated[
     | ObjectAttributeFilter
     | E2OCountFilter
     | A2OTRelationFilter
-    | O2OCountFilter,
+    | O2OCountFilter
+    | VariantFilter,
     Field(discriminator="type"),
 ]
