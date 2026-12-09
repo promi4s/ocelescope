@@ -13,6 +13,7 @@ from ocelescope.ocel.constants.pm4py import EID_COL, OID_COL
 from ocelescope.ocel.constants.tables import E2O_TABLE, EVENTS_TABLE, OBJECTS_TABLE
 from ocelescope.ocel.filter.base import BaseFilter, Step
 from ocelescope.ocel.sql.executions import object_executions
+from ocelescope.ocel.sql.objects import filter_by_object_type
 from ocelescope.util.sql import ident
 
 
@@ -40,11 +41,12 @@ class VariantFilter(BaseFilter):
             ),
         )
         e2o = step.relation(E2O_TABLE)
+        related = self.mode == "include" and self.include_related_objects
         matched = object_executions(
             step.relation(EVENTS_TABLE),
-            step.relation(OBJECTS_TABLE),
+            filter_by_object_type(step.relation(OBJECTS_TABLE), list(self.variants)),
             e2o,
-            event_ids=self.include_related_objects,
+            event_ids=related,
         ).join(
             step.sql(f"FROM {selected}"),
             f"{ident(EXECUTION_OTYPE_COL)}, {ident(EXECUTION_ACT_LIST_COL)}",
@@ -55,11 +57,14 @@ class VariantFilter(BaseFilter):
             kept = step.relation(OBJECTS_TABLE).join(
                 matched, ident(OID_COL), how="anti"
             )
-        elif self.include_related_objects:
-            related = matched.select(
-                f"unnest({ident(EXECUTION_EID_LIST_COL)}) AS {ident(EID_COL)}"
+        elif related:
+            kept = e2o.join(
+                matched.select(
+                    f"unnest({ident(EXECUTION_EID_LIST_COL)}) AS {ident(EID_COL)}"
+                ),
+                ident(EID_COL),
+                how="semi",
             )
-            kept = e2o.join(related, ident(EID_COL), how="semi")
         else:
             kept = matched
         step.keep(OBJECTS_TABLE, kept)
