@@ -13,6 +13,7 @@ from ocelescope.ocel.filter import (
     ObjectTypeFrequencyFilter,
     OrFilter,
     TimeFrameFilter,
+    VariantFilter,
 )
 from ocelescope.ocel.view import Clean, OCELView, Step, ViewOperation
 
@@ -34,5 +35,6 @@ __all__ = [
     "OrFilter",
     "Step",
     "TimeFrameFilter",
+    "VariantFilter",
     "ViewOperation",
 ]

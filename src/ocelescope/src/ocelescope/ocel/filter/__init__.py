@@ -23,6 +23,7 @@ from ocelescope.ocel.filter.filters.frequency import (
 from ocelescope.ocel.filter.filters.or_filter import OrFilter
 from ocelescope.ocel.filter.filters.relation_count import E2OCountFilter, O2OCountFilter
 from ocelescope.ocel.filter.filters.time_range import TimeFrameFilter
+from ocelescope.ocel.filter.filters.variant import VariantFilter
 
 __all__ = [
     "A2OTRelationFilter",
@@ -44,6 +45,7 @@ __all__ = [
     "TimeFrameFilter",
     "TimeRangeCondition",
     "ValuesCondition",
+    "VariantFilter",
     "apply_filters",
     "filter_view",
 ]
