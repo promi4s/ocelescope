@@ -1,9 +1,9 @@
 from __future__ import annotations
 
-from collections.abc import Iterable
 from typing import cast
 
 import pandas as pd
+from duckdb import DuckDBPyRelation
 
 from ocelescope.ocel.constants.executions import (
     EXECUTION_ACT_LIST_COL,
@@ -15,23 +15,13 @@ from ocelescope.ocel.constants.executions import (
     VARIANT_FREQUENCY_COL,
     VARIANT_OTYPE_COL,
 )
-from ocelescope.ocel.constants.pm4py import (
-    ACTIVITY_COL,
-    EID_COL,
-    OID_COL,
-    OTYPE_COL,
-    TIMESTAMP_COL,
-)
+from ocelescope.ocel.constants.pm4py import OID_COL
+from ocelescope.ocel.constants.tables import E2O_TABLE, EVENTS_TABLE, OBJECTS_TABLE
 from ocelescope.ocel.managers.base import BaseManager
+from ocelescope.ocel.sql.executions import object_executions, object_variants
+from ocelescope.ocel.sql.objects import filter_by_object_type
 from ocelescope.ocel.util.hash import hash_string_list
-
-EVENT_ORDER = f'e."{TIMESTAMP_COL}", e."{ACTIVITY_COL}", e."{EID_COL}"'
-
-_FROM_OBJECT_EVENTS = (
-    f"FROM objects o "
-    f'JOIN e2o r ON o."{OID_COL}" = r."{OID_COL}" '
-    f'JOIN events e ON r."{EID_COL}" = e."{EID_COL}"'
-)
+from ocelescope.util.sql import ident
 
 
 class ExecutionsManager(BaseManager):
@@ -45,24 +35,23 @@ class ExecutionsManager(BaseManager):
     A variant is identified by ``<object type>_<hash of the activity sequence>``,
     so the id depends only on the sequence itself -- the same execution keeps its
     id across logs, and across filtered views of one log. Two objects share a
-    variant exactly when the same activities happened at the same times; see
-    :data:`EVENT_ORDER` for how events sharing a timestamp are ordered.
+    variant exactly when the same activities happened at the same times; events
+    sharing a timestamp are ordered by activity, then by event id.
 
     The grouping runs in DuckDB, so an object's events are collapsed into its
     sequence without any of them being read into Python.
     """
 
-    def _type_filter(
-        self, object_types: Iterable[str] | None, params: list[object]
-    ) -> str:
-        """WHERE clause restricting to ``object_types``; None = all, empty = nothing."""
-        if object_types is None:
-            return ""
-        wanted = list(object_types)
-        if not wanted:
-            return "WHERE false"
-        params.extend(wanted)
-        return f'WHERE o."{OTYPE_COL}" IN ({", ".join(["?"] * len(wanted))})'
+    def _executions(
+        self, object_types: list[str] | None, **lists: bool
+    ) -> DuckDBPyRelation:
+        cursor = self._cursor()
+        objects = cursor.table(OBJECTS_TABLE)
+        if object_types is not None:
+            objects = filter_by_object_type(objects, object_types)
+        return object_executions(
+            cursor.table(EVENTS_TABLE), objects, cursor.table(E2O_TABLE), **lists
+        )
 
     def _variant_ids(self, otypes: pd.Series, sequences: pd.Series) -> pd.Series:
         """The variant id of each ``(object type, activity sequence)`` pair."""
@@ -88,28 +77,14 @@ class ExecutionsManager(BaseManager):
             pandas.DataFrame: Indexed by `ocel:oid`, with the object type, the
             activity sequence, the requested optional sequences, and `variant_id`.
         """
-        params: list[object] = []
-        where = self._type_filter(object_types, params)
-
-        sequences = [
-            f'list(e."{ACTIVITY_COL}" ORDER BY {EVENT_ORDER}) AS "{EXECUTION_ACT_LIST_COL}"'
-        ]
-        if include_timestamps:
-            sequences.append(
-                f'list(e."{TIMESTAMP_COL}" ORDER BY {EVENT_ORDER}) AS "{EXECUTION_TSTAMP_LIST_COL}"'
+        executions = (
+            self._executions(
+                object_types, timestamps=include_timestamps, event_ids=include_eid
             )
-        if include_eid:
-            sequences.append(
-                f'list(e."{EID_COL}" ORDER BY {EVENT_ORDER}) AS "{EXECUTION_EID_LIST_COL}"'
-            )
-
-        query = (
-            f'SELECT o."{OID_COL}", o."{OTYPE_COL}" AS "{EXECUTION_OTYPE_COL}", '
-            f"{', '.join(sequences)} "
-            f"{_FROM_OBJECT_EVENTS} {where} "
-            f'GROUP BY o."{OID_COL}", o."{OTYPE_COL}" ORDER BY o."{OID_COL}"'
+            .order(ident(OID_COL))
+            .df()
+            .set_index(OID_COL)
         )
-        executions = self._relation(query, params).df().set_index(OID_COL)
 
         for column in (EXECUTION_ACT_LIST_COL, EXECUTION_EID_LIST_COL):
             if column in executions.columns:
@@ -141,22 +116,14 @@ class ExecutionsManager(BaseManager):
             pandas.DataFrame: Indexed by `variant_id`, with the object type, the
             activity sequence and the number of objects following it.
         """
-        params: list[object] = []
-        where = self._type_filter(object_types, params)
-
-        query = (
-            f"WITH executions AS ("
-            f'SELECT o."{OTYPE_COL}" AS "{VARIANT_OTYPE_COL}", '
-            f'list(e."{ACTIVITY_COL}" ORDER BY {EVENT_ORDER}) AS "{VARIANT_ACT_LIST_COL}" '
-            f"{_FROM_OBJECT_EVENTS} {where} "
-            f'GROUP BY o."{OID_COL}", o."{OTYPE_COL}") '
-            f'SELECT "{VARIANT_OTYPE_COL}", "{VARIANT_ACT_LIST_COL}", '
-            f'count(*) AS "{VARIANT_FREQUENCY_COL}" '
-            f'FROM executions GROUP BY "{VARIANT_OTYPE_COL}", "{VARIANT_ACT_LIST_COL}" '
-            f'ORDER BY "{VARIANT_OTYPE_COL}" DESC, "{VARIANT_FREQUENCY_COL}" DESC, '
-            f'"{VARIANT_ACT_LIST_COL}"'
+        variants = (
+            object_variants(self._executions(object_types))
+            .order(
+                f"{ident(VARIANT_OTYPE_COL)} DESC, {ident(VARIANT_FREQUENCY_COL)} DESC, "
+                f"{ident(VARIANT_ACT_LIST_COL)}"
+            )
+            .df()
         )
-        variants = self._relation(query, params).df()
         variants[VARIANT_ACT_LIST_COL] = variants[VARIANT_ACT_LIST_COL].apply(list)
         variants[EXECUTION_VARIANT_ID_COL] = self._variant_ids(
             cast(pd.Series, variants[VARIANT_OTYPE_COL]),
@@ -173,21 +140,18 @@ class ExecutionsManager(BaseManager):
         self, object_type: str, variant_ids: list[str]
     ) -> list[str]:
         """Return the ids of the objects of ``object_type`` that follow any of ``variant_ids``."""
-        params: list[object] = []
-        where = self._type_filter([object_type], params)
-
-        query = (
-            f"WITH executions AS ("
-            f'SELECT o."{OID_COL}" AS oid, o."{OTYPE_COL}" AS otype, '
-            f'list(e."{ACTIVITY_COL}" ORDER BY {EVENT_ORDER}) AS act_list '
-            f"{_FROM_OBJECT_EVENTS} {where} "
-            f'GROUP BY o."{OID_COL}", o."{OTYPE_COL}") '
-            f"SELECT otype, act_list, list(oid) AS ids "
-            f"FROM executions GROUP BY otype, act_list"
+        otype, activities = ident(EXECUTION_OTYPE_COL), ident(EXECUTION_ACT_LIST_COL)
+        rows = (
+            self._executions([object_type])
+            .aggregate(
+                f"{otype}, {activities}, list({ident(OID_COL)})",
+                f"{otype}, {activities}",
+            )
+            .fetchall()
         )
         wanted = set(variant_ids)
         matched: list[str] = []
-        for otype, act_list, ids in self._relation(query, params).fetchall():
+        for otype, act_list, ids in rows:
             if f"{otype}_{hash_string_list(act_list)}" in wanted:
                 matched.extend(ids)
         return sorted(matched)

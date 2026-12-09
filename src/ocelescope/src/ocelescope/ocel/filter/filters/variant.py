@@ -4,10 +4,15 @@ from typing import Literal
 
 import polars
 
-from ocelescope.ocel.constants.pm4py import ACTIVITY_COL, EID_COL, OID_COL, OTYPE_COL
+from ocelescope.ocel.constants.executions import (
+    EXECUTION_ACT_LIST_COL,
+    EXECUTION_EID_LIST_COL,
+    EXECUTION_OTYPE_COL,
+)
+from ocelescope.ocel.constants.pm4py import EID_COL, OID_COL
 from ocelescope.ocel.constants.tables import E2O_TABLE, EVENTS_TABLE, OBJECTS_TABLE
 from ocelescope.ocel.filter.base import BaseFilter, Step
-from ocelescope.ocel.managers.executions import EVENT_ORDER
+from ocelescope.ocel.sql.executions import object_executions
 from ocelescope.util.sql import ident
 
 
@@ -19,7 +24,6 @@ class VariantFilter(BaseFilter):
     include_related_objects: bool = False
 
     def build(self, step: Step) -> None:
-        eid, oid, otype = ident(EID_COL), ident(OID_COL), ident(OTYPE_COL)
         selected = step.load(
             "variants",
             polars.DataFrame(
@@ -29,32 +33,33 @@ class VariantFilter(BaseFilter):
                     for variant in variants
                 ],
                 schema={
-                    OTYPE_COL: polars.String,
-                    "activities": polars.List(polars.String),
+                    EXECUTION_OTYPE_COL: polars.String,
+                    EXECUTION_ACT_LIST_COL: polars.List(polars.String),
                 },
                 orient="row",
             ),
         )
-        object_events = (
-            f"FROM {step[E2O_TABLE]} "
-            f"JOIN {step[EVENTS_TABLE]} e USING ({eid}) "
-            f"JOIN {step[OBJECTS_TABLE]} USING ({oid})"
-        )
-        matched = (
-            f"SELECT {oid} FROM ("
-            f"SELECT {oid}, {otype}, "
-            f"list(e.{ident(ACTIVITY_COL)} ORDER BY {EVENT_ORDER}) AS activities "
-            f"{object_events} GROUP BY {oid}, {otype}"
-            f") JOIN {selected} USING ({otype}, activities)"
+        e2o = step.relation(E2O_TABLE)
+        matched = object_executions(
+            step.relation(EVENTS_TABLE),
+            step.relation(OBJECTS_TABLE),
+            e2o,
+            event_ids=self.include_related_objects,
+        ).join(
+            step.sql(f"FROM {selected}"),
+            f"{ident(EXECUTION_OTYPE_COL)}, {ident(EXECUTION_ACT_LIST_COL)}",
+            how="semi",
         )
 
         if self.mode == "exclude":
-            kept = f"SELECT {oid} FROM {step[OBJECTS_TABLE]} WHERE {oid} NOT IN ({matched})"
-        elif self.include_related_objects:
-            kept = (
-                f"SELECT {oid} FROM {step[E2O_TABLE]} WHERE {eid} IN "
-                f"(SELECT {eid} {object_events} WHERE {oid} IN ({matched}))"
+            kept = step.relation(OBJECTS_TABLE).join(
+                matched, ident(OID_COL), how="anti"
             )
+        elif self.include_related_objects:
+            related = matched.select(
+                f"unnest({ident(EXECUTION_EID_LIST_COL)}) AS {ident(EID_COL)}"
+            )
+            kept = e2o.join(related, ident(EID_COL), how="semi")
         else:
             kept = matched
         step.keep(OBJECTS_TABLE, kept)
