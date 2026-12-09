@@ -291,7 +291,7 @@ const summary = (filter: VariantFilter) => {
 export const variantKind: StepKind<VariantFilter> = {
   title: "Variant",
   description:
-    "Keeps the objects whose variant, the sequence of activities of their events, is one of the selected ones. Pick variants per object type in the tabs; objects of types without a selection are dropped. With Include related objects, every object that shares an event with a kept object is kept too. With Exclude, the objects of the selected variants are removed and all others are kept.",
+    "Keeps the objects whose variant is one of the selected ones. Pick variants per object type in the tabs; objects of types without a selection are dropped. With Include related objects, every object that shares an event with a kept object is kept too. With Exclude, the objects of the selected variants are removed and all others are kept.",
   Panel: VariantPanel,
   create: () => ({
     type: "variant",
