@@ -25,7 +25,7 @@ from ocelescope.ocel.constants.pm4py import (
 from ocelescope.ocel.managers.base import BaseManager
 from ocelescope.ocel.util.hash import hash_string_list
 
-_EVENT_ORDER = f'e."{TIMESTAMP_COL}", e."{ACTIVITY_COL}", e."{EID_COL}"'
+EVENT_ORDER = f'e."{TIMESTAMP_COL}", e."{ACTIVITY_COL}", e."{EID_COL}"'
 
 _FROM_OBJECT_EVENTS = (
     f"FROM objects o "
@@ -46,7 +46,7 @@ class ExecutionsManager(BaseManager):
     so the id depends only on the sequence itself -- the same execution keeps its
     id across logs, and across filtered views of one log. Two objects share a
     variant exactly when the same activities happened at the same times; see
-    :data:`_EVENT_ORDER` for how events sharing a timestamp are ordered.
+    :data:`EVENT_ORDER` for how events sharing a timestamp are ordered.
 
     The grouping runs in DuckDB, so an object's events are collapsed into its
     sequence without any of them being read into Python.
@@ -92,15 +92,15 @@ class ExecutionsManager(BaseManager):
         where = self._type_filter(object_types, params)
 
         sequences = [
-            f'list(e."{ACTIVITY_COL}" ORDER BY {_EVENT_ORDER}) AS "{EXECUTION_ACT_LIST_COL}"'
+            f'list(e."{ACTIVITY_COL}" ORDER BY {EVENT_ORDER}) AS "{EXECUTION_ACT_LIST_COL}"'
         ]
         if include_timestamps:
             sequences.append(
-                f'list(e."{TIMESTAMP_COL}" ORDER BY {_EVENT_ORDER}) AS "{EXECUTION_TSTAMP_LIST_COL}"'
+                f'list(e."{TIMESTAMP_COL}" ORDER BY {EVENT_ORDER}) AS "{EXECUTION_TSTAMP_LIST_COL}"'
             )
         if include_eid:
             sequences.append(
-                f'list(e."{EID_COL}" ORDER BY {_EVENT_ORDER}) AS "{EXECUTION_EID_LIST_COL}"'
+                f'list(e."{EID_COL}" ORDER BY {EVENT_ORDER}) AS "{EXECUTION_EID_LIST_COL}"'
             )
 
         query = (
@@ -147,7 +147,7 @@ class ExecutionsManager(BaseManager):
         query = (
             f"WITH executions AS ("
             f'SELECT o."{OTYPE_COL}" AS "{VARIANT_OTYPE_COL}", '
-            f'list(e."{ACTIVITY_COL}" ORDER BY {_EVENT_ORDER}) AS "{VARIANT_ACT_LIST_COL}" '
+            f'list(e."{ACTIVITY_COL}" ORDER BY {EVENT_ORDER}) AS "{VARIANT_ACT_LIST_COL}" '
             f"{_FROM_OBJECT_EVENTS} {where} "
             f'GROUP BY o."{OID_COL}", o."{OTYPE_COL}") '
             f'SELECT "{VARIANT_OTYPE_COL}", "{VARIANT_ACT_LIST_COL}", '
@@ -179,7 +179,7 @@ class ExecutionsManager(BaseManager):
         query = (
             f"WITH executions AS ("
             f'SELECT o."{OID_COL}" AS oid, o."{OTYPE_COL}" AS otype, '
-            f'list(e."{ACTIVITY_COL}" ORDER BY {_EVENT_ORDER}) AS act_list '
+            f'list(e."{ACTIVITY_COL}" ORDER BY {EVENT_ORDER}) AS act_list '
             f"{_FROM_OBJECT_EVENTS} {where} "
             f'GROUP BY o."{OID_COL}", o."{OTYPE_COL}") '
             f"SELECT otype, act_list, list(oid) AS ids "

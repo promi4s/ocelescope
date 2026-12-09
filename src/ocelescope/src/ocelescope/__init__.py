@@ -17,6 +17,7 @@ from ocelescope.ocel import (
     OCELView,
     OrFilter,
     TimeFrameFilter,
+    VariantFilter,
     ViewOperation,
 )
 from ocelescope.plugin import (
@@ -118,6 +119,7 @@ __all__ = [
     "TableViz",
     "TabularResource",
     "TimeFrameFilter",
+    "VariantFilter",
     "ViewOperation",
     "Visualization",
     "generate_color_map",
