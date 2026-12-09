@@ -67,6 +67,9 @@
                     },
                     {
                       "$ref": "#/components/schemas/O2OCountFilter"
+                    },
+                    {
+                      "$ref": "#/components/schemas/VariantFilter"
                     }
                   ],
                   "discriminator": {
@@ -79,7 +82,8 @@
                       "object_attribute": "#/components/schemas/ObjectAttributeFilter",
                       "e2o_count": "#/components/schemas/E2OCountFilter",
                       "a2ot_relation": "#/components/schemas/A2OTRelationFilter",
-                      "o2o_count": "#/components/schemas/O2OCountFilter"
+                      "o2o_count": "#/components/schemas/O2OCountFilter",
+                      "variant": "#/components/schemas/VariantFilter"
                     }
                   }
                 },
@@ -167,6 +171,9 @@
                       },
                       {
                         "$ref": "#/components/schemas/O2OCountFilter"
+                      },
+                      {
+                        "$ref": "#/components/schemas/VariantFilter"
                       }
                     ],
                     "discriminator": {
@@ -179,7 +186,8 @@
                         "object_attribute": "#/components/schemas/ObjectAttributeFilter",
                         "e2o_count": "#/components/schemas/E2OCountFilter",
                         "a2ot_relation": "#/components/schemas/A2OTRelationFilter",
-                        "o2o_count": "#/components/schemas/O2OCountFilter"
+                        "o2o_count": "#/components/schemas/O2OCountFilter",
+                        "variant": "#/components/schemas/VariantFilter"
                       }
                     }
                   },
@@ -245,6 +253,9 @@
                     },
                     {
                       "$ref": "#/components/schemas/O2OCountFilter"
+                    },
+                    {
+                      "$ref": "#/components/schemas/VariantFilter"
                     }
                   ],
                   "discriminator": {
@@ -257,7 +268,8 @@
                       "object_attribute": "#/components/schemas/ObjectAttributeFilter",
                       "e2o_count": "#/components/schemas/E2OCountFilter",
                       "a2ot_relation": "#/components/schemas/A2OTRelationFilter",
-                      "o2o_count": "#/components/schemas/O2OCountFilter"
+                      "o2o_count": "#/components/schemas/O2OCountFilter",
+                      "variant": "#/components/schemas/VariantFilter"
                     }
                   }
                 },
@@ -1104,6 +1116,48 @@
           "values"
         ],
         "title": "ValuesCondition"
+      },
+      "VariantFilter": {
+        "properties": {
+          "variants": {
+            "additionalProperties": {
+              "items": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "type": "array"
+            },
+            "type": "object",
+            "title": "Variants"
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "include",
+              "exclude"
+            ],
+            "title": "Mode",
+            "default": "include"
+          },
+          "include_related_objects": {
+            "type": "boolean",
+            "title": "Include Related Objects",
+            "default": false
+          },
+          "type": {
+            "type": "string",
+            "const": "variant",
+            "title": "Type"
+          }
+        },
+        "type": "object",
+        "required": [
+          "variants",
+          "type"
+        ],
+        "title": "VariantFilter"
       }
     }
   }

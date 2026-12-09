@@ -4,6 +4,7 @@ import { eventAttributeKind, objectAttributeKind } from "./AttributeFilter";
 import { a2otRelationKind, e2oCountKind, o2oCountKind } from "./RelationFilter";
 import { timeFrameKind } from "./TimeFrameFilter";
 import { activityKind, objectTypeKind } from "./TypeFilter";
+import { variantKind } from "./VariantFilter";
 
 export type NativeFilter = GetFilterQueryResult[number];
 
@@ -16,4 +17,5 @@ export const FILTER_KINDS: StepKinds<NativeFilter> = {
   e2o_count: e2oCountKind,
   a2ot_relation: a2otRelationKind,
   o2o_count: o2oCountKind,
+  variant: variantKind,
 };
