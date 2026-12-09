@@ -1,8 +1,11 @@
 import {
+  ActionIcon,
+  Autocomplete,
   Badge,
   Box,
   Group,
   LoadingOverlay,
+  Popover,
   Scroller,
   SegmentedControl,
   Stack,
@@ -13,6 +16,8 @@ import {
 import { useObjectTypes, useObjectVariants } from "@ocelescope/api-base";
 import { type StepKind, type StepPanel, viewParams } from "@ocelescope/core";
 import type { TraceVariants } from "@r4pm/components";
+import { SearchIcon } from "lucide-react";
+import { useDisclosure } from "@mantine/hooks";
 import dynamic from "next/dynamic";
 import { useMemo, useState } from "react";
 import type { VariantFilter } from "../../../api/base";
@@ -119,6 +124,8 @@ const VariantPanel: StepPanel<VariantFilter> = ({
 }) => {
   const { data: objectTypes } = useObjectTypes(ocelId, viewParams(viewId));
   const [picked, setPicked] = useState<string | null>(null);
+  const [searchOpened, { close: closeSearch, toggle: toggleSearch }] =
+    useDisclosure(false);
   const mode = filter.mode ?? "include";
 
   const activeType =
@@ -173,28 +180,65 @@ const VariantPanel: StepPanel<VariantFilter> = ({
           mih={0}
           style={{ display: "flex", flexDirection: "column" }}
         >
-          <Tabs.List>
-            <Scroller>
-              {objectTypes.map((objectType) => {
-                const count = filter.variants[objectType]?.length ?? 0;
-                return (
-                  <Tabs.Tab
-                    key={objectType}
-                    value={objectType}
-                    rightSection={
-                      count > 0 && (
-                        <Badge size="xs" variant="light" circle>
-                          {count}
-                        </Badge>
-                      )
-                    }
-                  >
-                    {objectType}
-                  </Tabs.Tab>
-                );
-              })}
-            </Scroller>
-          </Tabs.List>
+          <Group wrap="nowrap" gap="0" style={{ flexShrink: 0 }}>
+            <Popover
+              width={300}
+              position="bottom-start"
+              withArrow
+              shadow="md"
+              opened={searchOpened}
+              onChange={closeSearch}
+              trapFocus
+              returnFocus
+            >
+              <Popover.Target>
+                <ActionIcon
+                  size="lg"
+                  h="100%"
+                  onClick={toggleSearch}
+                  aria-label="Search object types"
+                  bdrs={0}
+                >
+                  <SearchIcon size={16} />
+                </ActionIcon>
+              </Popover.Target>
+              <Popover.Dropdown>
+                <Autocomplete
+                  data={objectTypes}
+                  aria-label="Object type"
+                  placeholder="Search object types"
+                  selectFirstOptionOnChange
+                  comboboxProps={{ withinPortal: false }}
+                  onOptionSubmit={(value) => {
+                    setPicked(value);
+                    closeSearch();
+                  }}
+                />
+              </Popover.Dropdown>
+            </Popover>
+            <Tabs.List flex={1} miw={0}>
+              <Scroller>
+                {objectTypes.map((objectType) => {
+                  const count = filter.variants[objectType]?.length ?? 0;
+                  return (
+                    <Tabs.Tab
+                      key={objectType}
+                      value={objectType}
+                      rightSection={
+                        count > 0 && (
+                          <Badge size="xs" variant="light" circle>
+                            {count}
+                          </Badge>
+                        )
+                      }
+                    >
+                      {objectType}
+                    </Tabs.Tab>
+                  );
+                })}
+              </Scroller>
+            </Tabs.List>
+          </Group>
           {objectTypes.map((objectType) => (
             <Tabs.Panel
               key={objectType}
