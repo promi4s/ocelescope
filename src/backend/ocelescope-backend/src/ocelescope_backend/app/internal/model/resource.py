@@ -11,7 +11,6 @@ from pydantic_core import CoreSchema
 
 from ocelescope import (
     DirectlyFollowsGraph,
-    OCELMapping,
     PetriNet,
     ResourceBase,
     Table,
@@ -31,7 +30,6 @@ COLUMN_DATA_TYPES: dict[COLUMN_TYPE, TableDataType] = {
 
 class DefaultResource(StrEnum):
     DirectlyFollowsGraph = DirectlyFollowsGraph.get_schema_hash()
-    OCELMapping = OCELMapping.get_schema_hash()
     PetriNet = PetriNet.get_schema_hash()
 
     @classmethod
