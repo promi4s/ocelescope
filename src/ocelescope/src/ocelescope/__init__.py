@@ -39,6 +39,7 @@ from ocelescope.resource import (
     Resource,
     ResourceBase,
     Table,
+    TableResource,
     TabularResource,
 )
 from ocelescope.visualization import (
@@ -114,6 +115,7 @@ __all__ = [
     "SVGVis",
     "Table",
     "TableColumn",
+    "TableResource",
     "TableViz",
     "TabularResource",
     "TimeFrameFilter",
