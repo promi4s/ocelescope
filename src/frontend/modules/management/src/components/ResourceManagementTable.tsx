@@ -22,7 +22,6 @@ import {
 } from "@ocelescope/api-base";
 import {
   FullScreenUpload,
-  OCELMappingWindow,
   UploadSection,
   useDownloadResource,
   useDownloadResourceAsPnml,
@@ -56,10 +55,6 @@ const ResourceManagementTable: React.FC = () => {
   const [exportOcelId, setExportOcelId] = useState<string | undefined>(
     undefined,
   );
-
-  const [mappedOcel, setMappedOcel] = useState<
-    { id: string; name: string } | undefined
-  >(undefined);
 
   const { downloadTaskFiles } = useDownloadTaskFiles();
   const { mutate: exportOCEL } = useExportOCEL({
@@ -344,7 +339,6 @@ const ResourceManagementTable: React.FC = () => {
             onInspect={setViewedResource}
             onDownloadOcel={downloadOcelAs}
             onExportAsXes={setExportOcelId}
-            onCreateMapping={setMappedOcel}
             onDownloadResource={downloadResource}
             onDownloadResourceAsPnml={downloadResourceAsPnml}
             onDelete={deleteEntity}
@@ -381,11 +375,6 @@ const ResourceManagementTable: React.FC = () => {
         ocelId={exportOcelId}
         onExport={exportOcelAsXes}
         onClose={() => setExportOcelId(undefined)}
-      />
-      <OCELMappingWindow
-        key={mappedOcel?.id}
-        ocel={mappedOcel}
-        onClose={() => setMappedOcel(undefined)}
       />
       {hasEntities ? (
         <>
