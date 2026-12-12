@@ -1,4 +1,6 @@
+import { Alert } from "@mantine/core";
 import type { GetStaticPaths, GetStaticProps, NextPage } from "next";
+import { useOcelRequirement } from "../hooks/useOcelRequirement";
 import type { OcelescopeConfig } from "../lib/config";
 
 type ModulePageProps = {
@@ -50,11 +52,21 @@ export const createModulesPage = (config: OcelescopeConfig) => {
   const ModulePage: NextPage<ModulePageProps> = ({ moduleName, routeName }) => {
     const moduleConfig = modules.find(({ name }) => name === moduleName);
 
-    const RouteComponent = moduleConfig?.routes.find(
-      ({ name }) => name === routeName,
-    )?.component;
+    const route = moduleConfig?.routes.find(({ name }) => name === routeName);
+    const { meetsRequirement, isPending } = useOcelRequirement();
+    if (!route) return null;
 
-    return RouteComponent ? <RouteComponent /> : null;
+    const { component: RouteComponent, requiresOcel } = route;
+    if (Array.isArray(requiresOcel) && !meetsRequirement(requiresOcel)) {
+      return isPending ? null : (
+        <Alert title="Log required">
+          {requiresOcel.length
+            ? `Select an OCEL with these extensions: ${requiresOcel.join(", ")}.`
+            : "Select an OCEL."}
+        </Alert>
+      );
+    }
+    return <RouteComponent />;
   };
 
   return { getStaticPaths, getStaticProps, ModulePage };

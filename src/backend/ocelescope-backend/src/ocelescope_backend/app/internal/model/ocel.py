@@ -29,6 +29,7 @@ class SessionOCEL:
         notify: Notify,
         source_id: str | None = None,
         hidden: bool = False,
+        extensions: tuple[str, ...] = (),
     ):
         self.id = id
         self.db_path = db_path
@@ -36,6 +37,7 @@ class SessionOCEL:
         self.created_at = created_at
         self.source_id = source_id
         self.hidden = hidden
+        self.extensions = extensions
         self._notify = notify
         self._views: OrderedDict[str, SessionView] = OrderedDict()
         self.active_view_id: str | None = None

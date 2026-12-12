@@ -6,6 +6,7 @@ from fastapi import FastAPI
 from ocelescope_backend.app.internal.docs import init_custom_docs
 from ocelescope_backend.app.internal.logger import get_logger, logger
 from ocelescope_backend.app.internal.registry import (
+    extension_registry,
     resource_registry,
     upload_claimers,
 )
@@ -28,7 +29,7 @@ def build_module(module_cls: type[Module]) -> Module:
     return module_cls(
         ModuleContext(
             logger=get_logger(f"modules.{module_cls.meta.key}"),
-            registry=ModuleRegistry(resource_registry, source_id),
+            registry=ModuleRegistry(resource_registry, extension_registry, source_id),
             source_id=source_id,
             mount_path=get_module_path(module_cls),
         )
@@ -67,7 +68,7 @@ def mount_modules(app: FastAPI) -> list[type[Module]]:
             continue
 
         module = build_module(module_cls)
-        module.registry.load(module_cls.resources)
+        module.registry.load(module_cls.resources, extensions=module_cls.extensions)
 
         sub_app = module.create_app()
 

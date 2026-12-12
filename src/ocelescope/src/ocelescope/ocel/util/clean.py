@@ -3,7 +3,8 @@
 * a relation whose event or object is missing is dropped,
 * an object in no relation, E2O or O2O, is dropped,
 * an event with no E2O relation is dropped,
-* object changes follow their object.
+* object changes follow their object,
+* extra tables follow their non-null event and object references by column name.
 
 Quantities are never touched: a quantity operation of a dropped event still
 changed the stock of the objects that remain.
@@ -15,7 +16,7 @@ the caller's -- deleted in place, or restricted as views.
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Collection, Mapping
 
 from ocelescope.ocel.constants.pm4py import (
     EID_COL,
@@ -23,6 +24,7 @@ from ocelescope.ocel.constants.pm4py import (
     O2O_TARGET_ID,
     OID_COL,
 )
+from ocelescope.ocel.constants.quantity import QUANTITY_TABLES
 from ocelescope.ocel.constants.tables import (
     E2O_TABLE,
     EVENTS_TABLE,
@@ -66,7 +68,11 @@ def surviving_ids(tables: Mapping[str, str]) -> tuple[str, str]:
     )
 
 
-def kept_rows(kept_events: str, kept_objects: str) -> dict[str, str]:
+def kept_rows(
+    kept_events: str,
+    kept_objects: str,
+    columns: Mapping[str, Collection[str]],
+) -> dict[str, str]:
     """Per table, the condition its surviving rows meet.
 
     ``kept_events`` / ``kept_objects`` are where the surviving ids were stored.
@@ -79,7 +85,7 @@ def kept_rows(kept_events: str, kept_objects: str) -> dict[str, str]:
     in_events = f"{eid} IN (FROM {kept_events})"
     in_objects = f"{oid} IN (FROM {kept_objects})"
 
-    return {
+    conditions = {
         EVENTS_TABLE: in_events,
         OBJECTS_TABLE: in_objects,
         E2O_TABLE: f"{in_events} AND {in_objects}",
@@ -87,3 +93,16 @@ def kept_rows(kept_events: str, kept_objects: str) -> dict[str, str]:
         f"AND {target} IN (FROM {kept_objects})",
         OBJECT_CHANGES_TABLE: in_objects,
     }
+    for table in sorted(columns.keys() - conditions.keys() - QUANTITY_TABLES):
+        table_columns = columns[table]
+        parts = [
+            f"({column} IS NULL OR CAST({column} AS VARCHAR) IN (FROM {kept}))"
+            for name, column, kept in (
+                (EID_COL, eid, kept_events),
+                (OID_COL, oid, kept_objects),
+            )
+            if name in table_columns
+        ]
+        if parts:
+            conditions[table] = " AND ".join(parts)
+    return conditions

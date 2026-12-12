@@ -171,11 +171,21 @@ class OCEL:
         }
         events, objects = surviving_ids(tables)
         kept_events, kept_objects = ident(_KEPT_EVENTS), ident(_KEPT_OBJECTS)
+        columns = {
+            name: con.table(ident(name)).columns
+            for (name,) in con.execute("""
+                SELECT table_name FROM duckdb_tables()
+                WHERE database_name = current_database()
+                  AND schema_name = current_schema()
+            """).fetchall()
+        }
 
         con.execute(f"CREATE OR REPLACE TEMP TABLE {kept_events} AS {events}")
         try:
             con.execute(f"CREATE OR REPLACE TEMP TABLE {kept_objects} AS {objects}")
-            for table, condition in kept_rows(kept_events, kept_objects).items():
+            for table, condition in kept_rows(
+                kept_events, kept_objects, columns
+            ).items():
                 con.execute(
                     f"DELETE FROM {ident(table)} WHERE ({condition}) IS NOT TRUE"
                 )
@@ -435,7 +445,7 @@ class OCEL:
 
     def write(self, path: str | Path):
         """
-        Write the OCEL log and all registered extensions to disk.
+        Write the OCEL log and its extra tables to disk.
 
         The log is streamed straight out of this OCEL's database by the exporters
         one entity at a time, so writing never materializes the whole log -- and

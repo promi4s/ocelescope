@@ -14,7 +14,10 @@ const OCELInfo: React.FC<{ ocelId: string }> = ({ ocelId }) => {
   const { data: eventCounts } = useEventCounts(ocelId);
   const { data: objectCounts } = useObjectCounts(ocelId);
   const { data: timeInfo } = useTimeInfo(ocelId);
-  const { data: quantityInfo } = useQuantityInfo(ocelId);
+  const isQel = ocel?.extensions.includes("qel") ?? false;
+  const { data: quantityInfo } = useQuantityInfo(ocelId, undefined, {
+    query: { enabled: isQel },
+  });
 
   const totalEventCount = useMemo(
     () => Object.values(eventCounts ?? {}).reduce((acc, curr) => acc + curr, 0),
@@ -52,7 +55,7 @@ const OCELInfo: React.FC<{ ocelId: string }> = ({ ocelId }) => {
             {`${formatTime(timeInfo?.start_time)} - ${formatTime(timeInfo?.end_time)}`}
           </Table.Td>
         </Table.Tr>
-        {quantityInfo && quantityInfo.item_types.length > 0 && (
+        {isQel && quantityInfo && (
           <Table.Tr>
             <Table.Th>Quantities:</Table.Th>
             <Table.Td>

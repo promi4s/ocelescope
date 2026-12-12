@@ -4,11 +4,13 @@ from ocelescope_backend.app.modules.state import (
     ModuleStateHandle,
     module_state,
 )
+from ocelescope_backend.app.ocel_extension import OCELExtension
 
 __all__ = [
     "Module",
     "ModuleMeta",
     "ModuleState",
     "ModuleStateHandle",
+    "OCELExtension",
     "module_state",
 ]
