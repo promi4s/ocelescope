@@ -143,7 +143,9 @@ def _variable_activities(
         GROUP BY activity, object_type, events
         HAVING count(*) FILTER (WHERE objects = 1) / events < {float(threshold)}
     """
-    return set(duckdb.query_df(relations, "relations", query).fetchall())
+    # DuckDB's shared default connection hangs in the forked task processes.
+    with duckdb.connect(":memory:") as con:
+        return set(con.from_df(relations).query("relations", query).fetchall())
 
 
 def _mark_variable_arcs(ocpn: PetriNet, variable: set[tuple[str, str]]) -> None:
