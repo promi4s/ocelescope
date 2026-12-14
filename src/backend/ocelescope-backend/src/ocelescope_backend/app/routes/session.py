@@ -17,6 +17,7 @@ from ocelescope_backend.app.internal.registry import upload_claimers
 from ocelescope_backend.app.internal.session import Session
 from ocelescope_backend.app.internal.tasks.system_tasks import (
     import_archive,
+    import_csv,
     import_ocel,
     import_resource,
     import_xes,
@@ -81,16 +82,10 @@ async def upload(
                 task_method = import_archive
             case ".ocelescope":
                 task_method = import_resource
-            case (
-                ".xml"
-                | ".xmlocel"
-                | ".json"
-                | ".jsonocel"
-                | ".sqlite"
-                | ".csv"
-                | ".zip"
-            ):
+            case ".xml" | ".xmlocel" | ".json" | ".jsonocel" | ".sqlite" | ".zip":
                 task_method = import_ocel
+            case ".csv":
+                task_method = import_csv
             case ".xes":
                 task_method = import_xes
             case ".gz" if [suffix.lower() for suffix in file_path.suffixes[-2:]] == [

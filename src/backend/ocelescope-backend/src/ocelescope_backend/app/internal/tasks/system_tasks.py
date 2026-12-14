@@ -1,3 +1,4 @@
+import csv
 import json
 import traceback
 import zipfile
@@ -8,7 +9,7 @@ import duckdb
 from ocelescope.ocel import ObjectIdFilter
 from ocelescope.util.sql import ident, literal
 
-from ocelescope import OCEL, ResourceBase
+from ocelescope import OCEL, GenericTable, ResourceBase
 from ocelescope_backend.app.internal.config import config
 from ocelescope_backend.app.internal.model.upload import (
     UploadExtras,
@@ -98,6 +99,29 @@ def _read_resource(file_path: Path, file_name: str) -> Output:
     return Output((path, schema_hash), name=name)
 
 
+_OCEL_CSV_COLUMNS = {"id", "activity", "timestamp"}
+
+
+def _read_csv(file_path: Path, file_name: str) -> Output:
+    with file_path.open(newline="", encoding="utf-8", errors="replace") as file:
+        header = next(csv.reader(file), [])
+    if _OCEL_CSV_COLUMNS <= set(header) and any(
+        column.startswith("ot:") for column in header
+    ):
+        return _read_log(file_path, file_name, xes=False)
+
+    table = GenericTable.from_csv(file_path)
+    name = Path(file_name).stem
+    task_context().notify(
+        SystemNotification(
+            title="Table successfully uploaded",
+            message=f"{name} uploaded successfully",
+            notification_type="info",
+        )
+    )
+    return Output(table, name=name)
+
+
 @task(name="importOCEL")
 def import_ocel(
     file_path: Path, file_name: str, extras: UploadExtras | None = None
@@ -111,6 +135,13 @@ def import_xes(
 ) -> TaskResult:
     xes_extras = extras if isinstance(extras, XesUploadExtras) else None
     return _read_log(file_path, file_name, xes=True, xes_extras=xes_extras)
+
+
+@task(name="importCSV")
+def import_csv(
+    file_path: Path, file_name: str, extras: UploadExtras | None = None
+) -> TaskResult:
+    return _read_csv(file_path, file_name)
 
 
 @task(name="importResource")
@@ -157,6 +188,8 @@ def import_archive(
                 )
                 if suffix == ".ocelescope":
                     outputs.append(_read_resource(member_path, member_name))
+                elif suffix == ".csv":
+                    outputs.append(_read_csv(member_path, member_name))
                 else:
                     outputs.append(
                         _read_log(
@@ -203,6 +236,7 @@ def export_xes(
 SYSTEM_TASKS = [
     import_ocel,
     import_xes,
+    import_csv,
     import_resource,
     import_archive,
     export_ocel,

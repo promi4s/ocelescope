@@ -1,7 +1,7 @@
 from collections import defaultdict
 from typing import ClassVar, TypeVar
 
-from ocelescope import DirectlyFollowsGraph, PetriNet, ResourceBase
+from ocelescope import DirectlyFollowsGraph, GenericTable, PetriNet, ResourceBase
 
 T = TypeVar("T", bound=ResourceBase)
 
@@ -31,6 +31,7 @@ class ResourceRegistry:
     CORE_SOURCE_ID: ClassVar[str] = "core"
     CORE_RESOURCES: ClassVar[list[type[ResourceBase]]] = [
         DirectlyFollowsGraph,
+        GenericTable,
         PetriNet,
     ]
 
