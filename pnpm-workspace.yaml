@@ -59,11 +59,11 @@ catalog:
   jspdf: ^4.2.1
   lucide-react: ^1.63.0
   mantine-datatable: ^9.4.0
-  next: 16.5.0
+  next: 16.5.1
   object-hash: ^3.0.0
   orval: ^8.45.0
-  oxfmt: 0.81.0
-  oxlint: 1.96.0
+  oxfmt: 0.82.0
+  oxlint: 1.97.0
   oxlint-tsgolint: 7.0.2009
   qs: ^6.17.0
   saxes: ^6.0.0
