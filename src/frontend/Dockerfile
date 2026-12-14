@@ -1,37 +1,26 @@
-ARG NODE_VERSION=26-slim@sha256:43c3341b3aab024423215fa7ef89bd3e657f8d303c543298d3cd864aa9a4b405
+# syntax=docker/dockerfile:1@sha256:572cebbc2b15e6f84c077742952674889cb63cd5e9b80abdffcbe587b6f19183
+ARG NODE_VERSION=26-slim@sha256:d1bc497dd8ceb2b022365a924f667bca16d1cfe64079911ede70f426a8346818
 
-FROM node:${NODE_VERSION} AS deps
-WORKDIR /repo
-
-# pnpm files now live at repo root
-COPY pnpm-lock.yaml pnpm-workspace.yaml package.json ./
-
-# frontend sources live under src/frontend/...
-COPY src/frontend/app ./src/frontend/app
-COPY src/frontend/packages ./src/frontend/packages
-COPY src/frontend/modules ./src/frontend/modules
-
-RUN npm install -g corepack@0.36.0 && corepack enable && pnpm install --frozen-lockfile
-
-FROM node:${NODE_VERSION} AS builder
+FROM node:${NODE_VERSION} AS base
 WORKDIR /repo
 RUN npm install -g corepack@0.36.0 && corepack enable
 
-COPY --from=deps /repo/node_modules ./node_modules
-COPY --from=deps /repo/pnpm-lock.yaml ./pnpm-lock.yaml
-COPY --from=deps /repo/pnpm-workspace.yaml ./pnpm-workspace.yaml
-COPY --from=deps /repo/package.json ./package.json
+FROM base AS builder
 
-COPY src/frontend/app ./src/frontend/app
-COPY src/frontend/packages ./src/frontend/packages
-COPY src/frontend/modules ./src/frontend/modules
+COPY pnpm-lock.yaml pnpm-workspace.yaml package.json ./
+COPY --parents src/frontend/**/package.json ./
+RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store \
+  pnpm install --frozen-lockfile --store-dir /pnpm/store
+
+COPY src/frontend ./src/frontend
 
 ENV EXTERNAL_API_BASE_URL="http://backend:8000"
 
 ARG NEXT_PUBLIC_APP_VERSION=0.0.0
 ENV NEXT_PUBLIC_APP_VERSION=${NEXT_PUBLIC_APP_VERSION}
 
-RUN pnpm install --frozen-lockfile && pnpm --filter "@ocelescope/app..." build
+RUN --mount=type=cache,id=next-cache,target=/repo/src/frontend/app/.next/cache \
+  pnpm --filter "@ocelescope/app..." build
 
 FROM node:${NODE_VERSION} AS runner
 WORKDIR /app
@@ -41,10 +30,8 @@ ENV PORT=3000
 ENV HOSTNAME="0.0.0.0"
 ENV EXTERNAL_API_BASE_URL="http://backend:8000"
 
-# Copy the standalone bundle for the app as the runtime root
 COPY --from=builder /repo/src/frontend/app/.next/standalone ./
 
-# Static + public
 COPY --from=builder /repo/src/frontend/app/.next/static ./src/frontend/app/.next/static
 COPY --from=builder --chown=node:node /repo/src/frontend/app/public ./public
 

@@ -1,16 +1,16 @@
 [project]
 name = "ocelescope-workspace"
-version = "0.12.0"
+version = "0.13.0"
 description = "Workspace for ocelescope package"
 readme = "README.md"
 requires-python = ">=3.11"
 dependencies = [
-  "ocelescope-module-alignments>=0.11.0,<0.12.0",
-  "ocelescope-module-filter>=0.12.0,<0.13.0",
-  "ocelescope-module-ocel>=0.12.0,<0.13.0",
-  "ocelescope-module-ocelot>=0.8.0,<0.9.0",
-  "ocelescope-module-ocpn-editor>=0.11.0,<0.12.0",
-  "ocelescope-module-plugin>=0.12.0,<0.13.0",
+  "ocelescope-module-alignments>=0.13.2,<0.14.0",
+  "ocelescope-module-filter>=0.13.0,<0.14.0",
+  "ocelescope-module-ocel>=0.13.0,<0.14.0",
+  "ocelescope-module-ocelot>=0.13.0,<0.14.0",
+  "ocelescope-module-ocpn-editor>=0.13.0,<0.14.0",
+  "ocelescope-module-plugin>=0.13.0,<0.14.0",
 ]
 
 [tool.uv.workspace]
@@ -26,13 +26,6 @@ ocelescope-module-filter = { workspace = true }
 ocelescope-module-ocel = { workspace = true }
 ocelescope-module-plugin = { workspace = true }
 
-[tool.uv]
-override-dependencies = [
-  "ocelescope-module-filter>=0.12.0,<0.13.0",
-  "ocelescope-module-ocel>=0.12.0,<0.13.0",
-  "ocelescope-backend>=0.12.0,<0.13.0",
-]
-
 [tool.ruff]
 # `uv format` downloads its own (older) ruff instead of the one in uv.lock,
 # which formats differently from CI. Fail loudly rather than reformat files.
@@ -40,24 +33,54 @@ required-version = ">=0.17.2"
 
 [tool.ruff.lint]
 ignore = ["E731", "BLE001", "S110"]
-extend-select = ["RUF022" ]
-
+extend-select = ["RUF022"]
 
 [tool.ty.rules]
-# Existing `# type: ignore` comments target mypy/pyright; ty uses its own
-# `# ty: ignore` directive, so it sees those as unused. Don't warn on them.
 unused-type-ignore-comment = "ignore"
-# Casts that ty considers redundant are kept for the other type checkers.
 redundant-cast = "ignore"
 
-[dependency-groups]
-dev = [{ include-group = "lint" }, { include-group = "typecheck" }]
-
-lint = [
-    "pre-commit>=4.6.2",
-    "ruff>=0.15.7",
+[tool.importlinter]
+root_packages = [
+  "ocelescope",
+  "ocelescope_backend",
+  "ocelescope_module_filter",
+  "ocelescope_module_ocel",
+  "ocelescope_module_plugin",
 ]
+
+[[tool.importlinter.contracts]]
+name = "ocelescope library < backend < modules"
+type = "layers"
+layers = [
+  "ocelescope_module_filter | ocelescope_module_plugin",
+  "ocelescope_module_ocel",
+  "ocelescope_backend",
+  "ocelescope",
+]
+exhaustive = false
+
+[[tool.importlinter.contracts]]
+name = "plugin and ocel modules stay independent"
+type = "independence"
+modules = ["ocelescope_module_plugin", "ocelescope_module_ocel"]
+
+[tool.pytest]
+testpaths = ["src/ocelescope/tests"]
+pythonpath = ["src/ocelescope/tests"]
+addopts = ["--import-mode=importlib"]
+strict = true
+
+[dependency-groups]
+dev = [
+  { include-group = "lint" },
+  { include-group = "test" },
+  { include-group = "typecheck" },
+]
+
+lint = ["import-linter>=2.16", "pre-commit>=4.6.2", "ruff>=0.15.7"]
 
 typecheck = ["lxml-stubs>=0.5.1", "ty>=0.0.51"]
 
 repl = ["ipython>=9.11.0", "ipython-autotime>=0.3.2"]
+
+test = ["pytest>=9.2.0"]

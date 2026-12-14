@@ -29,7 +29,7 @@ const LogoutButton: React.FC = () => {
       onSuccess: () => {
         queryClient.clear();
         setIsModalOpen(false);
-        push("/");
+        void push("/");
       },
     },
   });

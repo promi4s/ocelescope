@@ -2,8 +2,6 @@ from typing import Any
 
 from pydantic import BaseModel, Field
 
-#: More rows than a chart can draw or a browser should hold. Queries that reach
-#: it are answered truncated rather than refused, so a chart still renders.
 DEFAULT_MAX_ROWS = 5_000
 
 

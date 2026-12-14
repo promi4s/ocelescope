@@ -1,19 +1,18 @@
 import { ActionIcon, Loader, Menu, MenuItem } from "@mantine/core";
-import { DownloadOCELExt } from "@ocelescope/api-base";
+import { ExportOCELExt } from "@ocelescope/api-base";
 import {
   DownloadIcon,
   EllipsisVerticalIcon,
   EyeIcon,
   PencilIcon,
-  TableIcon,
   TrashIcon,
 } from "lucide-react";
 import { memo } from "react";
 import type { Entity } from "../types";
 
-const ocelExtensions = Object.values(DownloadOCELExt);
+const ocelExtensions = Object.values(ExportOCELExt);
 
-export type OcelExtension = DownloadOCELExt;
+export type OcelExtension = ExportOCELExt;
 
 type EntityActionsMenuProps = {
   entity: Entity;
@@ -21,7 +20,6 @@ type EntityActionsMenuProps = {
   onInspect: (id: string) => void;
   onDownloadOcel: (id: string, extension: OcelExtension) => void;
   onExportAsXes: (id: string) => void;
-  onCreateMapping: (entity: Entity) => void;
   onDownloadResource: (id: string) => void;
   onDownloadResourceAsPnml: (id: string) => void;
   onDelete: (id: string, type: Entity["type"]) => void;
@@ -33,7 +31,6 @@ const EntityActionsMenu: React.FC<EntityActionsMenuProps> = ({
   onInspect,
   onDownloadOcel,
   onExportAsXes,
-  onCreateMapping,
   onDownloadResource,
   onDownloadResourceAsPnml,
   onDelete,
@@ -65,14 +62,6 @@ const EntityActionsMenu: React.FC<EntityActionsMenuProps> = ({
           >
             Inspect
           </MenuItem>
-        )}
-        {type === "ocel" && (
-          <Menu.Item
-            leftSection={<TableIcon size={16} />}
-            onClick={() => onCreateMapping(entity)}
-          >
-            Create mapping
-          </Menu.Item>
         )}
         {type === "ocel" ? (
           <Menu.Sub position="right-start">

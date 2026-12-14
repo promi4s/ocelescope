@@ -6,17 +6,12 @@ import { ListSelect } from "./ListSelect";
 import type { OptionPickerProps } from "./options";
 import type { PickerModel } from "./usePickerModel";
 
-/**
- * A field that names what is picked and opens the list in a popover, so both
- * variants are the same list.
- */
 export const DropdownSelect = <T,>(
   props: OptionPickerProps<T> & { model: PickerModel<T> },
 ) => {
   const { model, label, placeholder, disabled, missing, loading } = props;
   const [open, setOpen] = useState(props.autoFocus ?? false);
 
-  // One picked value is named; more are counted against all there are.
   const [first, ...more] = model.picked;
   const total = props.total ?? model.options.length;
   const picked =

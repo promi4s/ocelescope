@@ -5,7 +5,6 @@ import { type CartesianChartProps, measureOf } from "./types";
 
 export type AreaChartProps = CartesianChartProps;
 
-/** A line with the ground beneath it filled in, for totals over time. */
 export const AreaChart = ({ xRange, ...given }: AreaChartProps) => {
   const props = useChart(given);
   const measure = measureOf(props.y);

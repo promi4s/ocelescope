@@ -10,13 +10,6 @@ export type {
   PickerOption,
 } from "./internal/options";
 
-/**
- * Picking values out of a list of options, as a dropdown or as a list.
- *
- * Presentational: handed the options, it reports what was picked. Every OCEL
- * picker is this, wrapped around an endpoint; use it directly for choices
- * that come from elsewhere.
- */
 export const OptionPicker = <T,>(props: OptionPickerProps<T>) => {
   const model = usePickerModel(props);
   return (

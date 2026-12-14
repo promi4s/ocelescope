@@ -9,13 +9,6 @@ import { ScatterChart } from "./ScatterChart";
 import { SunburstChart } from "./SunburstChart";
 import type { ChartType, SqlChartProps, Table } from "./types";
 
-/**
- * A query's result, drawn.
- *
- * It reads the result's own column types to decide what goes across and what
- * goes up, and hands the rows to one of the charts; colours and selection
- * reach them from the ambient `ViewerConfig`, or from the props given here.
- */
 export const SqlChart = ({
   data,
   type: initialType = "bar",
@@ -34,8 +27,6 @@ export const SqlChart = ({
   colorOf,
   onSelect,
 }: SqlChartProps) => {
-  // Keyed by title so two charts under one ViewStateProvider keep their own
-  // choice rather than switching together.
   const [type, setType] = useViewSetting<ChartType>(
     `chartType:${title ?? ""}`,
     initialType,
@@ -62,7 +53,6 @@ export const SqlChart = ({
       }}
     >
       {(title || types.length > 1) && (
-        // Room on the right for an enclosing export frame's menu.
         <Flex gap="2" mb="2" pr="8" align="center" wrap="wrap">
           {title && (
             <Text size="2" weight="bold" truncate>
@@ -114,7 +104,6 @@ export const SqlChart = ({
 
 const NUMERIC = /INT|DEC|DOUBLE|FLOAT|REAL|NUMERIC|HUGEINT/;
 
-/** What to draw: the first non-numeric column across, the numbers up. */
 const columns = (
   result: Table,
   { x, y, series }: Pick<SqlChartProps, "x" | "y" | "series">,

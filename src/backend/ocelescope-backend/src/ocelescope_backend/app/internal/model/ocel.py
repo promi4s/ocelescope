@@ -4,10 +4,7 @@ from collections import OrderedDict
 from collections.abc import Sequence
 from pathlib import Path
 
-import duckdb
-from ocelescope.ocel.io import export_duckdb_ocel
 from ocelescope.ocel.view import ViewOperation
-from ocelescope.util.sql import literal, set_utc
 
 from ocelescope import OCEL
 from ocelescope_backend.app.internal.exceptions import NotFound
@@ -75,20 +72,6 @@ class SessionOCEL:
         if view is None:
             return OCEL.read_duckdb(self.db_path, read_only=True)
         return view.open()
-
-    def export(self, target_path: Path, use_original: bool = False) -> None:
-        view = None if use_original else self.active_view
-        if view is not None:
-            view.materialize()
-        source = self.db_path if view is None else view.path
-        con = duckdb.connect(":memory:")
-        try:
-            set_utc(con)
-            con.execute(f"ATTACH {literal(str(source))} AS source (READ_ONLY)")
-            con.execute("USE source")
-            export_duckdb_ocel(con, target_path)
-        finally:
-            con.close()
 
     def create_view(
         self,

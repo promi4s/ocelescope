@@ -10,7 +10,6 @@ export type ObjectPickerProps = OcelPickerProps<string> & {
   limit?: number;
 };
 
-/** Objects of the log, found by typing part of an id. */
 export const ObjectPicker = ({
   ocelId,
   ocelVersion = "filtered",
@@ -24,7 +23,6 @@ export const ObjectPicker = ({
     { search: debounced, size: limit, ocel_version: ocelVersion },
     { query: { enabled: id != null } },
   );
-  // How many objects the log holds, which the page of ids cannot tell.
   const counts = useObjectCounts(
     id,
     { ocel_version: ocelVersion },

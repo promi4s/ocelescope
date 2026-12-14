@@ -37,6 +37,3 @@ class NotFound(HTTPException):
 class MethodNotAllowed(HTTPException):
     def __init__(self, detail: str | None = None):
         super().__init__(status_code=HTTP_405_METHOD_NOT_ALLOWED, detail=detail)
-
-
-# ...

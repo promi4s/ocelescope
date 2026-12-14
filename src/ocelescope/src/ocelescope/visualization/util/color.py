@@ -16,31 +16,31 @@ def generate_color_map(strings: list[str], scale: str | Literal["custom"] = "Pas
     Returns:
         dict[str, str]: Mapping of strings to hex colors.
     """
-    unique_strings = sorted(set(strings))  # order independent
+    unique_strings = sorted(set(strings))
 
     if scale == "custom":
         palette = [
-            "#00616599",  # petrol
-            "#CE108A99",  # pink
-            "#0098A199",  # turquoise
-            "#F6A80099",  # orange
-            "#00549F99",  # blue
-            "#6f2b4b99",  # purple
-            "#8EBAE599",  # light blue
-            "#00008099",  # dark blue
-            "#007e5699",  # lighter greeny-turquoise
-            "#005d4c99",  # perl-ophal green
-            "#a1dfd799",  # light-turquoise
-            "#cd00cd99",  # pink
-            "#28713e99",  # green
-            "#701f2999",  # purpur-red
-            "#5d214199",  # other purple
-            "#00ffff99",  # cyan
-            "#39ff1499",  # neon green
-            "#80008099",  # purpur
-            "#005f6a99",  # blue-petrol
-            "#76e1e099",  # another turquoise
-            "#f5ff0099",  # neon-yellow
+            "#00616599",
+            "#CE108A99",
+            "#0098A199",
+            "#F6A80099",
+            "#00549F99",
+            "#6f2b4b99",
+            "#8EBAE599",
+            "#00008099",
+            "#007e5699",
+            "#005d4c99",
+            "#a1dfd799",
+            "#cd00cd99",
+            "#28713e99",
+            "#701f2999",
+            "#5d214199",
+            "#00ffff99",
+            "#39ff1499",
+            "#80008099",
+            "#005f6a99",
+            "#76e1e099",
+            "#f5ff0099",
         ]
     else:
         cmap = plt.get_cmap(scale, len(unique_strings))

@@ -244,7 +244,6 @@ class ObjectsManager(BaseManager):
             names = [name for name in columns if name not in meta]
 
             kept = f"COLUMNS(c -> c NOT IN ({', '.join(literal(name) for name in dropped)}))"
-            # a table that leaves a column out says the same as one holding NULLs
             absent = "".join(
                 f", NULL::{dtype} AS {ident(column)}"
                 for column, dtype in (
@@ -255,9 +254,6 @@ class ObjectsManager(BaseManager):
             )
             source = f"(SELECT {kept}{absent} FROM {incoming})"
 
-            # the rows that name their field, which also settles the stored types
-            # -- save for the three the schema fixes, cast here so that contents
-            # arriving empty cannot leave an id column typed as a number
             con.execute(
                 f"CREATE OR REPLACE TABLE {OBJECT_CHANGES_TABLE} AS "
                 f"SELECT * REPLACE (coalesce({ts}, {EPOCH_SQL})::TIMESTAMP AS {ts}, "
@@ -495,14 +491,11 @@ class ObjectsManager(BaseManager):
         )
 
         return self._relation(
-            # the objects table, cut down to the wanted types
             f"WITH objs AS (SELECT {oid}, {otype} FROM {OBJECTS_TABLE} {type_filter}), "
-            # collapse to one row per (oid, timestamp), the type carried along
             f"collapsed AS (SELECT {meta}{collapse} FROM "
             f"(SELECT c.{oid}, o.{otype}, c.{ts}{columns} "
             f"FROM {OBJECT_CHANGES_TABLE} c JOIN objs o USING ({oid})) "
             f"GROUP BY {meta}) "
-            # forward-fill every attribute per object
             f"SELECT {meta}{fill} FROM collapsed "
             f"WINDOW w AS (PARTITION BY {oid} ORDER BY {ts} "
             f"ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW) "

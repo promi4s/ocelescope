@@ -3,7 +3,7 @@ import { paint, toSeries } from "./internal/series";
 import { useChart } from "./internal/useChart";
 import { type CartesianChartProps, measureOf } from "./types";
 
-export interface LineChartProps extends CartesianChartProps {
+export type LineChartProps = {
   /** Hold each value until the next one, instead of sloping between them.
    * What a thing was worth between two readings is what it last read. */
   step?: boolean;
@@ -11,9 +11,8 @@ export interface LineChartProps extends CartesianChartProps {
    * different units or ranges. Axes alternate left and right and use the
    * line colour, so the association stays visible without separate plots. */
   yAxes?: "shared" | "independent";
-}
+} & CartesianChartProps;
 
-/** Lines through ordered values, optionally with one scale per line. */
 export const LineChart = ({
   step = false,
   yAxes = "shared",

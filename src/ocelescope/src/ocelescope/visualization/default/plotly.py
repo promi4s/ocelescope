@@ -8,7 +8,6 @@ from pydantic import PrivateAttr, computed_field
 from ocelescope.visualization.visualization import Visualization
 
 
-# TODO: This can not be the best way to do this find a better solution
 class Plotly(Visualization):
     """Plotly visualization.
 
@@ -43,7 +42,6 @@ class Plotly(Visualization):
     def figure(self, value: Figure):
         self._figure = value
 
-    # TODO: Make this better it crashes with plotly_json_dump
     @computed_field()
     @property
     def data(self) -> dict[str, Any]:

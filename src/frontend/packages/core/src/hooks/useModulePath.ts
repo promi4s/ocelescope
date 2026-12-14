@@ -19,7 +19,7 @@ const useModulePath = (config: OcelescopeConfig) => {
       moduleName: moduleConfig?.name,
       routeName: routeConfig?.name,
     };
-  }, [moduleName, routeName]);
+  }, [config, moduleName, routeName]);
 
   return modulePath;
 };

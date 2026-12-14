@@ -1,7 +1,6 @@
 import {
+  useAttributeStats,
   useE2o,
-  useEventAttributes,
-  useObjectAttributes,
   type ValueType,
 } from "@ocelescope/api-base";
 import { useColorOf } from "@r4pm/components";
@@ -34,10 +33,6 @@ const attributeId = (ref: AttributeRef) =>
       : ["object", ref.objectType, ref.name],
   );
 
-/**
- * Attributes around an activity: those its events carry, and those of the
- * object types its events relate to, grouped by where they come from.
- */
 export const AttributePicker = ({
   activity,
   objectTypes,
@@ -52,9 +47,13 @@ export const AttributePicker = ({
   const objectTypeColor = useColorOf("objectType");
   const enabled = id != null && activity !== undefined;
 
-  const events = useEventAttributes(
+  const events = useAttributeStats(
     id,
-    { ocel_version: ocelVersion, names: activity ? [activity] : [] },
+    {
+      entity_type: "events",
+      ocel_version: ocelVersion,
+      entity_names: activity ? [activity] : [],
+    },
     { query: { enabled } },
   );
   const relations = useE2o(
@@ -71,7 +70,6 @@ export const AttributePicker = ({
     const rows = (relations.data?.response ?? []).filter(
       (row) => row.source === activity,
     );
-    // Unique: one qualifier, and exactly one object per event.
     const isUnique = (type: string) => {
       const [row, ...rest] = rows.filter((r) => r.target === type);
       return (
@@ -86,9 +84,14 @@ export const AttributePicker = ({
       .filter((type) => !onlyUniquelyRelated || isUnique(type));
   }, [relations.data, activity, objectTypes, onlyUniquelyRelated]);
 
-  const objects = useObjectAttributes(
+  const objects = useAttributeStats(
     id,
-    { ocel_version: ocelVersion, names: relatedTypes },
+    {
+      entity_type: "objects",
+      per_type: true,
+      ocel_version: ocelVersion,
+      entity_names: relatedTypes,
+    },
     { query: { enabled: enabled && relatedTypes.length > 0 } },
   );
 
@@ -96,7 +99,7 @@ export const AttributePicker = ({
     if (activity === undefined) return [];
     return [
       ...attributeOptions(
-        events.data,
+        events.data?.response,
         valueTypes,
         (name): AttributeRef => ({ target: "event", activity, name }),
         {
@@ -107,7 +110,9 @@ export const AttributePicker = ({
       ),
       ...relatedTypes.flatMap((objectType) =>
         attributeOptions(
-          objects.data?.filter((a) => a.entity_type === objectType),
+          objects.data?.response.filter((a) =>
+            a.entity_types.includes(objectType),
+          ),
           valueTypes,
           (name): AttributeRef => ({ target: "object", objectType, name }),
           {

@@ -4,8 +4,6 @@ import { XIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
 /**
- * A picker's label and help text above it.
- *
  * Its own Radix theme, since a Mantine modal is portalled outside the app's:
  * there the Radix parts would lose their styles. Within the app's theme it
  * only inherits it.
@@ -36,7 +34,6 @@ export const Field = ({
   </Theme>
 );
 
-/** A dot in a choice's colour. */
 export const Swatch = ({ color }: { color?: string }) =>
   color ? (
     <span
@@ -51,7 +48,6 @@ export const Swatch = ({ color }: { color?: string }) =>
     />
   ) : null;
 
-/** Picked values as badges, each with a button that takes it out. */
 export const PickedBadges = ({
   picked,
   onRemove,
@@ -72,20 +68,21 @@ export const PickedBadges = ({
         >
           {label}
           {!disabled && (
-            <XIcon
-              size={12}
-              role="button"
-              tabIndex={0}
+            <button
+              type="button"
               aria-label={`Remove ${label}`}
-              style={{ cursor: "pointer" }}
               onClick={() => onRemove(id)}
-              onKeyDown={(event) => {
-                if (event.key === "Enter" || event.key === " ") {
-                  event.preventDefault();
-                  onRemove(id);
-                }
+              style={{
+                display: "inline-flex",
+                padding: 0,
+                border: 0,
+                background: "none",
+                color: "inherit",
+                cursor: "pointer",
               }}
-            />
+            >
+              <XIcon size={12} />
+            </button>
           )}
         </Badge>
       ))}

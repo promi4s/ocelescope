@@ -96,15 +96,8 @@ const DiscoverySideBar = ({
 
   const { id } = useCurrentOcel();
 
-  const [currentMethod, setCurrentMethod] = useState<
-    DiscoveryMethod | undefined
-  >(undefined);
-
-  useEffect(() => {
-    if (discoveryMethods.length > 0 && !currentMethod) {
-      setCurrentMethod(discoveryMethods[0]);
-    }
-  }, [discoveryMethods]);
+  const [pickedMethod, setCurrentMethod] = useState<DiscoveryMethod>();
+  const currentMethod = pickedMethod ?? discoveryMethods[0];
 
   return (
     <Stack px={"md"} pt={"xs"} h={"100%"}>

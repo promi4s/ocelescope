@@ -211,7 +211,9 @@ def export_extras_sqlite(
             sqlite_con.execute(f"CREATE TABLE {ident(table)} ({columns})")
 
     con.execute("INSTALL sqlite; LOAD sqlite;")
-    con.execute(f"ATTACH {literal(str(target))} AS {ident(LOG)} (TYPE sqlite)")
+    con.execute(
+        f"ATTACH {literal(str(target))} AS {ident(LOG)} (TYPE sqlite, READ_WRITE)"
+    )
     try:
         for table in tables:
             con.execute(

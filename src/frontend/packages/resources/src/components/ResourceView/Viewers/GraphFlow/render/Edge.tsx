@@ -26,7 +26,6 @@ const centerOf = ({
   y: (sourceY + targetY) / 2,
 });
 
-// Self-loop: a rounded route out of and back into the source node's right side.
 const selfLoopPath = (sourceNode: InternalNode): ResolvedPath => {
   const width = sourceNode.measured.width ?? 60;
   const height = sourceNode.measured.height ?? 34;
@@ -49,8 +48,6 @@ const bezierFallback = (edge: EdgeProps<RenderEdge>): ResolvedPath => {
   return { path, labelX, labelY };
 };
 
-// Prefer the absolute path computed by layout. Only when there is none do we
-// fall back to a live-node self-loop or a straight bezier between handles.
 const resolvePath = (
   edge: EdgeProps<RenderEdge>,
   layout: EdgeLayout | null,

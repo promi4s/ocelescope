@@ -5,6 +5,7 @@
     "Ocelescope",
     "Promi4s",
     "OCEL",
+    "opentag",
     "evictable",
     "OCELs",
     "OCPM",
@@ -38,7 +39,6 @@
     "swaggerui",
     "Buildx",
     "buildx",
-    "biomejs",
     "PYTHONPATH",
     "gitmoji",
     "dedupe",
@@ -100,7 +100,6 @@
     "marko",
     "pypi",
     "uvicorn",
-    "biomejs",
     "rapi",
     "dynwhl",
     "xyflow",
@@ -200,7 +199,11 @@
     "utinyint",
     "usmallint",
     "uhugeint",
-    "Berti"
+    "Berti",
+    "setpgrp",
+    "killpg",
+    "pytest",
+    "isnotnull"
   ],
   "ignorePaths": [
     "pnpm-lock.yaml",

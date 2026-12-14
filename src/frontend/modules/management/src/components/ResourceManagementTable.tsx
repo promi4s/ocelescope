@@ -12,6 +12,8 @@ import { generateColor } from "@marko19907/string-to-color";
 import {
   useDeleteOcel,
   useDeleteResource,
+  useExportFlatLog,
+  useExportOCEL,
   useGetOcels,
   useGetSystemTasks,
   useRenameOcel,
@@ -20,11 +22,10 @@ import {
 } from "@ocelescope/api-base";
 import {
   FullScreenUpload,
-  OCELMappingWindow,
   UploadSection,
-  useDownloadOCEL,
   useDownloadResource,
   useDownloadResourceAsPnml,
+  useDownloadTaskFiles,
   useInvalidate,
 } from "@ocelescope/core";
 import { ResourceModal } from "@ocelescope/resources";
@@ -55,11 +56,13 @@ const ResourceManagementTable: React.FC = () => {
     undefined,
   );
 
-  const [mappedOcel, setMappedOcel] = useState<
-    { id: string; name: string } | undefined
-  >(undefined);
-
-  const { download: downloadOCEL } = useDownloadOCEL();
+  const { downloadTaskFiles } = useDownloadTaskFiles();
+  const { mutate: exportOCEL } = useExportOCEL({
+    mutation: { onSuccess: downloadTaskFiles },
+  });
+  const { mutate: exportFlatLog } = useExportFlatLog({
+    mutation: { onSuccess: downloadTaskFiles },
+  });
   const { download: downloadResource } = useDownloadResource();
   const { download: downloadResourceAsPnml } = useDownloadResourceAsPnml();
 
@@ -151,10 +154,10 @@ const ResourceManagementTable: React.FC = () => {
       }),
     );
 
-    const taskEntity = tasks.map<Entity>(({ id, metadata }) => ({
+    const taskEntity = tasks.map<Entity>(({ id, file_name, created_at }) => ({
       id: id,
-      createdAt: dayjs(metadata.uploaded_at as string).toISOString(),
-      name: metadata.fileName as string,
+      createdAt: dayjs(created_at).toISOString(),
+      name: file_name,
       entityTypeName: "OCEL",
       type: "ocel",
       isUploading: true,
@@ -192,8 +195,13 @@ const ResourceManagementTable: React.FC = () => {
   );
   const downloadOcelAs = useCallback(
     (id: string, extension: OcelExtension) =>
-      downloadOCEL(id, { ext: extension }),
-    [downloadOCEL],
+      exportOCEL({ ocelId: id, params: { ext: extension } }),
+    [exportOCEL],
+  );
+  const exportOcelAsXes = useCallback(
+    (id: string, objectType: string) =>
+      exportFlatLog({ ocelId: id, params: { object_type_name: objectType } }),
+    [exportFlatLog],
   );
 
   const columns = useMemo<DataTableColumn<Entity>[]>(
@@ -331,7 +339,6 @@ const ResourceManagementTable: React.FC = () => {
             onInspect={setViewedResource}
             onDownloadOcel={downloadOcelAs}
             onExportAsXes={setExportOcelId}
-            onCreateMapping={setMappedOcel}
             onDownloadResource={downloadResource}
             onDownloadResourceAsPnml={downloadResourceAsPnml}
             onDelete={deleteEntity}
@@ -366,12 +373,8 @@ const ResourceManagementTable: React.FC = () => {
       <XESExportWindow
         key={exportOcelId}
         ocelId={exportOcelId}
+        onExport={exportOcelAsXes}
         onClose={() => setExportOcelId(undefined)}
-      />
-      <OCELMappingWindow
-        key={mappedOcel?.id}
-        ocel={mappedOcel}
-        onClose={() => setMappedOcel(undefined)}
       />
       {hasEntities ? (
         <>

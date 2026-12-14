@@ -27,10 +27,6 @@ def inductive_miner(
         included_object_types=included_object_types,
         included_activities=included_activities,
     )
-    # pm4py cannot mine an empty log, e.g. when nothing is selected.
-    if pm4py_ocel.relations.empty:
-        return PetriNet()
-
     ocpn = pm4py.discover_oc_petri_net(
         ocel=pm4py_ocel,
         noise_threshold=noise_threshold,

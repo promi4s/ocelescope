@@ -15,7 +15,6 @@ from ocelescope_module_ocel.models.default_ocel import DefaultOCEL
 router = APIRouter()
 
 
-# TODO: Fix this path issue
 @router.get(
     "/ocels",
     summary="List uploaded and uploading OCELs",

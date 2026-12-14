@@ -12,17 +12,6 @@ import {
 } from "../model/types";
 import { projectToRenderModel } from "../render/project";
 
-// The whole pipeline in one place, as a straight line:
-//
-//   visualization → build model + select engine  (sync, memoized)
-//                 → run engine                    (async black box)
-//                 → project to render model       (sync)
-//                 → nodes + edges                 (state)
-//
-// Each arrow is a single function from another module; this hook only sequences
-// them and owns the resulting React state. Because edge paths are computed here
-// (absolute, from layout geometry), nothing waits on React Flow to measure the
-// DOM — the canvas simply stays hidden until `ready`.
 type Prepared =
   | { model: GraphModel; engine: ReturnType<typeof selectEngine>; error: null }
   | { model: null; engine: null; error: GraphError };
@@ -91,8 +80,6 @@ export const useGraphLayout = (visualization: GraphVisualization) => {
     };
   }, [model, engine]);
 
-  // Keep React Flow's measurement-driven node updates flowing (sizes, etc.)
-  // without letting the user move nodes.
   const onNodesChange = useCallback(
     (changes: NodeChange<RenderNode>[]) =>
       setNodes((current) => applyNodeChanges(changes, current)),

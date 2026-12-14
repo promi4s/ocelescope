@@ -5,7 +5,6 @@ import { type CartesianChartProps, measureOf } from "./types";
 
 export type ScatterChartProps = CartesianChartProps;
 
-/** A point per row, for values that have no order to follow. */
 export const ScatterChart = ({ xRange, ...given }: ScatterChartProps) => {
   const props = useChart(given);
   const measure = measureOf(props.y);

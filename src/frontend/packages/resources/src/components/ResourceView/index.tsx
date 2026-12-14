@@ -54,7 +54,6 @@ export const Visualization = ({
   isPreview = false,
   menuItems,
 }: VisualizationProps<VisualizationsTypes>) => {
-  //TODO: Fix this stroke of a typing hell
   const Component = visualizationMap[visualization.type] as ComponentType<
     VisualizationProps<typeof visualization.type>
   >;

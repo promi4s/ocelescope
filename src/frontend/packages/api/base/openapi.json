@@ -134,7 +134,7 @@
                 "schema": {
                   "type": "array",
                   "items": {
-                    "$ref": "#/components/schemas/SystemTaskSummary"
+                    "$ref": "#/components/schemas/SystemTaskApi"
                   },
                   "title": "Response Getsystemtasks"
                 }
@@ -178,7 +178,133 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/SystemTaskSummary"
+                  "$ref": "#/components/schemas/SystemTaskApi"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/tasks/system/{task_id}/cancel": {
+      "post": {
+        "tags": [
+          "tasks"
+        ],
+        "summary": "stops a pending or running task",
+        "operationId": "cancelTask",
+        "parameters": [
+          {
+            "name": "task_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Task Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/tasks/files/{file_id}": {
+      "get": {
+        "tags": [
+          "tasks"
+        ],
+        "summary": "downloads a file output of a task",
+        "operationId": "downloadTaskFile",
+        "parameters": [
+          {
+            "name": "file_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "File Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/tasks/{task_id}/files": {
+      "get": {
+        "tags": [
+          "tasks"
+        ],
+        "summary": "returns the file outputs of a task",
+        "operationId": "getTaskFiles",
+        "parameters": [
+          {
+            "name": "task_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Task Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/TaskFileApi"
+                  },
+                  "title": "Response Gettaskfiles"
                 }
               }
             }
@@ -878,6 +1004,24 @@
             },
             "type": "array",
             "title": "Files"
+          },
+          "extras": {
+            "anyOf": [
+              {
+                "type": "string",
+                "contentMediaType": "application/json",
+                "contentSchema": {
+                  "additionalProperties": {
+                    "$ref": "#/components/schemas/UploadExtras"
+                  },
+                  "type": "object"
+                }
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Extras"
           }
         },
         "type": "object",
@@ -945,13 +1089,11 @@
         "type": "string",
         "enum": [
           "6571002166dd3a7bf25bac89a6e4774c3ba9b2bed506f1639ebb5da1ddc3165b",
-          "55de364ec6b09b1c17c43044d63e61ef05fdac44afcd69c82b188070eb75e958",
           "b971a209faca6fd153aa64a906a3f03dd5a15666f95354be97c457e954d870bf"
         ],
         "title": "DefaultResource",
         "x-enum-varnames": [
           "DirectlyFollowsGraph",
-          "OCELMapping",
           "PetriNet"
         ]
       },
@@ -2070,33 +2212,61 @@
         "title": "SVGVis",
         "description": "SVG visualization.\n\nUse this visualization when you want full control over the rendered output\nby providing raw SVG markup.\n\nAttributes:\n    type: Fixed discriminator `\"svg\"`.\n    svg: SVG markup as a string."
       },
-      "SystemTaskSummary": {
+      "SystemTaskApi": {
         "properties": {
           "id": {
             "type": "string",
             "title": "Id"
           },
-          "state": {
-            "$ref": "#/components/schemas/TaskState"
-          },
           "name": {
             "type": "string",
             "title": "Name"
           },
-          "metadata": {
-            "additionalProperties": true,
-            "type": "object",
-            "title": "Metadata"
+          "file_name": {
+            "type": "string",
+            "title": "File Name"
+          },
+          "state": {
+            "$ref": "#/components/schemas/TaskState"
+          },
+          "created_at": {
+            "type": "string",
+            "title": "Created At"
+          },
+          "started_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Started At"
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished At"
           }
         },
         "type": "object",
         "required": [
           "id",
-          "state",
           "name",
-          "metadata"
+          "file_name",
+          "state",
+          "created_at",
+          "started_at",
+          "finished_at"
         ],
-        "title": "SystemTaskSummary"
+        "title": "SystemTaskApi"
       },
       "TableColumn": {
         "properties": {
@@ -2177,6 +2347,29 @@
         "title": "TableViz",
         "description": "Tabular visualization with typed columns and row data.\n\nRows are dictionaries keyed by `TableColumn.id`.\n\nAttributes:\n    type: Fixed discriminator `\"table\"`.\n    columns: Column definitions.\n    rows: List of row dicts."
       },
+      "TaskFileApi": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "created_at": {
+            "type": "string",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "created_at"
+        ],
+        "title": "TaskFileApi"
+      },
       "TaskState": {
         "type": "string",
         "enum": [
@@ -2212,6 +2405,40 @@
           "id"
         ],
         "title": "Transition"
+      },
+      "UploadExtras": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "xes",
+            "title": "Kind",
+            "default": "xes"
+          },
+          "object_type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Object Type"
+          },
+          "type_attribute": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Type Attribute"
+          }
+        },
+        "type": "object",
+        "title": "XesUploadExtras"
       },
       "ValidationError": {
         "properties": {

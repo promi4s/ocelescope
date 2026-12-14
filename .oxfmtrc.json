@@ -1,0 +1,7 @@
+{
+  "$schema": "./node_modules/oxfmt/configuration_schema.json",
+  "printWidth": 80,
+  "sortPackageJson": false,
+  "ignorePatterns": ["**/*openapi.json", "**/pnpm-lock.yaml"],
+  "overrides": [{ "files": ["*.css"], "options": { "printWidth": 60 } }]
+}

@@ -1,4 +1,3 @@
-/** One analysis on the dashboard: its parameters, and the chart they produce. */
 import {
   ActionIcon,
   Alert,
@@ -60,7 +59,6 @@ export const AnalysisCard = ({
   const configured = isConfigured(analysis, values);
   const setParam = (param: Param, value: Values[string]) => {
     const next = { ...stored, [param.name]: value };
-    // What a dependent parameter held may not exist under the new choice.
     for (const name of dependents(analysis, param)) next[name] = undefined;
     onChange(next);
   };
@@ -378,10 +376,6 @@ const CustomChartControls = ({
   );
 };
 
-/**
- * How one object's attributes changed. Every attribute keeps its own scale,
- * but all lines share the timeline and hover in one plot.
- */
 const Changes = ({
   analysis,
   values,
@@ -409,8 +403,6 @@ const Changes = ({
           attribute: string;
           value: string;
         }>;
-        // Every attribute is drawn against the object's whole lifetime, so
-        // the charts line up and a single reading keeps its place in time.
         const times = rows.map((row) => row.time).sort();
         const lifetime = [times[0], times[times.length - 1]] as const;
 

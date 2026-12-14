@@ -63,7 +63,13 @@
                       "$ref": "#/components/schemas/E2OCountFilter"
                     },
                     {
+                      "$ref": "#/components/schemas/A2OTRelationFilter"
+                    },
+                    {
                       "$ref": "#/components/schemas/O2OCountFilter"
+                    },
+                    {
+                      "$ref": "#/components/schemas/VariantFilter"
                     }
                   ],
                   "discriminator": {
@@ -75,7 +81,9 @@
                       "event_attribute": "#/components/schemas/EventAttributeFilter",
                       "object_attribute": "#/components/schemas/ObjectAttributeFilter",
                       "e2o_count": "#/components/schemas/E2OCountFilter",
-                      "o2o_count": "#/components/schemas/O2OCountFilter"
+                      "a2ot_relation": "#/components/schemas/A2OTRelationFilter",
+                      "o2o_count": "#/components/schemas/O2OCountFilter",
+                      "variant": "#/components/schemas/VariantFilter"
                     }
                   }
                 },
@@ -159,7 +167,13 @@
                         "$ref": "#/components/schemas/E2OCountFilter"
                       },
                       {
+                        "$ref": "#/components/schemas/A2OTRelationFilter"
+                      },
+                      {
                         "$ref": "#/components/schemas/O2OCountFilter"
+                      },
+                      {
+                        "$ref": "#/components/schemas/VariantFilter"
                       }
                     ],
                     "discriminator": {
@@ -171,7 +185,9 @@
                         "event_attribute": "#/components/schemas/EventAttributeFilter",
                         "object_attribute": "#/components/schemas/ObjectAttributeFilter",
                         "e2o_count": "#/components/schemas/E2OCountFilter",
-                        "o2o_count": "#/components/schemas/O2OCountFilter"
+                        "a2ot_relation": "#/components/schemas/A2OTRelationFilter",
+                        "o2o_count": "#/components/schemas/O2OCountFilter",
+                        "variant": "#/components/schemas/VariantFilter"
                       }
                     }
                   },
@@ -233,7 +249,13 @@
                       "$ref": "#/components/schemas/E2OCountFilter"
                     },
                     {
+                      "$ref": "#/components/schemas/A2OTRelationFilter"
+                    },
+                    {
                       "$ref": "#/components/schemas/O2OCountFilter"
+                    },
+                    {
+                      "$ref": "#/components/schemas/VariantFilter"
                     }
                   ],
                   "discriminator": {
@@ -245,7 +267,9 @@
                       "event_attribute": "#/components/schemas/EventAttributeFilter",
                       "object_attribute": "#/components/schemas/ObjectAttributeFilter",
                       "e2o_count": "#/components/schemas/E2OCountFilter",
-                      "o2o_count": "#/components/schemas/O2OCountFilter"
+                      "a2ot_relation": "#/components/schemas/A2OTRelationFilter",
+                      "o2o_count": "#/components/schemas/O2OCountFilter",
+                      "variant": "#/components/schemas/VariantFilter"
                     }
                   }
                 },
@@ -279,6 +303,97 @@
   },
   "components": {
     "schemas": {
+      "A2OTRelationAlternative": {
+        "properties": {
+          "source": {
+            "type": "string",
+            "title": "Source"
+          },
+          "target": {
+            "type": "string",
+            "title": "Target"
+          },
+          "range": {
+            "prefixItems": [
+              {
+                "anyOf": [
+                  {
+                    "type": "integer"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              {
+                "anyOf": [
+                  {
+                    "type": "integer"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            ],
+            "type": "array",
+            "maxItems": 2,
+            "minItems": 2,
+            "title": "Range"
+          },
+          "qualifier": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Qualifier"
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "include",
+              "exclude"
+            ],
+            "title": "Mode",
+            "default": "include"
+          }
+        },
+        "type": "object",
+        "required": [
+          "source",
+          "target",
+          "range"
+        ],
+        "title": "A2OTRelationAlternative"
+      },
+      "A2OTRelationFilter": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "a2ot_relation",
+            "title": "Type"
+          },
+          "filters": {
+            "items": {
+              "$ref": "#/components/schemas/A2OTRelationAlternative"
+            },
+            "type": "array",
+            "minItems": 1,
+            "title": "Filters"
+          }
+        },
+        "type": "object",
+        "required": [
+          "type",
+          "filters"
+        ],
+        "title": "A2OTRelationFilter",
+        "description": "Keep the objects that share an event of an activity with a given number of related objects of a type."
+      },
       "ActivityFilter": {
         "properties": {
           "event_types": {
@@ -311,6 +426,59 @@
         ],
         "title": "ActivityFilter",
         "description": "Keep (or exclude) events of the given activities."
+      },
+      "AttributeCondition": {
+        "properties": {
+          "condition": {
+            "anyOf": [
+              {
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/RangeCondition"
+                  },
+                  {
+                    "$ref": "#/components/schemas/TimeRangeCondition"
+                  },
+                  {
+                    "$ref": "#/components/schemas/ValuesCondition"
+                  },
+                  {
+                    "$ref": "#/components/schemas/PatternCondition"
+                  }
+                ],
+                "discriminator": {
+                  "propertyName": "kind",
+                  "mapping": {
+                    "pattern": "#/components/schemas/PatternCondition",
+                    "range": "#/components/schemas/RangeCondition",
+                    "time_range": "#/components/schemas/TimeRangeCondition",
+                    "values": "#/components/schemas/ValuesCondition"
+                  }
+                }
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Condition"
+          },
+          "negate": {
+            "type": "boolean",
+            "title": "Negate",
+            "default": false
+          },
+          "null": {
+            "type": "string",
+            "enum": [
+              "exclude",
+              "include"
+            ],
+            "title": "Null",
+            "default": "include"
+          }
+        },
+        "type": "object",
+        "title": "AttributeCondition"
       },
       "E2OCountFilter": {
         "properties": {
@@ -361,6 +529,15 @@
             ],
             "title": "Qualifier"
           },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "include",
+              "exclude"
+            ],
+            "title": "Mode",
+            "default": "include"
+          },
           "direction": {
             "type": "string",
             "enum": [
@@ -386,108 +563,13 @@
         "title": "E2OCountFilter",
         "description": "Keep events/objects by how many E2O relations of a given kind they have."
       },
-      "EventAttributeFilter": {
+      "EventAttributeAlternative": {
         "properties": {
-          "target_type": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Target Type"
-          },
-          "attribute": {
-            "type": "string",
-            "title": "Attribute"
-          },
-          "time_range": {
-            "anyOf": [
-              {
-                "prefixItems": [
-                  {
-                    "anyOf": [
-                      {
-                        "type": "string"
-                      },
-                      {
-                        "type": "null"
-                      }
-                    ]
-                  },
-                  {
-                    "anyOf": [
-                      {
-                        "type": "string"
-                      },
-                      {
-                        "type": "null"
-                      }
-                    ]
-                  }
-                ],
-                "type": "array",
-                "maxItems": 2,
-                "minItems": 2
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Time Range"
-          },
-          "number_range": {
-            "anyOf": [
-              {
-                "prefixItems": [
-                  {
-                    "anyOf": [
-                      {
-                        "type": "number"
-                      },
-                      {
-                        "type": "null"
-                      }
-                    ]
-                  },
-                  {
-                    "anyOf": [
-                      {
-                        "type": "number"
-                      },
-                      {
-                        "type": "null"
-                      }
-                    ]
-                  }
-                ],
-                "type": "array",
-                "maxItems": 2,
-                "minItems": 2
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Number Range"
-          },
-          "values": {
+          "target": {
             "anyOf": [
               {
                 "items": {
-                  "anyOf": [
-                    {
-                      "type": "string"
-                    },
-                    {
-                      "type": "integer"
-                    },
-                    {
-                      "type": "number"
-                    }
-                  ]
+                  "type": "string"
                 },
                 "type": "array"
               },
@@ -495,41 +577,53 @@
                 "type": "null"
               }
             ],
-            "title": "Values"
+            "title": "Target"
           },
-          "regex": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Regex"
+          "conditions": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/AttributeCondition"
+            },
+            "type": "object",
+            "title": "Conditions"
           },
           "mode": {
             "type": "string",
             "enum": [
-              "exclude",
-              "include"
+              "include",
+              "exclude"
             ],
             "title": "Mode",
             "default": "include"
-          },
-          "type": {
-            "type": "string",
-            "const": "event_attribute",
-            "title": "Type"
           }
         },
         "type": "object",
         "required": [
-          "attribute",
-          "type"
+          "conditions"
         ],
-        "title": "EventAttributeFilter",
-        "description": "Keep events whose attribute matches; activities without it are untouched."
+        "title": "EventAttributeAlternative"
+      },
+      "EventAttributeFilter": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "event_attribute",
+            "title": "Type"
+          },
+          "filters": {
+            "items": {
+              "$ref": "#/components/schemas/EventAttributeAlternative"
+            },
+            "type": "array",
+            "minItems": 1,
+            "title": "Filters"
+          }
+        },
+        "type": "object",
+        "required": [
+          "type",
+          "filters"
+        ],
+        "title": "EventAttributeFilter"
       },
       "HTTPValidationError": {
         "properties": {
@@ -593,6 +687,15 @@
             ],
             "title": "Qualifier"
           },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "include",
+              "exclude"
+            ],
+            "title": "Mode",
+            "default": "include"
+          },
           "direction": {
             "type": "string",
             "enum": [
@@ -618,108 +721,13 @@
         "title": "O2OCountFilter",
         "description": "Keep objects by how many O2O relations of a given kind they have."
       },
-      "ObjectAttributeFilter": {
+      "ObjectAttributeAlternative": {
         "properties": {
-          "target_type": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Target Type"
-          },
-          "attribute": {
-            "type": "string",
-            "title": "Attribute"
-          },
-          "time_range": {
-            "anyOf": [
-              {
-                "prefixItems": [
-                  {
-                    "anyOf": [
-                      {
-                        "type": "string"
-                      },
-                      {
-                        "type": "null"
-                      }
-                    ]
-                  },
-                  {
-                    "anyOf": [
-                      {
-                        "type": "string"
-                      },
-                      {
-                        "type": "null"
-                      }
-                    ]
-                  }
-                ],
-                "type": "array",
-                "maxItems": 2,
-                "minItems": 2
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Time Range"
-          },
-          "number_range": {
-            "anyOf": [
-              {
-                "prefixItems": [
-                  {
-                    "anyOf": [
-                      {
-                        "type": "number"
-                      },
-                      {
-                        "type": "null"
-                      }
-                    ]
-                  },
-                  {
-                    "anyOf": [
-                      {
-                        "type": "number"
-                      },
-                      {
-                        "type": "null"
-                      }
-                    ]
-                  }
-                ],
-                "type": "array",
-                "maxItems": 2,
-                "minItems": 2
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Number Range"
-          },
-          "values": {
+          "target": {
             "anyOf": [
               {
                 "items": {
-                  "anyOf": [
-                    {
-                      "type": "string"
-                    },
-                    {
-                      "type": "integer"
-                    },
-                    {
-                      "type": "number"
-                    }
-                  ]
+                  "type": "string"
                 },
                 "type": "array"
               },
@@ -727,41 +735,124 @@
                 "type": "null"
               }
             ],
-            "title": "Values"
+            "title": "Target"
           },
-          "regex": {
+          "conditions": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/ObjectAttributeCondition"
+            },
+            "type": "object",
+            "title": "Conditions"
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "include",
+              "exclude"
+            ],
+            "title": "Mode",
+            "default": "include"
+          }
+        },
+        "type": "object",
+        "required": [
+          "conditions"
+        ],
+        "title": "ObjectAttributeAlternative"
+      },
+      "ObjectAttributeCondition": {
+        "properties": {
+          "condition": {
             "anyOf": [
               {
-                "type": "string"
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/RangeCondition"
+                  },
+                  {
+                    "$ref": "#/components/schemas/TimeRangeCondition"
+                  },
+                  {
+                    "$ref": "#/components/schemas/ValuesCondition"
+                  },
+                  {
+                    "$ref": "#/components/schemas/PatternCondition"
+                  }
+                ],
+                "discriminator": {
+                  "propertyName": "kind",
+                  "mapping": {
+                    "pattern": "#/components/schemas/PatternCondition",
+                    "range": "#/components/schemas/RangeCondition",
+                    "time_range": "#/components/schemas/TimeRangeCondition",
+                    "values": "#/components/schemas/ValuesCondition"
+                  }
+                }
               },
               {
                 "type": "null"
               }
             ],
-            "title": "Regex"
+            "title": "Condition"
           },
-          "mode": {
+          "negate": {
+            "type": "boolean",
+            "title": "Negate",
+            "default": false
+          },
+          "null": {
             "type": "string",
             "enum": [
               "exclude",
               "include"
             ],
-            "title": "Mode",
+            "title": "Null",
             "default": "include"
           },
+          "value_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "first",
+                  "initial",
+                  "last"
+                ]
+              },
+              {
+                "type": "string",
+                "format": "date-time"
+              }
+            ],
+            "title": "Value At",
+            "default": "first"
+          }
+        },
+        "type": "object",
+        "title": "ObjectAttributeCondition"
+      },
+      "ObjectAttributeFilter": {
+        "properties": {
           "type": {
             "type": "string",
             "const": "object_attribute",
             "title": "Type"
+          },
+          "filters": {
+            "items": {
+              "$ref": "#/components/schemas/ObjectAttributeAlternative"
+            },
+            "type": "array",
+            "minItems": 1,
+            "title": "Filters"
           }
         },
         "type": "object",
         "required": [
-          "attribute",
-          "type"
+          "type",
+          "filters"
         ],
-        "title": "ObjectAttributeFilter",
-        "description": "Keep objects whose (static) attribute matches; types without it are untouched."
+        "title": "ObjectAttributeFilter"
       },
       "ObjectTypeFilter": {
         "properties": {
@@ -795,6 +886,68 @@
         ],
         "title": "ObjectTypeFilter",
         "description": "Keep (or exclude) objects of the given object types."
+      },
+      "PatternCondition": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "pattern",
+            "title": "Kind",
+            "default": "pattern"
+          },
+          "regex": {
+            "type": "string",
+            "title": "Regex"
+          }
+        },
+        "type": "object",
+        "required": [
+          "regex"
+        ],
+        "title": "PatternCondition"
+      },
+      "RangeCondition": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "range",
+            "title": "Kind",
+            "default": "range"
+          },
+          "range": {
+            "prefixItems": [
+              {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            ],
+            "type": "array",
+            "maxItems": 2,
+            "minItems": 2,
+            "title": "Range"
+          }
+        },
+        "type": "object",
+        "required": [
+          "range"
+        ],
+        "title": "RangeCondition"
       },
       "TimeFrameFilter": {
         "properties": {
@@ -849,6 +1002,49 @@
         "title": "TimeFrameFilter",
         "description": "Keep (or exclude) events whose timestamp falls in ``[start, end]``."
       },
+      "TimeRangeCondition": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "time_range",
+            "title": "Kind",
+            "default": "time_range"
+          },
+          "range": {
+            "prefixItems": [
+              {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            ],
+            "type": "array",
+            "maxItems": 2,
+            "minItems": 2,
+            "title": "Range"
+          }
+        },
+        "type": "object",
+        "required": [
+          "range"
+        ],
+        "title": "TimeRangeCondition"
+      },
       "ValidationError": {
         "properties": {
           "loc": {
@@ -888,6 +1084,80 @@
           "type"
         ],
         "title": "ValidationError"
+      },
+      "ValuesCondition": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "values",
+            "title": "Kind",
+            "default": "values"
+          },
+          "values": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "number"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Values"
+          }
+        },
+        "type": "object",
+        "required": [
+          "values"
+        ],
+        "title": "ValuesCondition"
+      },
+      "VariantFilter": {
+        "properties": {
+          "variants": {
+            "additionalProperties": {
+              "items": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "type": "array"
+            },
+            "type": "object",
+            "title": "Variants"
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "include",
+              "exclude"
+            ],
+            "title": "Mode",
+            "default": "include"
+          },
+          "include_related_objects": {
+            "type": "boolean",
+            "title": "Include Related Objects",
+            "default": false
+          },
+          "type": {
+            "type": "string",
+            "const": "variant",
+            "title": "Type"
+          }
+        },
+        "type": "object",
+        "required": [
+          "variants",
+          "type"
+        ],
+        "title": "VariantFilter"
       }
     }
   }

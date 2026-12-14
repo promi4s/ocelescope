@@ -22,12 +22,16 @@ class BaseManager:
     def __init__(self, ocel: OCEL):
         self._ocel = ocel
 
+    def _cursor(self) -> duckdb.DuckDBPyConnection:
+        cursor = self._ocel.con.cursor()
+        set_utc(cursor)
+        return cursor
+
     def _relation(
         self, sql: str, params: list[object] | None = None
     ) -> duckdb.DuckDBPyRelation:
         """A lazy relation for ``sql``, on its own DuckDB cursor."""
-        cursor = self._ocel.con.cursor()
-        set_utc(cursor)
+        cursor = self._cursor()
         return cursor.sql(sql, params=params) if params else cursor.sql(sql)
 
     def _column(self, sql: str, params: list[object] | None = None) -> list[Any]:

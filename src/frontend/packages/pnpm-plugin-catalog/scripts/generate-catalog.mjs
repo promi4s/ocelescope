@@ -1,5 +1,3 @@
-// Writes catalog.json: the workspace catalog plus every published
-// @ocelescope/* package pinned to its current version.
 import { execFileSync } from "node:child_process";
 import { writeFileSync } from "node:fs";
 

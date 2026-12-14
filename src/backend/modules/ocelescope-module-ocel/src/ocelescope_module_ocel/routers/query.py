@@ -50,7 +50,6 @@ def run_sql_query(ocel: ApiOcel, request: SqlQueryRequest) -> SqlQueryResult:
         relation = ocel.sql(request.sql, request.parameters)
         names = relation.columns
         types = relation.types
-        # One row past the cap tells us the query had more to give.
         records = relation.limit(request.max_rows + 1).fetchall()
     except duckdb.Error as error:
         raise HTTPException(status_code=400, detail=str(error)) from error

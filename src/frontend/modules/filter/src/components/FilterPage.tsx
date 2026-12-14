@@ -14,7 +14,6 @@ import {
   useSetFilter,
 } from "../api/base";
 import { useFilterView } from "../hooks/useView";
-import { CreateMappingAction } from "./CreateMappingAction";
 import { FILTER_KINDS } from "./FilterViews";
 
 const CLEANUP_NOTE =
@@ -36,7 +35,7 @@ const FilterPage = () => {
         queryClient.removeQueries({
           queryKey: getRegisterViewQueryKey(ocelId).slice(0, 2),
         });
-        refetch();
+        void refetch();
         await invalidate(["ocels"]);
       },
     },
@@ -63,9 +62,6 @@ const FilterPage = () => {
           }}
           actions={({ completeSteps, isDirty, reset }) => (
             <>
-              {completeSteps.length > 0 && (
-                <CreateMappingAction ocelId={ocelId} steps={completeSteps} />
-              )}
               {isDirty && (
                 <>
                   <Tooltip label="Apply">

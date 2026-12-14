@@ -7,10 +7,6 @@ export type Trace = Record<string, unknown>;
 
 type Click = { points: Array<{ label?: string; x?: unknown; y?: unknown }> };
 
-/**
- * The plot every chart draws on: r4pm's themed Plotly, with the parts that
- * should look the same everywhere - margins, legend, no mode bar - already set.
- */
 export const Plot = ({
   traces,
   layout,
@@ -21,7 +17,6 @@ export const Plot = ({
   traces: Trace[];
   layout?: Record<string, unknown>;
   legend?: boolean;
-  /** Which of a clicked point's fields names it; a horizontal bar reads `y`. */
   readName?: (point: Click["points"][number]) => string;
   onSelect?: SelectName;
 }) => (
@@ -59,7 +54,6 @@ export const Plot = ({
   />
 );
 
-/** An axis that keeps its labels on screen, named after its column. */
 export const axis = (
   title: string | undefined,
   range?: readonly [unknown, unknown],

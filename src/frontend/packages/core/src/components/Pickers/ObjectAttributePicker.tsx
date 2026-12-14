@@ -1,4 +1,4 @@
-import { useObjectAttributes, type ValueType } from "@ocelescope/api-base";
+import { useAttributeStats, type ValueType } from "@ocelescope/api-base";
 import { useMemo } from "react";
 import {
   attributeDefaults,
@@ -16,7 +16,6 @@ export type ObjectAttributePickerProps = OcelPickerProps<string> & {
   valueTypes?: readonly ValueType[];
 };
 
-/** The attributes objects carry, by name. */
 export const ObjectAttributePicker = ({
   objectType,
   valueTypes,
@@ -25,16 +24,17 @@ export const ObjectAttributePicker = ({
   ...picker
 }: ObjectAttributePickerProps) => {
   const id = useOcelId(ocelId);
-  const { data, isPending, error } = useObjectAttributes(
+  const { data, isPending, error } = useAttributeStats(
     id,
     {
+      entity_type: "objects",
       ocel_version: ocelVersion,
-      ...(objectType ? { names: [objectType] } : {}),
+      ...(objectType ? { entity_names: [objectType] } : {}),
     },
     { query: { enabled: id != null } },
   );
   const options = useMemo(
-    () => attributeOptions(data, valueTypes, (name) => name),
+    () => attributeOptions(data?.response, valueTypes, (name) => name),
     [data, valueTypes],
   );
 

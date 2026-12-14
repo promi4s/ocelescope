@@ -62,7 +62,7 @@ const PluginInput: React.FC<PluginInputProps> = ({
 
   const onSubmit = useCallback(() => {
     if (!method.configuration_schema || ref.current?.validateForm()) {
-      handleSubmit(({ input_resources, input }) =>
+      void handleSubmit(({ input_resources, input }) =>
         runPlugin({
           data: {
             input_resources: compact(input_resources),

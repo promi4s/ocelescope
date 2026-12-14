@@ -1,22 +1,22 @@
 /** Picking one value, or none. */
-export interface SingleSelection<T> {
+export type SingleSelection<T> = {
   multiple?: false;
   value: T | null | undefined;
   onChange: (value: T | undefined) => void;
-}
+};
 
 /** Picking any number of values. */
-export interface MultiSelection<T> {
+export type MultiSelection<T> = {
   multiple: true;
   value: readonly T[];
   onChange: (value: T[]) => void;
-}
+};
 
 /** What a picker picks. Single unless `multiple` is set. */
 export type Selection<T> = SingleSelection<T> | MultiSelection<T>;
 
 /** How a picker looks and reads, whatever it picks. */
-export interface PickerProps {
+export type PickerProps = {
   /**
    * `"dropdown"` (default) is a compact field that opens a searchable list,
    * for forms. `"list"` shows every choice at once, with frequency bars, for
@@ -40,29 +40,29 @@ export interface PickerProps {
   /** List only: the rail that drags a cut through the list, taking the top choices. */
   cutoff?: boolean;
   sort?: "count" | "name";
-}
+};
 
 /** Which OCEL a picker reads its choices from. */
-export interface OcelSource {
+export type OcelSource = {
   /** Defaults to the OCEL the app has selected. */
   ocelId?: string;
   /** The unfiltered log, for choices that must not shift under a filter. */
   ocelVersion?: "filtered" | "original";
   /** A view of the OCEL; takes precedence over `ocelVersion`. */
   viewId?: string;
-}
+};
 
 /** The props of a picker that reads its choices from an OCEL endpoint. */
 export type OcelPickerProps<T> = OcelSource & PickerProps & Selection<T>;
 
 /** How events of a type, or objects of a type, relate to objects of a type. */
-export interface Relation {
+export type Relation = {
   /** The event type (E2O) or object type (O2O) the relation starts from. */
   source: string;
   /** The object type it points to. */
   target: string;
   qualifier: string;
-}
+};
 
 /** An attribute of an activity's events, or of an object type's objects. */
 export type AttributeRef =

@@ -8,18 +8,23 @@ import {
   Popover,
   Scroller,
   Tabs,
+  Text,
 } from "@mantine/core";
 import { useDisclosure } from "@mantine/hooks";
-import { useObjectTypes, useObjectVariants } from "@ocelescope/api-base";
+import {
+  useExportVariantFlatLog,
+  useObjectTypes,
+  useObjectVariants,
+} from "@ocelescope/api-base";
 import {
   defineModuleRoute,
   useCurrentOcel,
-  useDownloadVariantFlatLog,
+  useDownloadTaskFiles,
 } from "@ocelescope/core";
 import type { TraceVariants } from "@r4pm/components";
 import { DownloadIcon, SearchIcon } from "lucide-react";
 import dynamic from "next/dynamic";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 
 const LogVariants = dynamic(
   () => import("@r4pm/components").then((m) => m.LogVariants),
@@ -29,14 +34,18 @@ const LogVariants = dynamic(
 const ObjectTypeVariants = ({
   ocelId,
   objectType,
+  downloadTaskFiles,
 }: {
   ocelId: string;
   objectType: string;
+  downloadTaskFiles: (taskId: string) => void;
 }) => {
   const { data, isPending } = useObjectVariants(ocelId, {
     object_type: objectType,
   });
-  const { download } = useDownloadVariantFlatLog();
+  const { mutate: exportVariantFlatLog } = useExportVariantFlatLog({
+    mutation: { onSuccess: downloadTaskFiles },
+  });
   const [selectedIndices, setSelectedIndices] = useState<number[]>([]);
 
   const variants = useMemo<TraceVariants | null>(() => {
@@ -73,7 +82,10 @@ const ObjectTypeVariants = ({
       return;
     }
 
-    download(ocelId, { object_type: objectType, variant_ids: variantIds });
+    exportVariantFlatLog({
+      ocelId,
+      params: { object_type: objectType, variant_ids: variantIds },
+    });
   };
 
   return (
@@ -114,25 +126,25 @@ const ObjectTypeVariants = ({
 
 const VariantsPage = () => {
   const { id } = useCurrentOcel();
+  const { downloadTaskFiles } = useDownloadTaskFiles();
   const { data: objectTypes } = useObjectTypes(id, undefined, {
     query: { enabled: !!id },
   });
 
-  const [activeTab, setActiveTab] = useState<string | null>(null);
+  const [pickedTab, setActiveTab] = useState<string | null>(null);
   const [searchOpened, { close: closeSearch, toggle: toggleSearch }] =
     useDisclosure(false);
 
-  useEffect(() => {
-    if (objectTypes && (!activeTab || !objectTypes?.includes(activeTab))) {
-      setActiveTab(objectTypes?.[0] ?? null);
-    }
-  }, [id, objectTypes, activeTab]);
+  const activeTab =
+    pickedTab !== null && objectTypes?.includes(pickedTab)
+      ? pickedTab
+      : objectTypes?.[0];
 
-  if (!activeTab || !objectTypes || !id) {
+  if (!objectTypes || !id) {
     return <LoadingOverlay visible />;
   }
 
-  return objectTypes.length > 0 ? (
+  return activeTab ? (
     <Tabs
       keepMounted={false}
       h="100%"
@@ -188,12 +200,18 @@ const VariantsPage = () => {
       </Group>
       {objectTypes.map((objectType) => (
         <Tabs.Panel key={objectType} value={objectType} flex={1} mih={0}>
-          <ObjectTypeVariants ocelId={id} objectType={objectType} />
+          <ObjectTypeVariants
+            ocelId={id}
+            objectType={objectType}
+            downloadTaskFiles={downloadTaskFiles}
+          />
         </Tabs.Panel>
       ))}
     </Tabs>
   ) : (
-    <ObjectTypeVariants ocelId={id} objectType={activeTab} />
+    <Text c="dimmed" p="md">
+      This log has no object types.
+    </Text>
   );
 };
 

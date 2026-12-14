@@ -1,58 +1,43 @@
-# deps
-node_modules
+# dependencies
 **/node_modules
-
-# next
-.next
-**/.next
-out
-**/out
-
-# build outputs
-build
-**/build
-coverage
-**/coverage
-
-# pnpm / tooling
-.pnpm-store
 **/.pnpm-store
-.pnpm-debug.log
-pnpm-debug.log
-
-# caches
-.turbo
-**/.turbo
-.cache
-**/.cache
-
-# VCS / editor / OS
-.git
-**/.git
-.DS_Store
-**/.DS_Store
-
-# logs
-npm-debug.log
-yarn-debug.log
-yarn-error.log
-
-# env / secrets (optional but usually wise)
-.env
-.env.*
-
-__pycache__
-**/.git
-**/.gitignore
-**/.vscode
-**/coverage
-# **/.env
-**/.env*.example
-**/.ssh
-Dockerfile
-.dockerignore
-README.md
-docker-compose.yml
-**/.DS_Store
+**/.venv
 **/venv
 **/env
+
+# build output and caches
+**/.next
+**/out
+**/build
+**/dist
+**/coverage
+**/*.tsbuildinfo
+**/.turbo
+**/.cache
+**/__pycache__
+**/.ruff_cache
+**/.pytest_cache
+
+# generated in the build from the committed openapi.json files
+src/frontend/**/src/api
+
+# not part of either image (the backend gets data/ as its own build context)
+.git
+.github
+.claude
+data
+docs
+notebooks
+scripts
+Dockerfile
+.dockerignore
+docker-compose.yml
+docker-bake.hcl
+README.md
+
+# logs, env and editor files
+**/*.log
+**/.env*
+**/.vscode
+**/.ssh
+**/.DS_Store

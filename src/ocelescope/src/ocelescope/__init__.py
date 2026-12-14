@@ -2,6 +2,7 @@ import matplotlib
 
 from ocelescope.ocel import (
     OCEL,
+    A2OTRelationFilter,
     BaseFilter,
     Clean,
     E2OCountFilter,
@@ -14,7 +15,9 @@ from ocelescope.ocel import (
     ObjectTypeFilter,
     ObjectTypeFrequencyFilter,
     OCELView,
+    OrFilter,
     TimeFrameFilter,
+    VariantFilter,
     ViewOperation,
 )
 from ocelescope.plugin import (
@@ -32,7 +35,7 @@ from ocelescope.plugin import (
 )
 from ocelescope.resource import (
     DirectlyFollowsGraph,
-    OCELMapping,
+    GenericTable,
     PetriNet,
     Resource,
     ResourceBase,
@@ -76,6 +79,7 @@ __all__ = [
     "RADIAL_GRAPH_LAYOUT",
     "SLIDER_FIELD",
     "SQL_FIELD",
+    "A2OTRelationFilter",
     "BaseFilter",
     "Clean",
     "DirectlyFollowsGraph",
@@ -86,6 +90,7 @@ __all__ = [
     "EventAttributeFilter",
     "EventTypeFilter",
     "EventTypeFrequencyFilter",
+    "GenericTable",
     "Graph",
     "GraphEdge",
     "GraphNode",
@@ -94,12 +99,12 @@ __all__ = [
     "LayoutConfig",
     "O2OCountFilter",
     "OCELAnnotation",
-    "OCELMapping",
     "OCELView",
     "ObjectAttributeFilter",
     "ObjectIdFilter",
     "ObjectTypeFilter",
     "ObjectTypeFrequencyFilter",
+    "OrFilter",
     "PetriNet",
     "Plotly",
     "Plugin",
@@ -114,6 +119,7 @@ __all__ = [
     "TableViz",
     "TabularResource",
     "TimeFrameFilter",
+    "VariantFilter",
     "ViewOperation",
     "Visualization",
     "generate_color_map",

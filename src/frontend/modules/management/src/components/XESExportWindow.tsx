@@ -1,12 +1,12 @@
 import { Button, Modal, Select, Stack } from "@mantine/core";
 import { useObjectCounts } from "@ocelescope/api-base";
-import { useDownloadFlatOCEL } from "@ocelescope/core";
 import { useState } from "react";
 
 export const XESExportWindow: React.FC<{
   ocelId?: string;
+  onExport: (ocelId: string, objectType: string) => void;
   onClose: () => void;
-}> = ({ ocelId, onClose }) => {
+}> = ({ ocelId, onExport, onClose }) => {
   const { data: objectCounts } = useObjectCounts(ocelId ?? "", undefined, {
     query: { enabled: !!ocelId },
   });
@@ -14,8 +14,6 @@ export const XESExportWindow: React.FC<{
   const [selectedObjectType, setSelectedObjectType] = useState<string | null>(
     null,
   );
-
-  const { download } = useDownloadFlatOCEL();
 
   return (
     <Modal opened={!!ocelId} centered onClose={onClose} title="XES Export">
@@ -33,7 +31,7 @@ export const XESExportWindow: React.FC<{
           disabled={!selectedObjectType}
           onClick={() => {
             if (ocelId && selectedObjectType) {
-              download(ocelId, { object_type_name: selectedObjectType });
+              onExport(ocelId, selectedObjectType);
               onClose();
             }
           }}
