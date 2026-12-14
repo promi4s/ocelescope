@@ -229,6 +229,8 @@ class TabularResource(ResourceBase):
             try:
                 table.validate(self._con)
             except TableNotFoundException:
+                if not table.schema:
+                    raise
                 self._con.sql(table.ddl)
 
     @property

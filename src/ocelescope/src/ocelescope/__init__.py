@@ -35,6 +35,7 @@ from ocelescope.plugin import (
 )
 from ocelescope.resource import (
     DirectlyFollowsGraph,
+    GenericTable,
     PetriNet,
     Resource,
     ResourceBase,
@@ -89,6 +90,7 @@ __all__ = [
     "EventAttributeFilter",
     "EventTypeFilter",
     "EventTypeFrequencyFilter",
+    "GenericTable",
     "Graph",
     "GraphEdge",
     "GraphNode",
