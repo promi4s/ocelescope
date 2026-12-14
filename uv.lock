@@ -1,5 +1,5 @@
 version = 1
-revision = 5
+revision = 3
 requires-python = ">=3.11"
 resolution-markers = [
     "python_full_version >= '3.14' and sys_platform == 'win32'",
@@ -559,6 +559,43 @@ wheels = [
     { url = "https://files.pythonhosted.org/packages/ef/a5/6f8099d9a5a02ddff89e5c85875df3465054845b0920fb0703fbdf8dd2ec/duckdb-1.5.6-cp314-cp314-manylinux_2_26_x86_64.manylinux_2_28_x86_64.whl", hash = "sha256:19c5e485e59613b8878d1670bcaa7a010f53c5a4da5ae8e08863e5e529ca6182", size = 21575132, upload-time = "2026-09-28T13:38:31.231Z" },
     { url = "https://files.pythonhosted.org/packages/9f/58/762f7159662d7859e201fa05ca29f306795daeabf84f3e087215a966b001/duckdb-1.5.6-cp314-cp314-win_amd64.whl", hash = "sha256:ebcbd09cd8578ab1093393e9b16289cda0e8f1791ac595bf00eb5bad75c3cf00", size = 13713963, upload-time = "2026-09-28T13:38:33.543Z" },
     { url = "https://files.pythonhosted.org/packages/46/69/64d165db322de13f5c3e75d377b6b9694df1821155ad1fa4b14b04601abc/duckdb-1.5.6-cp314-cp314-win_arm64.whl", hash = "sha256:820a8384faef11cd86068ea48c5da57ce2d8f1c7b3d2bdb9be3398317a7c3728", size = 14514368, upload-time = "2026-09-28T13:38:35.676Z" },
+]
+
+[[package]]
+name = "ebi-pm"
+version = "0.3.41"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "pm4py" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/c3/ed/aa603088350172742f91e60216447922056f1c839f1f97f02a48d5166ade/ebi_pm-0.3.41.tar.gz", hash = "sha256:953aa804986f19c5281f8e89beb3bd556b86d80f2d3f738a6b4a3dd62b4f0dc6", size = 343548, upload-time = "2026-12-11T21:46:37.239Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/0f/b8/9d89ea210d1b2bb4dcab97447a5cb1828a0a1d1a1206a370a9c2e17874a2/ebi_pm-0.3.41-cp314-cp314t-macosx_10_12_x86_64.whl", hash = "sha256:c10ae02421fe36b514dd8bb7320b0aafc94f16d6d05e397dad1493be0385449b", size = 6393898, upload-time = "2026-12-11T21:46:21.45Z" },
+    { url = "https://files.pythonhosted.org/packages/c0/26/f3f4616b377cec76c46e33de57efdb0ccb6179a9ce5f96264cd47d1cfae3/ebi_pm-0.3.41-cp314-cp314t-macosx_11_0_arm64.whl", hash = "sha256:d7823a715a1d0433fd81b43c35dea30734eff21c262e712e821dd28c6ed477d8", size = 5527245, upload-time = "2026-12-11T21:46:17.951Z" },
+    { url = "https://files.pythonhosted.org/packages/05/93/cb173d514c27ccd65e06c83667c3d96a9afdab01c28d34a8c64276279b65/ebi_pm-0.3.41-cp314-cp314t-manylinux2010_i686.manylinux_2_12_i686.whl", hash = "sha256:7b995067d7cb9c1125e031ae6e103701bfd4d1783341b244bec635805db7ab44", size = 7120618, upload-time = "2026-12-11T21:46:12.041Z" },
+    { url = "https://files.pythonhosted.org/packages/4e/39/82f44a1d315aff56b0efaace88d2a531367e6b0082bc507c68615bb02026/ebi_pm-0.3.41-cp314-cp314t-manylinux2014_aarch64.manylinux_2_17_aarch64.whl", hash = "sha256:b4d03d9f74fcb772c5eef3f8912f97eb52c75608af8cf132bd2cb2242a3e89b0", size = 5973174, upload-time = "2026-12-11T21:45:59.163Z" },
+    { url = "https://files.pythonhosted.org/packages/ff/d2/d95ab2eff06674564150b44e733f9fca0513422283207c321e9f0081346c/ebi_pm-0.3.41-cp314-cp314t-manylinux2014_armv7l.manylinux_2_17_armv7l.whl", hash = "sha256:792f00bf00f6929ff700be6b63fddc57e7264741e79999075ec1b8a796231610", size = 6443654, upload-time = "2026-12-11T21:46:02.314Z" },
+    { url = "https://files.pythonhosted.org/packages/cf/b1/bd4febc62256e74220269f85719194d2fed148e6fa8c4824745743b34ae3/ebi_pm-0.3.41-cp314-cp314t-manylinux2014_ppc64le.manylinux_2_17_ppc64le.whl", hash = "sha256:4d2547be44972ab46d16903129d3cd7b3c3852bf53bce1145a33f583489aa73b", size = 7263199, upload-time = "2026-12-11T21:46:05.44Z" },
+    { url = "https://files.pythonhosted.org/packages/d0/3e/5f8750f016094cfc5c9afd11aead7deb7ab0ef67a54854ae56eb20ba50df/ebi_pm-0.3.41-cp314-cp314t-manylinux2014_s390x.manylinux_2_17_s390x.whl", hash = "sha256:71bca1a846665864bbe3f8f68d4bd899508a642d0aff2a7d29b20f71ccbb4a1a", size = 7361106, upload-time = "2026-12-11T21:46:08.575Z" },
+    { url = "https://files.pythonhosted.org/packages/71/4e/97aff29ba728a4bc54180ce1eac5ccb942f44c6d28a0b172c565da7dbc54/ebi_pm-0.3.41-cp314-cp314t-manylinux2014_x86_64.manylinux_2_17_x86_64.whl", hash = "sha256:78abce021a71468cea80d826f8ece9c1b3e0c10acfeaae2005df239f6289d1b5", size = 6665996, upload-time = "2026-12-11T21:46:15.025Z" },
+    { url = "https://files.pythonhosted.org/packages/ff/bb/d019a0d696bdf6f6b69a5c5a14fae5d819f08c56b540faf16c607163e7a7/ebi_pm-0.3.41-cp314-cp314t-musllinux_1_2_aarch64.whl", hash = "sha256:2439236027401b643c39b524861e461876dca3ccd4ed45c9ad2c0418abdd0e33", size = 6142341, upload-time = "2026-12-11T21:46:24.388Z" },
+    { url = "https://files.pythonhosted.org/packages/52/24/a28d20a09866b7226304700455a285874890a05285fefcb42d07a57793ae/ebi_pm-0.3.41-cp314-cp314t-musllinux_1_2_armv7l.whl", hash = "sha256:dbb02306495b7d2fa252c653a5291096100e6b094167e177fa76b667356bd17b", size = 6715836, upload-time = "2026-12-11T21:46:27.289Z" },
+    { url = "https://files.pythonhosted.org/packages/90/ae/1d4c06f2c9b20db35c63d89a2b75a1bbac9179dffd51e375657dc4675f25/ebi_pm-0.3.41-cp314-cp314t-musllinux_1_2_i686.whl", hash = "sha256:186b07f0181fd1818a42f3b6bfc0a18e3c350f25e96e1eff77abde6fc3ed7a44", size = 7091131, upload-time = "2026-12-11T21:46:30.953Z" },
+    { url = "https://files.pythonhosted.org/packages/f8/06/07f9378d6accaa35bfdc4779695f9198030a4080bce7dea3073d08f1669f/ebi_pm-0.3.41-cp314-cp314t-musllinux_1_2_x86_64.whl", hash = "sha256:8c6d9e5f50981a33c1cda5b2a6346650342a163e1a7dd70f003587fb2a4151b4", size = 6892550, upload-time = "2026-12-11T21:46:34.309Z" },
+    { url = "https://files.pythonhosted.org/packages/d5/de/e47e3160908deaa5a2c4f87c7be244ce55ddf71a7fde9848cd2939d681e5/ebi_pm-0.3.41-cp314-cp314t-win_amd64.whl", hash = "sha256:1596e13bd2f274e10226a1aee220cb175769dd35a0824bea907228b9cf5594c6", size = 6436681, upload-time = "2026-12-11T21:46:38.649Z" },
+    { url = "https://files.pythonhosted.org/packages/91/e9/59591b3861259f40499c811a9dc5ab61c3010fbac814cd2835adb6b60a84/ebi_pm-0.3.41-cp37-abi3-macosx_10_12_x86_64.whl", hash = "sha256:8775092aee19a68ef3bf602b3d5b6eae432472e4322fd5635d960f897ab2dd28", size = 6387777, upload-time = "2026-12-11T21:46:23.046Z" },
+    { url = "https://files.pythonhosted.org/packages/64/8e/79069a491d2d5ca9b2e3c453a3093b14f3e810b570bc8284a2d044be305c/ebi_pm-0.3.41-cp37-abi3-macosx_11_0_arm64.whl", hash = "sha256:863ef4722ca3fad55c89d52372686be4ed26f47891d19842a29f836152198ef9", size = 5551520, upload-time = "2026-12-11T21:46:19.664Z" },
+    { url = "https://files.pythonhosted.org/packages/e6/dc/d7988eaa7059c78770461a14dc1c5cbc47a3b646b4b92c96320427827447/ebi_pm-0.3.41-cp37-abi3-manylinux2010_i686.manylinux_2_12_i686.whl", hash = "sha256:05e9d729d7b7a0bd136453fb6a1c0db11f9806f3526ac3f56b82e07462f7d7d3", size = 7122308, upload-time = "2026-12-11T21:46:13.596Z" },
+    { url = "https://files.pythonhosted.org/packages/6d/bb/4bda2b55186a4d533fc625b357dc130f299015d9575f160941690f28b211/ebi_pm-0.3.41-cp37-abi3-manylinux2014_aarch64.manylinux_2_17_aarch64.whl", hash = "sha256:41f75af92e019adb2e36a39c605d39458b876e5fb8991d8da00e626ef655a1b0", size = 5977527, upload-time = "2026-12-11T21:46:00.673Z" },
+    { url = "https://files.pythonhosted.org/packages/73/b1/fab85654265fdc813d9be5c4ff34333e6cdf6835772911010160ab84759f/ebi_pm-0.3.41-cp37-abi3-manylinux2014_armv7l.manylinux_2_17_armv7l.whl", hash = "sha256:89a3982158af5f9dc6557fd556ef3327164c1d219738ad34de5649b746124eba", size = 6451370, upload-time = "2026-12-11T21:46:03.818Z" },
+    { url = "https://files.pythonhosted.org/packages/c9/ec/d3b7df89fa22a6c87019aa41d1dab10072d326fc6c5eb26ea872f9cf4fe2/ebi_pm-0.3.41-cp37-abi3-manylinux2014_ppc64le.manylinux_2_17_ppc64le.whl", hash = "sha256:36631f38ca58f89f8d09c7c77c7dacd3a81f5a7c97ba93fe0ac00451a8414beb", size = 7279971, upload-time = "2026-12-11T21:46:07.135Z" },
+    { url = "https://files.pythonhosted.org/packages/12/51/1b2372829b1c28a1b7848603968611c2aa1c885cd954fc01c9ad663636a5/ebi_pm-0.3.41-cp37-abi3-manylinux2014_s390x.manylinux_2_17_s390x.whl", hash = "sha256:188dc76cee0d23b14cedc5b49fce2a6fa874ec2c6d82cb2abbd00b6a0a50c698", size = 7372522, upload-time = "2026-12-11T21:46:10.264Z" },
+    { url = "https://files.pythonhosted.org/packages/74/a3/8339ba8dd10bb0c34b900e86d988d023ede9803f29d110bb4999f1cd3c5d/ebi_pm-0.3.41-cp37-abi3-manylinux2014_x86_64.manylinux_2_17_x86_64.whl", hash = "sha256:a08373a3c41a53a3dfd33f6021b8b7d1735f048a470777405fca0bee9d9b8d70", size = 6674755, upload-time = "2026-12-11T21:46:16.535Z" },
+    { url = "https://files.pythonhosted.org/packages/55/6d/cb818961e547bbe2934439f61b95eea15fad54e48103644527db720aeceb/ebi_pm-0.3.41-cp37-abi3-musllinux_1_2_aarch64.whl", hash = "sha256:8f01d34529a9f0bd58b9ed67e4c3474d06aa905f4d0f09e3d31517923991388f", size = 6154604, upload-time = "2026-12-11T21:46:25.841Z" },
+    { url = "https://files.pythonhosted.org/packages/d4/55/1901eecf7e32113bdc6cd472cf696fbfa4fd7d6cfdf5276228d7e706efcd/ebi_pm-0.3.41-cp37-abi3-musllinux_1_2_armv7l.whl", hash = "sha256:f709451d34341cc439e3f4930e07d2aca68c5de31e00132d6b347cecee7d8d89", size = 6724066, upload-time = "2026-12-11T21:46:28.687Z" },
+    { url = "https://files.pythonhosted.org/packages/93/dc/4e7582b10e80188987ef39fa2f6f35d4859b2d341378c57adc7804fae2d4/ebi_pm-0.3.41-cp37-abi3-musllinux_1_2_i686.whl", hash = "sha256:a8f464a35074ee9f24065d6be8a89d32d04d2ca8601a85f04bd9b930af143b99", size = 7106629, upload-time = "2026-12-11T21:46:32.79Z" },
+    { url = "https://files.pythonhosted.org/packages/66/fc/8f10ce1d79996c5b3cf2ebad5081827422053aaee0b27fe1af58b86d8bfb/ebi_pm-0.3.41-cp37-abi3-musllinux_1_2_x86_64.whl", hash = "sha256:74614ca34dae4fd89f73349c43e829794471198be1efe4b60f786adc751609d7", size = 6898602, upload-time = "2026-12-11T21:46:35.835Z" },
+    { url = "https://files.pythonhosted.org/packages/3a/86/26ce8d20d513302fe808287b1103e3e6e770ba90fdee137bc0f439f99c6a/ebi_pm-0.3.41-cp37-abi3-win_amd64.whl", hash = "sha256:b43e533d1fce5815e71ba6e09dd732d642d4837d9f097fedf12811b86deb7fa3", size = 6422933, upload-time = "2026-12-11T21:46:40.229Z" },
 ]
 
 [[package]]
@@ -2128,6 +2165,7 @@ version = "0.13.0"
 source = { editable = "src/ocelescope" }
 dependencies = [
     { name = "duckdb" },
+    { name = "ebi-pm" },
     { name = "graphviz" },
     { name = "ijson" },
     { name = "lxml" },
@@ -2161,6 +2199,7 @@ dev = [
 [package.metadata]
 requires-dist = [
     { name = "duckdb", specifier = ">=1.5.4,<2" },
+    { name = "ebi-pm", specifier = ">=0.3.41" },
     { name = "graphviz", specifier = ">=0.21" },
     { name = "ijson", specifier = ">=3.5.0" },
     { name = "lxml", specifier = ">=6.1.1" },

@@ -15,6 +15,7 @@ from ocelescope.ocel.filter import (
     TimeFrameFilter,
     VariantFilter,
 )
+from ocelescope.ocel.util import to_pm4py_discovery_log
 from ocelescope.ocel.view import Clean, OCELView, Step, ViewOperation
 
 __all__ = [
@@ -37,4 +38,5 @@ __all__ = [
     "TimeFrameFilter",
     "VariantFilter",
     "ViewOperation",
+    "to_pm4py_discovery_log",
 ]
