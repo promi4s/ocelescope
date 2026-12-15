@@ -4,10 +4,12 @@ import json
 import shutil
 import tempfile
 from collections.abc import Generator
-from contextlib import AbstractContextManager, contextmanager
+from contextlib import contextmanager
 from pathlib import Path
-from typing import Any, ClassVar, Self, TypeVar, cast, overload
+from typing import Any, ClassVar, Self, TypeVar, cast
 from uuid import uuid4
+
+from typing_extensions import TypeVar as DefaultTypeVar
 
 from ocelescope import OCEL, ResourceBase
 from ocelescope_backend.app.internal.artifacts import (
@@ -23,7 +25,7 @@ from ocelescope_backend.app.internal.tasks.inputs import OcelInput, ResourceInpu
 from ocelescope_backend.app.sse_manager import InvalidationRequest, Route, sse_manager
 
 A = TypeVar("A", bound=Artifact)
-R = TypeVar("R", bound=ResourceBase)
+R = DefaultTypeVar("R", bound=ResourceBase, default=ResourceBase)
 
 ROUTES: dict[str, Route] = {"ocel": "ocels", "resource": "resources"}
 
@@ -224,20 +226,16 @@ class Session:
 
     def _resource_class(
         self, store: ResourceArtifact, resource_class: type[R] | None
-    ) -> type[R | ResourceBase]:
+    ) -> type[R]:
         if resource_class is None:
-            return resource_registry.get_resource_class(store.schema_hash)
+            return cast(
+                type[R], resource_registry.get_resource_class(store.schema_hash)
+            )
         if store.schema_hash != resource_class.get_schema_hash():
             raise BadRequest(f"Resource is not a {resource_class.__name__}.")
         return resource_class
 
-    @overload
-    def load_resource(self, id: str) -> ResourceBase: ...
-    @overload
-    def load_resource(self, id: str, resource_class: type[R]) -> R: ...
-    def load_resource(
-        self, id: str, resource_class: type[R] | None = None
-    ) -> R | ResourceBase:
+    def load_resource(self, id: str, resource_class: type[R] | None = None) -> R:
         """An in-memory copy of the stored resource the caller may modify.
 
         ``resource_class`` defaults to the class registered for its schema hash.
@@ -251,28 +249,17 @@ class Session:
             store.path, resolve=resource_registry.get_resource_class
         )
 
-    @overload
-    def open_resource(self, id: str) -> AbstractContextManager[ResourceBase]: ...
-    @overload
-    def open_resource(
-        self, id: str, resource_class: type[R]
-    ) -> AbstractContextManager[R]: ...
+    @contextmanager
     def open_resource(
         self, id: str, resource_class: type[R] | None = None
-    ) -> AbstractContextManager[R | ResourceBase]:
+    ) -> Generator[R]:
         """A read-only view on the stored resource, valid for the block.
 
         Raises:
             NotFound: If there is no resource with ``id``.
             BadRequest: If the resource is not a ``resource_class``.
         """
-        return self.open_store(self.get_resource(id), resource_class)
-
-    @contextmanager
-    def open_store(
-        self, store: ResourceArtifact, resource_class: type[R] | None = None
-    ) -> Generator[R | ResourceBase]:
-        """A read-only view on a dumped resource, valid for the block."""
+        store = self.get_resource(id)
         with self._resource_class(store, resource_class).open(
             store.path, resolve=resource_registry.get_resource_class
         ) as resource:
