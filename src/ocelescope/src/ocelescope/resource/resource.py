@@ -8,7 +8,13 @@ import orjson
 from pydantic import BaseModel, computed_field
 from pydantic_core import to_json
 
-from ocelescope.resource.base import ResourceBase, ResourceMeta, ResourceResolver
+from ocelescope.resource.base import (
+    EXCHANGE_SUFFIX,
+    ResourceBase,
+    ResourceMeta,
+    ResourceResolver,
+)
+from ocelescope.resource.export import export
 
 
 class Resource(BaseModel, ResourceBase):
@@ -41,8 +47,9 @@ class Resource(BaseModel, ResourceBase):
 
         return cls.from_data(data, resolve)
 
-    def write(self, path: str | Path) -> Path:
-        return self.dump(self.exchange_path(path))
+    @export(suffix=EXCHANGE_SUFFIX, label="Ocelescope")
+    def to_ocelescope(self, path: Path) -> Path:
+        return self.dump(path)
 
     @classmethod
     def detect_schema_hash(cls, path: Path) -> str | None:

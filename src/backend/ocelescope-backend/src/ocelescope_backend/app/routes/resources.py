@@ -72,18 +72,15 @@ def download_resource(session: ApiSession, resource_id: str) -> TempFileResponse
 def download_resource_as_pnml(
     session: ApiSession, resource_id: str
 ) -> TempFileResponse:
-    import pm4py
-
     resource = session.get_resource(id=resource_id)
-    with session.open_resource(resource_id, PetriNet) as petri_net:
-        pm4py_net, initial_marking, final_marking = petri_net.to_pm4py()
-
     file_response = TempFileResponse(
         prefix=resource.name,
         suffix=".pnml",
         filename=f"{resource.name}.pnml",
     )
-    pm4py.write_pnml(pm4py_net, initial_marking, final_marking, file_response.tmp_path)
+
+    with session.open_resource(resource_id, PetriNet) as petri_net:
+        petri_net.write(file_response.tmp_path)
 
     return file_response
 

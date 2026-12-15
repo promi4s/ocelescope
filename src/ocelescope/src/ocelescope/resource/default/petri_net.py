@@ -1,5 +1,6 @@
 from collections import Counter, defaultdict
 from enum import Enum
+from pathlib import Path
 from typing import TYPE_CHECKING, Any
 from uuid import UUID
 
@@ -10,6 +11,7 @@ if TYPE_CHECKING:
     from pm4py.objects.petri_net.obj import Marking as Pm4pyMarking
     from pm4py.objects.petri_net.obj import PetriNet as Pm4pyPetriNet
 
+from ocelescope.resource.export import export
 from ocelescope.resource.resource import Annotated, Resource
 from ocelescope.visualization.default.graph import (
     DIRECTED_ELK_GRAPH_LAYOUT,
@@ -466,6 +468,13 @@ class PetriNet(Resource):
         pnet.final_marking = Marking({place.name: 1 for place in ocpn.final_marking})
 
         return pnet
+
+    @export(suffix=".pnml", label="PNML")
+    def to_pnml(self, path: Path) -> Path:
+        import pm4py
+
+        pm4py.write_pnml(*self.to_pm4py(), str(path))
+        return path
 
     def to_pm4py(
         self,

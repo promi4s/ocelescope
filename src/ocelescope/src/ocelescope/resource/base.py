@@ -5,6 +5,7 @@ from typing import ClassVar, Self
 
 from pydantic import BaseModel
 
+from ocelescope.resource.export import ExportMethod
 from ocelescope.visualization.visualization import Visualization
 
 EXCHANGE_SUFFIX = ".ocelescope"
@@ -66,10 +67,6 @@ class ResourceBase(ABC):
         """
         return cls.load(path, resolve)
 
-    @abstractmethod
-    def write(self, path: str | Path) -> Path:
-        """Write the ``.ocelescope`` exchange format to ``path``."""
-
     @classmethod
     @abstractmethod
     def read(cls, path: str | Path, resolve: ResourceResolver | None = None) -> Self:
@@ -98,12 +95,38 @@ class ResourceBase(ABC):
 
         raise ValueError(f"{path.name} is not an Ocelescope resource file")
 
-    @staticmethod
-    def exchange_path(path: str | Path) -> Path:
+    @classmethod
+    def export_methods(cls) -> dict[str, ExportMethod]:
+        """The download formats of this class by suffix, from its ``@export`` methods."""
+        members = {
+            name: member
+            for base in reversed(cls.__mro__)
+            for name, member in vars(base).items()
+        }
+        return {
+            meta.suffix: meta
+            for member in members.values()
+            if isinstance(meta := getattr(member, "__export__", None), ExportMethod)
+        }
+
+    def write(self, path: str | Path, format: str | None = None) -> Path:
+        """Write the resource to ``path`` with the ``@export`` method for ``format``.
+
+        ``format`` is a suffix such as ``".pnml"``. It defaults to the suffix of
+        ``path``, or to the ``.ocelescope`` exchange format if ``path`` has none.
+        If ``path`` does not end in it, it is appended.
+
+        Raises:
+            ValueError: If the class has no export method for the suffix.
+        """
         path = Path(path)
-        if path.suffix != EXCHANGE_SUFFIX:
-            path = path.with_name(path.name + EXCHANGE_SUFFIX)
-        return path
+        suffix = format or path.suffix or EXCHANGE_SUFFIX
+        export = self.export_methods().get(suffix)
+        if export is None:
+            raise ValueError(f"{type(self).__name__} cannot be exported as {suffix!r}")
+        if path.suffix != suffix:
+            path = path.with_name(path.name + suffix)
+        return export.method(self, path)
 
     def close(self) -> None:
         """Release what :meth:`open` holds on to; a no-op by default."""
