@@ -7,6 +7,7 @@ from pathlib import Path
 from typing import Any, ClassVar, Literal, Self, overload
 
 import duckdb
+import xlsxwriter
 from duckdb import (
     CatalogException,
     DuckDBPyConnection,
@@ -17,10 +18,12 @@ from duckdb.sqltypes import DuckDBPyType
 from pydantic_core import to_json
 
 from ocelescope.resource.base import (
+    EXCHANGE_SUFFIX,
     ResourceBase,
     ResourceMeta,
     ResourceResolver,
 )
+from ocelescope.resource.export import export
 from ocelescope.util.sql import ident, literal
 
 COLUMN_TYPE = Literal[
@@ -57,6 +60,7 @@ FLOAT_DUCKDB_TYPES = {"float", "double", "decimal"}
 
 MANIFEST_FILE = "manifest.json"
 SET_VIEW = "_ocelescope_set"
+MAX_SHEET_NAME = 31
 
 
 def _to_column_type(duckdb_type: DuckDBPyType) -> COLUMN_TYPE:
@@ -281,10 +285,9 @@ class TabularResource(ResourceBase):
             self.con.sql("DETACH _save")
         return path
 
-    def write(self, path: str | Path) -> Path:
+    @export(suffix=EXCHANGE_SUFFIX, label="Ocelescope")
+    def to_ocelescope(self, path: Path) -> Path:
         """Write the exchange format: a single zip file with ``manifest.json`` + ``<table>.parquet``."""
-        path = self.exchange_path(path)
-
         with tempfile.TemporaryDirectory() as tmp, zipfile.ZipFile(path, "w") as zf:
             for name in self.tables:
                 file = Path(tmp) / f"{name}.parquet"
@@ -339,3 +342,29 @@ class TabularResource(ResourceBase):
 
     def close(self) -> None:
         self._con.close()
+
+    @export(suffix=".csv", label="CSV")
+    def to_csv(self, path: Path) -> Path:
+        """One ``.csv`` for a single table, else a ``.zip`` with one ``.csv`` per table."""
+        if len(self.tables) == 1:
+            [name] = self.tables
+            self.con.table(name).to_csv(str(path))
+            return path
+
+        target = path.with_suffix(".zip")
+        with tempfile.TemporaryDirectory() as tmp, zipfile.ZipFile(target, "w") as zf:
+            for name in self.tables:
+                file = Path(tmp) / f"{name}.csv"
+                self.con.table(name).to_csv(str(file))
+                zf.write(file, file.name)
+        return target
+
+    @export(suffix=".xlsx", label="Excel")
+    def to_xlsx(self, path: Path) -> Path:
+        """One workbook with a sheet per table."""
+        with xlsxwriter.Workbook(str(path), {"remove_timezone": True}) as workbook:
+            for name in self.tables:
+                self.con.table(name).pl().write_excel(
+                    workbook, worksheet=name[:MAX_SHEET_NAME]
+                )
+        return path

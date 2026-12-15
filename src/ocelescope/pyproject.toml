@@ -28,6 +28,7 @@ dependencies = [
   "pyarrow>=24.0.0",
   "pydantic>=2.11.7",
   "r4pm-full[polars]>=0.7.1,<0.8",
+  "xlsxwriter>=3.3.6",
 ]
 
 [project.urls]

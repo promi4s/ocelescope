@@ -35,12 +35,14 @@ from ocelescope.plugin import (
 )
 from ocelescope.resource import (
     DirectlyFollowsGraph,
+    ExportMethod,
     GenericTable,
     PetriNet,
     Resource,
     ResourceBase,
     Table,
     TabularResource,
+    export,
 )
 from ocelescope.visualization import (
     DIRECTED_ELK_GRAPH_LAYOUT,
@@ -90,6 +92,7 @@ __all__ = [
     "EventAttributeFilter",
     "EventTypeFilter",
     "EventTypeFrequencyFilter",
+    "ExportMethod",
     "GenericTable",
     "Graph",
     "GraphEdge",
@@ -122,6 +125,7 @@ __all__ = [
     "VariantFilter",
     "ViewOperation",
     "Visualization",
+    "export",
     "generate_color_map",
     "plugin_method",
 ]
