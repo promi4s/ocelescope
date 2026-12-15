@@ -199,6 +199,9 @@ catalogs:
     '@floating-ui/react':
       specifier: ^0.27.18
       version: 0.27.20
+    '@grkmr/freeflow':
+      specifier: ^0.3.0
+      version: 0.3.0
     '@hpcc-js/wasm-graphviz':
       specifier: ^1.30.0
       version: 1.30.0
@@ -301,9 +304,6 @@ catalogs:
     echarts-for-react:
       specifier: ^3.0.6
       version: 3.1.0
-    elkjs:
-      specifier: ^0.12.0
-      version: 0.12.2
     embla-carousel:
       specifier: ^8.6.0
       version: 8.6.0
@@ -1031,6 +1031,9 @@ importers:
       '@dnd-kit/utilities':
         specifier: 'catalog:'
         version: 3.2.2(react@19.3.1)
+      '@grkmr/freeflow':
+        specifier: 'catalog:'
+        version: 0.3.0(@xyflow/react@12.12.1)(react-dom@19.3.1)(react@19.3.1)
       '@mantine/core':
         specifier: 'catalog:'
         version: 9.8.3(@mantine/hooks@9.8.3)(@types/react@19.3.3)(react-dom@19.3.1)(react@19.3.1)
@@ -1224,6 +1227,9 @@ importers:
       '@floating-ui/react':
         specifier: 'catalog:'
         version: 0.27.20(react-dom@19.3.1)(react@19.3.1)
+      '@grkmr/freeflow':
+        specifier: 'catalog:'
+        version: 0.3.0(@xyflow/react@12.12.1)(react-dom@19.3.1)(react@19.3.1)
       '@hpcc-js/wasm-graphviz':
         specifier: 'catalog:'
         version: 1.30.0
@@ -1245,9 +1251,6 @@ importers:
       dayjs:
         specifier: 'catalog:'
         version: 1.11.23
-      elkjs:
-        specifier: 'catalog:'
-        version: 0.12.2
       file-saver:
         specifier: 'catalog:'
         version: 2.0.5
@@ -1803,8 +1806,18 @@ packages:
   '@floating-ui/utils@0.2.12':
     resolution: {integrity: sha512-HpCo8tmWzLVad5s2d19EhAz5zqrrQ6s69qd6moPMQvkOuSwDT1YgRfWSVuc4ennqrgv3OHppiOGMQ7oC13yIww==}
 
+  '@grkmr/freeflow@0.3.0':
+    resolution: {integrity: sha512-7Cz8X6LYDjU980x3B518l7Z7q4ecPFGcZ67Tbc59rnTlOrx5O3i697VAbtFrRAALUe85Mz3dU23c/pGp/8r1tQ==}
+    peerDependencies:
+      '@xyflow/react': ^12.10.0 || ^13.0.3
+      react: ^19.2.0
+      react-dom: ^19.2.0
+
   '@hpcc-js/wasm-graphviz@1.30.0':
     resolution: {integrity: sha512-T20IKosOZuex2qV049fQokVJy2MWv8w9Md5V/4mRKCXDf49fBCR50VD1yBlPYHaQlHPsFGRdqXN//r59vZliWQ==}
+
+  '@hpcc-js/wasm-graphviz@1.32.1':
+    resolution: {integrity: sha512-n3PfxUOhPbk1SDDuw1iMqI1+99B2AsYcn5i5kWJkvLgmEdjm00oe85pBQNr/7BlZQAaVBoeynuaUGD3+s2NVVg==}
 
   '@img/colour@1.1.0':
     resolution: {integrity: sha512-Td76q7j57o/tLVdgS746cYARfSyxk8iEfRxewL9h4OMzYhbW4TAcppl0mT4eyqXddh6L/jwoM75mo7ixa/pCeQ==}
@@ -4729,6 +4742,9 @@ packages:
   graceful-fs@4.2.12:
     resolution: {integrity: sha512-iuyGF2E4oafQfPsRrG2wtY2ILupMhvtdrhzrxB+0VcjsPpSPttpfYdjnGFGsTi5MaJFjI1jOKHPQ6UTbTj9TAw==}
 
+  graphlay@0.5.0:
+    resolution: {integrity: sha512-E41K8P70ljdzxAQ1Ly8Ev3sPMIdRnQgrZDBIemFhMm2oIzIgAGMBAT4bdBPq0aURXMk0+QQfMmiGS50l5SSwEg==}
+
   has-hover@1.0.1:
     resolution: {integrity: sha512-0G6w7LnlcpyDzpeGUTuT0CEw05+QlMuGVk1IHNAlHrGJITGodjZu3x8BNDUMfKJSZXNB2ZAclqc1bvrd+uUpfg==}
 
@@ -6362,7 +6378,18 @@ snapshots:
 
   '@floating-ui/utils@0.2.12': {}
 
+  '@grkmr/freeflow@0.3.0(@xyflow/react@12.12.1)(react-dom@19.3.1)(react@19.3.1)':
+    dependencies:
+      '@hpcc-js/wasm-graphviz': 1.32.1
+      '@xyflow/react': 12.12.1(@types/react-dom@19.3.0)(@types/react@19.3.3)(react-dom@19.3.1)(react@19.3.1)
+      elkjs: 0.12.2
+      graphlay: 0.5.0
+      react: 19.3.1
+      react-dom: 19.3.1(react@19.3.1)
+
   '@hpcc-js/wasm-graphviz@1.30.0': {}
+
+  '@hpcc-js/wasm-graphviz@1.32.1': {}
 
   '@img/colour@1.1.0':
     optional: true
@@ -9176,6 +9203,8 @@ snapshots:
   gopd@1.2.0: {}
 
   graceful-fs@4.2.12: {}
+
+  graphlay@0.5.0: {}
 
   has-hover@1.0.1:
     dependencies:
