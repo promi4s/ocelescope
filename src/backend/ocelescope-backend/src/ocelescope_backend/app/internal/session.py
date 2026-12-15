@@ -3,9 +3,13 @@ from __future__ import annotations
 import json
 import shutil
 import tempfile
+from contextlib import AbstractContextManager
 from pathlib import Path
 from typing import Any, ClassVar, Self, TypeVar, cast
 from uuid import uuid4
+
+from typing_extensions import TypeVar as DefaultTypeVar
+from typing_extensions import deprecated
 
 from ocelescope import OCEL, ResourceBase
 from ocelescope_backend.app.internal.artifacts import (
@@ -21,6 +25,7 @@ from ocelescope_backend.app.sse_manager import InvalidationRequest, Route, sse_m
 
 A = TypeVar("A", bound=Artifact)
 R = TypeVar("R", bound=ResourceBase)
+D = DefaultTypeVar("D", bound=ResourceBase, default=ResourceBase)
 
 ROUTES: dict[str, Route] = {"ocel": "ocels", "resource": "resources"}
 
@@ -217,6 +222,16 @@ class Session:
 
     def get_resource(self, id: str) -> ResourceArtifact:
         return self._get(id, ResourceArtifact, "Resource")
+
+    @deprecated("Use session.get_resource(id).load(resource_class) instead.")
+    def load_resource(self, id: str, resource_class: type[D] | None = None) -> D:
+        return self.get_resource(id).load(resource_class)
+
+    @deprecated("Use session.get_resource(id).open(resource_class) instead.")
+    def open_resource(
+        self, id: str, resource_class: type[D] | None = None
+    ) -> AbstractContextManager[D]:
+        return self.get_resource(id).open(resource_class)
 
     def add_file(self, path: Path, name: str, source_id: str | None = None) -> str:
         """Add a file to the session by linking it, so it must not be written to afterwards."""
