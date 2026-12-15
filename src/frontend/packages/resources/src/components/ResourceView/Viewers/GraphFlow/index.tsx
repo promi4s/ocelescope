@@ -1,61 +1,35 @@
-import { Alert, Code, LoadingOverlay, Stack } from "@mantine/core";
-import {
-  Background,
-  ReactFlow,
-  ReactFlowProvider,
-  useReactFlow,
-} from "@xyflow/react";
-import { useCallback, useEffect, useRef } from "react";
-import type { VisualizationProps } from "../..";
+import { FreeFlow } from "@grkmr/freeflow";
+import { Alert, Box, LoadingOverlay, Modal, Stack } from "@mantine/core";
+import { Background } from "@xyflow/react";
+import { useMemo, useRef, useState } from "react";
+import { Visualization, type VisualizationProps } from "../..";
+import type { VisualizationsType } from "../../../../types";
 import GraphControls from "./GraphControls";
-import { useGraphExport } from "./hooks/useGraphExport";
-import { useGraphLayout } from "./hooks/useGraphLayout";
-import { FIT_VIEW_PADDING } from "./model/types";
-import GraphFlowEdge from "./render/Edge";
+import { type Annotation, toFreeFlow } from "./model/toFreeFlow";
 import GraphFlowNode from "./render/Node";
-import { computeAutoFitBounds } from "./utils/bounds";
 
-const nodeTypes = { node: GraphFlowNode };
-const edgeTypes = { graphflow: GraphFlowEdge };
+const nodeTypes = { graph: GraphFlowNode };
 
-const GraphFlowCanvas = ({
+const GraphFlow = ({
   visualization,
   isPreview,
   menuItems,
 }: VisualizationProps<"graph">) => {
-  const { nodes, edges, ready, error, onNodesChange } =
-    useGraphLayout(visualization);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<Error>();
+  const [annotation, setAnnotation] = useState<Annotation>();
+  const containerRef = useRef<HTMLDivElement>(null);
 
-  const { fitBounds, getNodes, getEdges } = useReactFlow();
-  const wrapperRef = useRef<HTMLDivElement>(null);
-  const { downloadPng, downloadSvg, downloadPdf } = useGraphExport(wrapperRef);
-
-  const fitViewWithEdges = useCallback(() => {
-    void fitBounds(computeAutoFitBounds(getNodes(), getEdges()), {
-      padding: FIT_VIEW_PADDING,
-    });
-  }, [fitBounds, getNodes, getEdges]);
-
-  const wasReadyRef = useRef(false);
-  useEffect(() => {
-    if (!ready) {
-      wasReadyRef.current = false;
-      return;
-    }
-    if (wasReadyRef.current) return;
-    wasReadyRef.current = true;
-    fitViewWithEdges();
-  }, [ready, fitViewWithEdges]);
+  const { settings, nodes, edges } = useMemo(
+    () => toFreeFlow(visualization, setAnnotation),
+    [visualization],
+  );
 
   if (error) {
     return (
       <Stack h="100%" justify="center" p="md">
-        <Alert color="red" title={error.message}>
-          {error.details?.map((detail) => (
-            <Code key={detail} display="block" mb={4}>
-              {detail}
-            </Code>
-          ))}
+        <Alert color="red" title="Graph layout failed.">
+          {error.message}
         </Alert>
       </Stack>
     );
@@ -63,18 +37,18 @@ const GraphFlowCanvas = ({
 
   return (
     <>
-      <LoadingOverlay visible={!ready} zIndex={10} />
+      <LoadingOverlay visible={loading} zIndex={10} />
       <div
-        ref={wrapperRef}
-        style={{ width: "100%", height: "100%", opacity: ready ? 1 : 0 }}
+        ref={containerRef}
+        style={{ width: "100%", height: "100%", opacity: loading ? 0 : 1 }}
       >
-        <ReactFlow
+        <FreeFlow
+          {...settings}
           nodes={nodes}
           edges={edges}
           nodeTypes={nodeTypes}
-          edgeTypes={edgeTypes}
-          onNodesChange={onNodesChange}
-          nodesDraggable={false}
+          onLayoutLoading={setLoading}
+          onLayoutError={setError}
           nodesConnectable={false}
           elementsSelectable={false}
           zoomOnScroll={!isPreview}
@@ -84,23 +58,27 @@ const GraphFlowCanvas = ({
         >
           {!isPreview && <Background color="#e5e7eb" gap={20} size={1} />}
           <GraphControls
+            container={containerRef}
+            ready={!loading}
             isPreview={isPreview}
-            onFitView={fitViewWithEdges}
-            onDownloadPng={downloadPng}
-            onDownloadSvg={downloadSvg}
-            onDownloadPdf={downloadPdf}
             menuItems={menuItems}
           />
-        </ReactFlow>
+        </FreeFlow>
       </div>
+      <Modal
+        opened={annotation != null}
+        onClose={() => setAnnotation(undefined)}
+        size="xl"
+        centered
+      >
+        {annotation && (
+          <Box h="60vh">
+            <Visualization visualization={annotation as VisualizationsType} />
+          </Box>
+        )}
+      </Modal>
     </>
   );
 };
-
-const GraphFlow = (props: VisualizationProps<"graph">) => (
-  <ReactFlowProvider>
-    <GraphFlowCanvas {...props} />
-  </ReactFlowProvider>
-);
 
 export default GraphFlow;
