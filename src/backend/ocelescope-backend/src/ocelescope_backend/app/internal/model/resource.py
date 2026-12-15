@@ -1,10 +1,9 @@
-from datetime import UTC, datetime
 from enum import StrEnum
 from typing import Literal
 
 from ocelescope.resource.tabular import COLUMN_TYPE
 from ocelescope.visualization.default.table import TableDataType
-from pydantic import BaseModel, Field, GetJsonSchemaHandler
+from pydantic import BaseModel, GetJsonSchemaHandler
 from pydantic.json_schema import JsonSchemaValue
 from pydantic_core import CoreSchema
 
@@ -68,14 +67,6 @@ class ResourceTable(BaseModel):
         ]
 
 
-class ResourceInfo(BaseModel):
-    """Ocelescope-owned metadata of a resource held by a session."""
-
-    name: str
-    created_at: str = Field(default_factory=lambda: datetime.now(tz=UTC).isoformat())
-    source_id: str | None = None
-
-
 class ResourceTypeInfo(BaseModel):
     label: str
     description: str | None
@@ -89,12 +80,12 @@ class ResourceTypeInfo(BaseModel):
         )
 
 
-class ResourceHeader(ResourceInfo):
-    schema_hash: str
-
-
-class ResourceApi(ResourceHeader):
+class ResourceApi(BaseModel):
     id: str
+    name: str
+    created_at: str
+    source_id: str | None = None
+    schema_hash: str
     resource_type_label: str
     kind: Literal["tabular", "json"]
     has_visualization: bool
