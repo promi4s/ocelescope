@@ -117,11 +117,13 @@ class Session:
         artifact.delete()
         self._invalidate_artifact(artifact)
 
-    def dump_ocel(self, ocel: OCEL) -> Path:
-        """Persist an OCEL to its own DuckDB file without adding it to the session."""
-        path = self._dir / f"{uuid4()}.duckdb"
-        ocel.to_duckdb(path)
-        return path
+    def _link(self, source: Path, name: str) -> Path:
+        target = self._dir / name
+        try:
+            target.hardlink_to(source)
+        except OSError:
+            shutil.copyfile(source, target)
+        return target
 
     def add_ocel(
         self,
@@ -130,43 +132,23 @@ class Session:
         source_id: str | None = None,
         hidden: bool = False,
     ) -> str:
-        """Add an OCEL to the session.
+        """Add an OCEL, or the DuckDB file of one, to the session.
 
-        ``ocel`` is either an OCEL, which is dumped, or a DuckDB file written by
-        :meth:`dump_ocel` (e.g. a plugin result), which is copied. A ``hidden`` OCEL
-        is left out of :meth:`list_artifacts` but can still be looked up by id.
+        A file is linked into the session, so it must not be written to afterwards.
+        A ``hidden`` OCEL is left out of :meth:`list_artifacts` but can still be
+        looked up by id.
         """
+        id = str(uuid4())
         if isinstance(ocel, OCEL):
-            path = self.dump_ocel(ocel)
+            path = self._dir / f"{id}.duckdb"
+            ocel.to_duckdb(path)
         else:
-            path = self._dir / f"{uuid4()}.duckdb"
-            shutil.copyfile(ocel, path)
+            path = self._link(ocel, f"{id}.duckdb")
 
         return self._add(
             OcelArtifact(
-                id=str(uuid4()),
-                path=path,
-                name=name,
-                notify=self._invalidate,
-                source_id=source_id,
-                hidden=hidden,
-            )
-        )
-
-    def register_ocel(
-        self,
-        id: str,
-        path: Path,
-        name: str,
-        source_id: str | None = None,
-        hidden: bool = False,
-    ) -> None:
-        target = self._dir / f"{id}.duckdb"
-        shutil.move(path, target)
-        self._add(
-            OcelArtifact(
                 id=id,
-                path=target,
+                path=path,
                 name=name,
                 notify=self._invalidate,
                 source_id=source_id,
@@ -195,77 +177,36 @@ class Session:
     def get_ocel(self, ocel_id: str) -> OcelArtifact:
         return self._get(ocel_id, OcelArtifact, "OCEL")
 
-    def dump_resource(
-        self,
-        resource: ResourceBase,
-        name: str,
-        source_id: str | None = None,
-        hidden: bool = False,
-    ) -> ResourceArtifact:
-        """Dump a resource into its own file without adding it to the session."""
-        id = str(uuid4())
-        path = self._dir / id
-        try:
-            resource.dump(path)
-        except Exception:
-            path.unlink(missing_ok=True)
-            raise
-
-        return ResourceArtifact(
-            id=id,
-            path=path,
-            name=name,
-            schema_hash=resource.get_schema_hash(),
-            source_id=source_id,
-            hidden=hidden,
-        )
-
     def add_resource(
         self,
-        resource: ResourceBase | ResourceArtifact,
+        resource: ResourceBase | tuple[Path, str],
         name: str,
         source_id: str | None = None,
         hidden: bool = False,
     ) -> str:
-        """Add a resource to the session.
+        """Add a resource, or a file written by its ``dump`` with its schema hash.
 
-        ``resource`` is either a resource, which is dumped, or a store written by
-        :meth:`dump_resource` (e.g. a plugin result), whose file is copied. A
-        ``hidden`` resource is left out of :meth:`list_artifacts` but can still be
+        A file is linked into the session, so it must not be written to afterwards.
+        A ``hidden`` resource is left out of :meth:`list_artifacts` but can still be
         looked up by id.
         """
+        id = str(uuid4())
         if isinstance(resource, ResourceBase):
-            store = self.dump_resource(resource, name, source_id, hidden)
-        else:
-            id = str(uuid4())
             path = self._dir / id
-            shutil.copyfile(resource.path, path)
-            store = ResourceArtifact(
-                id=id,
-                path=path,
-                name=name,
-                schema_hash=resource.schema_hash,
-                source_id=source_id or resource.source_id,
-                hidden=hidden,
-            )
+            try:
+                resource.dump(path)
+            except Exception:
+                path.unlink(missing_ok=True)
+                raise
+            schema_hash = resource.get_schema_hash()
+        else:
+            source, schema_hash = resource
+            path = self._link(source, id)
 
-        return self._add(store)
-
-    def register_resource(
-        self,
-        id: str,
-        path: Path,
-        name: str,
-        schema_hash: str,
-        source_id: str | None = None,
-        hidden: bool = False,
-    ) -> None:
-        target = self._dir / id
-        shutil.move(path, target)
-        self._add(
+        return self._add(
             ResourceArtifact(
                 id=id,
-                path=target,
+                path=path,
                 name=name,
                 schema_hash=schema_hash,
                 source_id=source_id,
@@ -337,12 +278,14 @@ class Session:
         ) as resource:
             yield resource
 
-    def register_file(
-        self, id: str, path: Path, name: str, source_id: str | None = None
-    ) -> None:
-        target = self._dir / id
-        shutil.move(path, target)
-        self._add(FileArtifact(id=id, name=name, path=target, source_id=source_id))
+    def add_file(self, path: Path, name: str, source_id: str | None = None) -> str:
+        """Add a file to the session by linking it, so it must not be written to afterwards."""
+        id = str(uuid4())
+        return self._add(
+            FileArtifact(
+                id=id, name=name, path=self._link(path, id), source_id=source_id
+            )
+        )
 
     def get_file(self, id: str) -> FileArtifact:
         return self._get(id, FileArtifact, "File")

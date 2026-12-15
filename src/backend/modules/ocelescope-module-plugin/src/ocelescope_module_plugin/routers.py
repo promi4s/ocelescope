@@ -137,11 +137,10 @@ def save_plugin_results(
                 )
             )
         else:
+            stored = session.get_resource(output.id)
             saved.resource_ids.append(
                 session.add_resource(
-                    session.get_resource(output.id),
-                    name=name,
-                    source_id=plugin_id,
+                    (stored.path, stored.schema_hash), name=name, source_id=plugin_id
                 )
             )
 

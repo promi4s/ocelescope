@@ -262,21 +262,15 @@ class TaskRunner:
         written: list[WrittenOutput],
         hidden: bool,
     ) -> None:
-        added: list[WrittenOutput] = []
+        added: list[str] = []
         try:
             for output in written:
                 if output.kind == "ocel":
-                    session.register_ocel(
-                        output.id,
-                        output.path,
-                        output.name,
-                        source_id=record.id,
-                        hidden=hidden,
+                    id = session.add_ocel(
+                        output.path, output.name, source_id=record.id, hidden=hidden
                     )
                 elif output.kind == "file":
-                    session.register_file(
-                        output.id, output.path, output.name, source_id=record.id
-                    )
+                    id = session.add_file(output.path, output.name, source_id=record.id)
                 else:
                     if output.schema_hash is None:
                         raise ValueError(f"Output {output.name!r} has no schema hash")
@@ -288,18 +282,16 @@ class TaskRunner:
                             output.path, resolve=resource_registry.get_resource_class
                         ):
                             pass
-                    session.register_resource(
-                        output.id,
-                        output.path,
+                    id = session.add_resource(
+                        (output.path, output.schema_hash),
                         output.name,
-                        output.schema_hash,
                         source_id=record.id,
                         hidden=hidden,
                     )
-                added.append(output)
+                added.append(id)
         except Exception:
-            for output in added:
-                session.delete_artifact(output.id)
+            for id in added:
+                session.delete_artifact(id)
             raise
 
 
