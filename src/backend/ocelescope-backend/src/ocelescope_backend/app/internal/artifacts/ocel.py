@@ -1,17 +1,87 @@
+from __future__ import annotations
+
 import hashlib
 import json
+import threading
 from collections import OrderedDict
-from collections.abc import Sequence
+from collections.abc import Generator, Sequence
+from contextlib import contextmanager, suppress
+from datetime import UTC, datetime
 from typing import Literal
+from uuid import uuid4
 
-from ocelescope.ocel.view import ViewOperation
+from ocelescope.ocel.view import OCELView, ViewOperation
 from pydantic import Field, PrivateAttr
 
 from ocelescope import OCEL
 from ocelescope_backend.app.internal.artifacts.base import Artifact
 from ocelescope_backend.app.internal.exceptions import NotFound
-from ocelescope_backend.app.internal.model.view import SessionView
 from ocelescope_backend.app.sse_manager import Notify
+
+
+class OcelArtifactView:
+    def __init__(
+        self,
+        id: str,
+        origin: OcelArtifact,
+        name: str,
+        operations: Sequence[ViewOperation],
+        source: str,
+        temporary: bool = False,
+    ):
+        self.id = id
+        self.origin = origin
+        self.name = name
+        self.source = source
+        self.temporary = temporary
+        self.created_at = datetime.now(tz=UTC).isoformat()
+        self.path = origin.path.with_name(f"{id}.duckdb")
+        self.materialized = False
+        self._lock = threading.Lock()
+
+        building = self.path.with_name(f"{id}.{uuid4().hex}.building")
+        try:
+            with (
+                OCEL.read_duckdb(origin.path, read_only=True) as ocel,
+                OCELView(ocel) as view,
+            ):
+                view.apply(*operations)
+                view.save(building)
+            with suppress(FileExistsError):
+                self.path.hardlink_to(building)
+        finally:
+            building.unlink(missing_ok=True)
+
+    @property
+    def ocel_id(self) -> str:
+        return self.origin.id
+
+    def materialize(self) -> None:
+        with self._lock:
+            if self.materialized:
+                return
+            building = self.path.with_suffix(".building")
+            OCELView.materialize(self.path, building)
+            building.replace(self.path)
+            self.materialized = True
+
+    def open(self) -> OCEL:
+        with self._lock:
+            if self.materialized:
+                return OCEL.read_duckdb(self.path, read_only=True)
+            return OCELView.load(self.path)
+
+    @contextmanager
+    def ocel(self) -> Generator[OCEL]:
+        with self.open() as ocel:
+            yield ocel
+
+    def delete(self) -> None:
+        with self._lock:
+            self.path.unlink(missing_ok=True)
+            self.path.with_suffix(".building").unlink(missing_ok=True)
+            self.materialized = False
+
 
 MAX_TEMPORARY_VIEWS = 32
 
@@ -25,10 +95,12 @@ class OcelArtifact(Artifact):
     kind: Literal["ocel"] = "ocel"
     notify: Notify = Field(exclude=True, repr=False)
     active_view_id: str | None = Field(default=None, exclude=True)
-    _views: OrderedDict[str, SessionView] = PrivateAttr(default_factory=OrderedDict)
+    _views: OrderedDict[str, OcelArtifactView] = PrivateAttr(
+        default_factory=OrderedDict
+    )
 
     @property
-    def active_view(self) -> SessionView | None:
+    def active_view(self) -> OcelArtifactView | None:
         if self.active_view_id is None:
             return None
         return self._views.get(self.active_view_id)
@@ -63,13 +135,13 @@ class OcelArtifact(Artifact):
         key: str,
         name: str,
         temporary: bool = False,
-    ) -> SessionView:
+    ) -> OcelArtifactView:
         id = _view_id(self.id, source, key)
         view = self._views.get(id)
         if view is None:
             view = self._views.setdefault(
                 id,
-                SessionView(
+                OcelArtifactView(
                     id=id,
                     origin=self,
                     name=name,
@@ -94,13 +166,13 @@ class OcelArtifact(Artifact):
                 evicted.delete()
         return view
 
-    def get_view(self, view_id: str) -> SessionView | None:
+    def get_view(self, view_id: str) -> OcelArtifactView | None:
         view = self._views.get(view_id)
         if view is not None:
             self._views.move_to_end(view_id)
         return view
 
-    def delete_view(self, view_id: str) -> SessionView | None:
+    def delete_view(self, view_id: str) -> OcelArtifactView | None:
         view = self._views.pop(view_id, None)
         if view is None:
             return None

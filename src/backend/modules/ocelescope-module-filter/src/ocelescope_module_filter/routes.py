@@ -5,8 +5,7 @@ from typing import Annotated
 from fastapi import APIRouter, Body
 from ocelescope.ocel.view import Clean
 from ocelescope_backend.app.dependencies import ApiSession
-from ocelescope_backend.app.internal.artifacts import OcelArtifact
-from ocelescope_backend.app.internal.model.view import SessionView
+from ocelescope_backend.app.internal.artifacts import OcelArtifact, OcelArtifactView
 from ocelescope_backend.app.sse_manager import SystemNotification, sse_manager
 
 from ocelescope_module_filter.filters import FILTER_SOURCE, NativeFilter
@@ -32,7 +31,7 @@ def create_filter_view(
     pipeline: list[NativeFilter],
     name: str,
     temporary: bool = False,
-) -> SessionView:
+) -> OcelArtifactView:
     return handle.create_view(
         [*pipeline, Clean()],
         FILTER_SOURCE,
