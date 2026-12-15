@@ -51,7 +51,6 @@ catalog:
   echarts-for-react: ^3.0.6
   cspell: ^10.4.0
   dayjs: ^1.11.23
-  elkjs: ^0.12.0
   embla-carousel: ^8.6.0
   embla-carousel-react: ^8.6.0
   file-saver: ^2.0.5

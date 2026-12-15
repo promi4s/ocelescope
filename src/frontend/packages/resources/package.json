@@ -42,7 +42,6 @@
     "@r4pm/components": "catalog:",
     "@xyflow/react": "catalog:",
     "dayjs": "catalog:",
-    "elkjs": "catalog:",
     "file-saver": "catalog:",
     "lucide-react": "catalog:",
     "mantine-datatable": "catalog:",
