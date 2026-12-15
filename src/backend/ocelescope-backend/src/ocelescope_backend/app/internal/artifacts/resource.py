@@ -1,22 +1,24 @@
 from collections.abc import Generator
 from contextlib import contextmanager
+from dataclasses import dataclass, field
 from typing import Literal, cast
 
 from typing_extensions import TypeVar
 
 from ocelescope import ResourceBase
-from ocelescope_backend.app.internal.artifacts.base import Artifact
+from ocelescope_backend.app.internal.artifacts.base import ArtifactBase
 from ocelescope_backend.app.internal.exceptions import BadRequest
 from ocelescope_backend.app.internal.registry import resource_registry
 
 R = TypeVar("R", bound=ResourceBase, default=ResourceBase)
 
 
-class ResourceArtifact(Artifact):
+@dataclass(kw_only=True)
+class ResourceArtifact(ArtifactBase):
     """A resource dumped into its own file at ``path``, e.g. by a session."""
 
-    kind: Literal["resource"] = "resource"
     schema_hash: str
+    kind: Literal["resource"] = field(default="resource", init=False)
 
     def resource_class(self, expected: type[R] | None = None) -> type[R]:
         """The registered class of this resource, checked against ``expected``.

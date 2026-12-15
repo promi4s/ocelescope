@@ -1,7 +1,9 @@
+from dataclasses import dataclass, field
 from typing import Literal
 
-from ocelescope_backend.app.internal.artifacts.base import Artifact
+from ocelescope_backend.app.internal.artifacts.base import ArtifactBase
 
 
-class FileArtifact(Artifact):
-    kind: Literal["file"] = "file"
+@dataclass(kw_only=True)
+class FileArtifact(ArtifactBase):
+    kind: Literal["file"] = field(default="file", init=False)

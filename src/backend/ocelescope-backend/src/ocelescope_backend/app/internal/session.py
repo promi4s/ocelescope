@@ -14,6 +14,7 @@ from typing_extensions import deprecated
 from ocelescope import OCEL, ResourceBase
 from ocelescope_backend.app.internal.artifacts import (
     Artifact,
+    ArtifactBase,
     FileArtifact,
     OcelArtifact,
     ResourceArtifact,
@@ -23,7 +24,7 @@ from ocelescope_backend.app.internal.model.state import StateStore
 from ocelescope_backend.app.internal.tasks.inputs import OcelInput, ResourceInput
 from ocelescope_backend.app.sse_manager import InvalidationRequest, Route, sse_manager
 
-A = TypeVar("A", bound=Artifact)
+A = TypeVar("A", bound=ArtifactBase)
 R = TypeVar("R", bound=ResourceBase)
 D = DefaultTypeVar("D", bound=ResourceBase, default=ResourceBase)
 
@@ -85,7 +86,10 @@ class Session:
         return artifact
 
     def get_artifact(self, id: str) -> Artifact:
-        return self._get(id, Artifact, "Artifact")
+        artifact = self._artifacts.get(id)
+        if artifact is None:
+            raise NotFound(f"Artifact with id {id} not found")
+        return artifact
 
     def list_artifacts(
         self,

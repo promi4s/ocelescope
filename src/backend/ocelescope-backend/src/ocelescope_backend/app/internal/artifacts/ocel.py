@@ -6,15 +6,15 @@ import threading
 from collections import OrderedDict
 from collections.abc import Generator, Sequence
 from contextlib import contextmanager, suppress
+from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from typing import Literal
 from uuid import uuid4
 
 from ocelescope.ocel.view import OCELView, ViewOperation
-from pydantic import Field, PrivateAttr
 
 from ocelescope import OCEL
-from ocelescope_backend.app.internal.artifacts.base import Artifact
+from ocelescope_backend.app.internal.artifacts.base import ArtifactBase
 from ocelescope_backend.app.internal.exceptions import NotFound
 from ocelescope_backend.app.sse_manager import Notify
 
@@ -91,12 +91,13 @@ def _view_id(ocel_id: str, source: str, key: str) -> str:
     return hashlib.sha256(fingerprint.encode()).hexdigest()[:16]
 
 
-class OcelArtifact(Artifact):
-    kind: Literal["ocel"] = "ocel"
-    notify: Notify = Field(exclude=True, repr=False)
-    active_view_id: str | None = Field(default=None, exclude=True)
-    _views: OrderedDict[str, OcelArtifactView] = PrivateAttr(
-        default_factory=OrderedDict
+@dataclass(kw_only=True)
+class OcelArtifact(ArtifactBase):
+    notify: Notify = field(repr=False)
+    kind: Literal["ocel"] = field(default="ocel", init=False)
+    active_view_id: str | None = None
+    _views: OrderedDict[str, OcelArtifactView] = field(
+        default_factory=OrderedDict, init=False, repr=False
     )
 
     @property
