@@ -34,6 +34,7 @@
   },
   "peerDependencies": {
     "@floating-ui/react": "catalog:",
+    "@grkmr/freeflow": "catalog:",
     "@hpcc-js/wasm-graphviz": "catalog:",
     "@mantine/core": "catalog:",
     "@mantine/hooks": "catalog:",
