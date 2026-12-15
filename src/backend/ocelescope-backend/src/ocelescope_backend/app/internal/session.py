@@ -10,11 +10,13 @@ from typing import Any, ClassVar, Self, TypeVar, cast, overload
 from uuid import uuid4
 
 from ocelescope import OCEL, ResourceBase
+from ocelescope_backend.app.internal.artifacts import (
+    Artifact,
+    FileArtifact,
+    OcelArtifact,
+    ResourceArtifact,
+)
 from ocelescope_backend.app.internal.exceptions import BadRequest, NotFound
-from ocelescope_backend.app.internal.model.artifact import Artifact
-from ocelescope_backend.app.internal.model.file import FileStore
-from ocelescope_backend.app.internal.model.ocel import SessionOCEL
-from ocelescope_backend.app.internal.model.resource import ResourceStore
 from ocelescope_backend.app.internal.model.state import StateStore
 from ocelescope_backend.app.internal.registry import resource_registry
 from ocelescope_backend.app.internal.tasks.inputs import OcelInput, ResourceInput
@@ -110,7 +112,7 @@ class Session:
         if artifact is None:
             return
 
-        if isinstance(artifact, SessionOCEL):
+        if isinstance(artifact, OcelArtifact):
             self.module_states.drop_ocel(id)
         artifact.delete()
         self._invalidate_artifact(artifact)
@@ -141,7 +143,7 @@ class Session:
             shutil.copyfile(ocel, path)
 
         return self._add(
-            SessionOCEL(
+            OcelArtifact(
                 id=str(uuid4()),
                 path=path,
                 name=name,
@@ -162,7 +164,7 @@ class Session:
         target = self._dir / f"{id}.duckdb"
         shutil.move(path, target)
         self._add(
-            SessionOCEL(
+            OcelArtifact(
                 id=id,
                 path=target,
                 name=name,
@@ -190,8 +192,8 @@ class Session:
         if route := ROUTES.get(artifact.kind):
             self._invalidate([route])
 
-    def get_ocel(self, ocel_id: str) -> SessionOCEL:
-        return self._get(ocel_id, SessionOCEL, "OCEL")
+    def get_ocel(self, ocel_id: str) -> OcelArtifact:
+        return self._get(ocel_id, OcelArtifact, "OCEL")
 
     def dump_resource(
         self,
@@ -199,7 +201,7 @@ class Session:
         name: str,
         source_id: str | None = None,
         hidden: bool = False,
-    ) -> ResourceStore:
+    ) -> ResourceArtifact:
         """Dump a resource into its own file without adding it to the session."""
         id = str(uuid4())
         path = self._dir / id
@@ -209,7 +211,7 @@ class Session:
             path.unlink(missing_ok=True)
             raise
 
-        return ResourceStore(
+        return ResourceArtifact(
             id=id,
             path=path,
             name=name,
@@ -220,7 +222,7 @@ class Session:
 
     def add_resource(
         self,
-        resource: ResourceBase | ResourceStore,
+        resource: ResourceBase | ResourceArtifact,
         name: str,
         source_id: str | None = None,
         hidden: bool = False,
@@ -238,7 +240,7 @@ class Session:
             id = str(uuid4())
             path = self._dir / id
             shutil.copyfile(resource.path, path)
-            store = ResourceStore(
+            store = ResourceArtifact(
                 id=id,
                 path=path,
                 name=name,
@@ -261,7 +263,7 @@ class Session:
         target = self._dir / id
         shutil.move(path, target)
         self._add(
-            ResourceStore(
+            ResourceArtifact(
                 id=id,
                 path=target,
                 name=name,
@@ -276,11 +278,11 @@ class Session:
         self._resource_class(store, resource_class)
         return cast(R, ResourceInput(store.path, resource_class))
 
-    def get_resource(self, id: str) -> ResourceStore:
-        return self._get(id, ResourceStore, "Resource")
+    def get_resource(self, id: str) -> ResourceArtifact:
+        return self._get(id, ResourceArtifact, "Resource")
 
     def _resource_class(
-        self, store: ResourceStore, resource_class: type[R] | None
+        self, store: ResourceArtifact, resource_class: type[R] | None
     ) -> type[R | ResourceBase]:
         if resource_class is None:
             return resource_registry.get_resource_class(store.schema_hash)
@@ -327,7 +329,7 @@ class Session:
 
     @contextmanager
     def open_store(
-        self, store: ResourceStore, resource_class: type[R] | None = None
+        self, store: ResourceArtifact, resource_class: type[R] | None = None
     ) -> Generator[R | ResourceBase]:
         """A read-only view on a dumped resource, valid for the block."""
         with self._resource_class(store, resource_class).open(
@@ -340,10 +342,10 @@ class Session:
     ) -> None:
         target = self._dir / id
         shutil.move(path, target)
-        self._add(FileStore(id=id, name=name, path=target, source_id=source_id))
+        self._add(FileArtifact(id=id, name=name, path=target, source_id=source_id))
 
-    def get_file(self, id: str) -> FileStore:
-        return self._get(id, FileStore, "File")
+    def get_file(self, id: str) -> FileArtifact:
+        return self._get(id, FileArtifact, "File")
 
     def __str__(self):
         d = {

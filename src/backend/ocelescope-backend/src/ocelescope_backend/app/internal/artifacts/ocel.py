@@ -8,8 +8,8 @@ from ocelescope.ocel.view import ViewOperation
 from pydantic import Field, PrivateAttr
 
 from ocelescope import OCEL
+from ocelescope_backend.app.internal.artifacts.base import Artifact
 from ocelescope_backend.app.internal.exceptions import NotFound
-from ocelescope_backend.app.internal.model.artifact import Artifact
 from ocelescope_backend.app.internal.model.view import SessionView
 from ocelescope_backend.app.sse_manager import Notify
 
@@ -21,7 +21,7 @@ def _view_id(ocel_id: str, source: str, key: str) -> str:
     return hashlib.sha256(fingerprint.encode()).hexdigest()[:16]
 
 
-class SessionOCEL(Artifact):
+class OcelArtifact(Artifact):
     kind: Literal["ocel"] = "ocel"
     notify: Notify = Field(exclude=True, repr=False)
     active_view_id: str | None = Field(default=None, exclude=True)

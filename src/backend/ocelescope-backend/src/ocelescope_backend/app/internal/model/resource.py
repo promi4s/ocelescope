@@ -16,7 +16,7 @@ from ocelescope import (
     TableColumn,
     TabularResource,
 )
-from ocelescope_backend.app.internal.model.artifact import Artifact
+from ocelescope_backend.app.internal.artifacts import ResourceArtifact
 
 COLUMN_DATA_TYPES: dict[COLUMN_TYPE, TableDataType] = {
     "int": "number",
@@ -93,13 +93,6 @@ class ResourceHeader(ResourceInfo):
     schema_hash: str
 
 
-class ResourceStore(Artifact):
-    """A resource dumped into its own file at ``path``, e.g. by a session."""
-
-    kind: Literal["resource"] = "resource"
-    schema_hash: str
-
-
 class ResourceApi(ResourceHeader):
     id: str
     resource_type_label: str
@@ -108,7 +101,7 @@ class ResourceApi(ResourceHeader):
 
     @classmethod
     def from_store(
-        cls, store: ResourceStore, resource_type: type[ResourceBase]
+        cls, store: ResourceArtifact, resource_type: type[ResourceBase]
     ) -> "ResourceApi":
         return cls(
             id=store.id,
@@ -124,7 +117,7 @@ class ResourceApi(ResourceHeader):
     @classmethod
     def from_stores(
         cls,
-        stores: list[ResourceStore],
+        stores: list[ResourceArtifact],
         resource_types: dict[str, type[ResourceBase]],
     ) -> "list[ResourceApi]":
         return [

@@ -3,7 +3,7 @@ from typing import TYPE_CHECKING
 from pydantic import BaseModel
 
 if TYPE_CHECKING:
-    from ocelescope_backend.app.internal.model.ocel import SessionOCEL
+    from ocelescope_backend.app.internal.artifacts import OcelArtifact
 
 
 class OcelMetadata(BaseModel):
@@ -13,7 +13,7 @@ class OcelMetadata(BaseModel):
     filter_applied: bool | None
 
     @classmethod
-    def from_handle(cls, handle: "SessionOCEL", filter_applied: bool | None = None):
+    def from_handle(cls, handle: "OcelArtifact", filter_applied: bool | None = None):
         return cls(
             id=handle.id,
             created_at=handle.created_at,

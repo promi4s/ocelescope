@@ -1,7 +1,7 @@
 from typing import TYPE_CHECKING, Literal, Self
 
-from ocelescope_backend.app.internal.model.ocel import SessionOCEL
-from ocelescope_backend.app.internal.model.resource import ResourceApi, ResourceStore
+from ocelescope_backend.app.internal.artifacts import OcelArtifact, ResourceArtifact
+from ocelescope_backend.app.internal.model.resource import ResourceApi
 from ocelescope_backend.app.internal.registry import resource_registry
 from ocelescope_backend.app.internal.tasks.store import TaskRecord
 from pydantic import BaseModel
@@ -28,7 +28,7 @@ class PluginOutput(BaseModel):
                 created_at=ocel.created_at,
             )
             for ocel in session.list_artifacts(
-                SessionOCEL, source_id=task.id, include_hidden=True
+                OcelArtifact, source_id=task.id, include_hidden=True
             )
         ]
         resources = [
@@ -41,7 +41,7 @@ class PluginOutput(BaseModel):
             )
             for resource in ResourceApi.from_stores(
                 session.list_artifacts(
-                    ResourceStore, source_id=task.id, include_hidden=True
+                    ResourceArtifact, source_id=task.id, include_hidden=True
                 ),
                 resource_registry.resource_types(),
             )

@@ -12,14 +12,14 @@ from ocelescope.ocel.view import OCELView, ViewOperation
 from ocelescope import OCEL
 
 if TYPE_CHECKING:
-    from ocelescope_backend.app.internal.model.ocel import SessionOCEL
+    from ocelescope_backend.app.internal.artifacts import OcelArtifact
 
 
 class SessionView:
     def __init__(
         self,
         id: str,
-        origin: SessionOCEL,
+        origin: OcelArtifact,
         name: str,
         operations: Sequence[ViewOperation],
         source: str,
