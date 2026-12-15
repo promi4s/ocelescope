@@ -63,7 +63,7 @@ def download_resource(session: ApiSession, resource_id: str) -> TempFileResponse
         filename=f"{resource.name}.ocelescope",
     )
 
-    with session.open_resource(resource_id) as resource_instance:
+    with session.get_resource(resource_id).open() as resource_instance:
         resource_instance.write(file_response.tmp_path)
 
     return file_response
@@ -82,7 +82,7 @@ def download_resource_as_pnml(
         filename=f"{resource.name}.pnml",
     )
 
-    with session.open_resource(resource_id, PetriNet) as petri_net:
+    with session.get_resource(resource_id).open(PetriNet) as petri_net:
         petri_net.write(file_response.tmp_path)
 
     return file_response
@@ -92,7 +92,7 @@ def download_resource_as_pnml(
     path="/resource/{resource_id}/tables", operation_id="resourceTables"
 )
 def get_resource_tables(session: ApiSession, resource_id: str) -> list[ResourceTable]:
-    with session.open_resource(resource_id) as resource:
+    with session.get_resource(resource_id).open() as resource:
         return ResourceTable.from_resource(as_tabular(resource))
 
 
@@ -115,7 +115,7 @@ def get_resource_table_rows(
     except ValidationError as error:
         raise BadRequest("Invalid table filters.") from error
 
-    with session.open_resource(resource_id) as resource:
+    with session.get_resource(resource_id).open() as resource:
         return query_table(
             as_tabular(resource),
             table_name,
@@ -140,7 +140,7 @@ def get_resource_table_column_values(
     page: Annotated[int, Query(ge=1)] = 1,
     size: Annotated[int, Query(ge=1, le=500)] = 50,
 ) -> PaginatedResponse[list[str]]:
-    with session.open_resource(resource_id) as resource:
+    with session.get_resource(resource_id).open() as resource:
         return column_values(
             as_tabular(resource),
             table_name,
@@ -157,7 +157,7 @@ def get_resource_table_column_values(
 def get_resource_visualization(
     session: ApiSession, resource_id: str
 ) -> Visualization | None:
-    with session.open_resource(resource_id) as resource:
+    with session.get_resource(resource_id).open() as resource:
         return cast(Visualization | None, resource.visualize())
 
 

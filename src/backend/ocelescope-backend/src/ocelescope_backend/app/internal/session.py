@@ -3,13 +3,9 @@ from __future__ import annotations
 import json
 import shutil
 import tempfile
-from collections.abc import Generator
-from contextlib import contextmanager
 from pathlib import Path
 from typing import Any, ClassVar, Self, TypeVar, cast
 from uuid import uuid4
-
-from typing_extensions import TypeVar as DefaultTypeVar
 
 from ocelescope import OCEL, ResourceBase
 from ocelescope_backend.app.internal.artifacts import (
@@ -18,14 +14,13 @@ from ocelescope_backend.app.internal.artifacts import (
     OcelArtifact,
     ResourceArtifact,
 )
-from ocelescope_backend.app.internal.exceptions import BadRequest, NotFound
+from ocelescope_backend.app.internal.exceptions import NotFound
 from ocelescope_backend.app.internal.model.state import StateStore
-from ocelescope_backend.app.internal.registry import resource_registry
 from ocelescope_backend.app.internal.tasks.inputs import OcelInput, ResourceInput
 from ocelescope_backend.app.sse_manager import InvalidationRequest, Route, sse_manager
 
 A = TypeVar("A", bound=Artifact)
-R = DefaultTypeVar("R", bound=ResourceBase, default=ResourceBase)
+R = TypeVar("R", bound=ResourceBase)
 
 ROUTES: dict[str, Route] = {"ocel": "ocels", "resource": "resources"}
 
@@ -218,52 +213,10 @@ class Session:
 
     def resource_input(self, id: str, resource_class: type[R]) -> R:
         store = self.get_resource(id)
-        self._resource_class(store, resource_class)
-        return cast(R, ResourceInput(store.path, resource_class))
+        return cast(R, ResourceInput(store.path, store.resource_class(resource_class)))
 
     def get_resource(self, id: str) -> ResourceArtifact:
         return self._get(id, ResourceArtifact, "Resource")
-
-    def _resource_class(
-        self, store: ResourceArtifact, resource_class: type[R] | None
-    ) -> type[R]:
-        if resource_class is None:
-            return cast(
-                type[R], resource_registry.get_resource_class(store.schema_hash)
-            )
-        if store.schema_hash != resource_class.get_schema_hash():
-            raise BadRequest(f"Resource is not a {resource_class.__name__}.")
-        return resource_class
-
-    def load_resource(self, id: str, resource_class: type[R] | None = None) -> R:
-        """An in-memory copy of the stored resource the caller may modify.
-
-        ``resource_class`` defaults to the class registered for its schema hash.
-
-        Raises:
-            NotFound: If there is no resource with ``id``.
-            BadRequest: If the resource is not a ``resource_class``.
-        """
-        store = self.get_resource(id)
-        return self._resource_class(store, resource_class).load(
-            store.path, resolve=resource_registry.get_resource_class
-        )
-
-    @contextmanager
-    def open_resource(
-        self, id: str, resource_class: type[R] | None = None
-    ) -> Generator[R]:
-        """A read-only view on the stored resource, valid for the block.
-
-        Raises:
-            NotFound: If there is no resource with ``id``.
-            BadRequest: If the resource is not a ``resource_class``.
-        """
-        store = self.get_resource(id)
-        with self._resource_class(store, resource_class).open(
-            store.path, resolve=resource_registry.get_resource_class
-        ) as resource:
-            yield resource
 
     def add_file(self, path: Path, name: str, source_id: str | None = None) -> str:
         """Add a file to the session by linking it, so it must not be written to afterwards."""

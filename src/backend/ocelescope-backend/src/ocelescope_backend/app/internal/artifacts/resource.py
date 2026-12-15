@@ -1,6 +1,15 @@
-from typing import Literal
+from collections.abc import Generator
+from contextlib import contextmanager
+from typing import Literal, cast
 
+from typing_extensions import TypeVar
+
+from ocelescope import ResourceBase
 from ocelescope_backend.app.internal.artifacts.base import Artifact
+from ocelescope_backend.app.internal.exceptions import BadRequest
+from ocelescope_backend.app.internal.registry import resource_registry
+
+R = TypeVar("R", bound=ResourceBase, default=ResourceBase)
 
 
 class ResourceArtifact(Artifact):
@@ -8,3 +17,29 @@ class ResourceArtifact(Artifact):
 
     kind: Literal["resource"] = "resource"
     schema_hash: str
+
+    def resource_class(self, expected: type[R] | None = None) -> type[R]:
+        """The registered class of this resource, checked against ``expected``.
+
+        Raises:
+            BadRequest: If the resource is not an ``expected``.
+        """
+        if expected is None:
+            return cast(type[R], resource_registry.get_resource_class(self.schema_hash))
+        if self.schema_hash != expected.get_schema_hash():
+            raise BadRequest(f"Resource is not a {expected.__name__}.")
+        return expected
+
+    def load(self, expected: type[R] | None = None) -> R:
+        """An in-memory copy of the resource the caller may modify."""
+        return self.resource_class(expected).load(
+            self.path, resolve=resource_registry.get_resource_class
+        )
+
+    @contextmanager
+    def open(self, expected: type[R] | None = None) -> Generator[R]:
+        """A read-only view on the resource, valid for the block."""
+        with self.resource_class(expected).open(
+            self.path, resolve=resource_registry.get_resource_class
+        ) as resource:
+            yield resource

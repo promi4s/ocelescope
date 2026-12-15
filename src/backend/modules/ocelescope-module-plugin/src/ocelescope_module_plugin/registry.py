@@ -248,7 +248,9 @@ class PluginRegistry:
                     )
                 else:
                     kwargs[io.name] = input_stack.enter_context(
-                        session.open_resource(id, self._resource_class(session, io, id))
+                        session.get_resource(id).open(
+                            self._resource_class(session, io, id)
+                        )
                     )
             yield kwargs
 

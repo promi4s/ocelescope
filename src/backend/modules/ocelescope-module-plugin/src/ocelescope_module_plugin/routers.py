@@ -188,7 +188,7 @@ def download_plugin_results(
             else:
                 with (
                     NamedTemporaryFile(suffix=".ocelescope") as resource_file,
-                    session.open_resource(output.id) as resource,
+                    session.get_resource(output.id).open() as resource,
                 ):
                     resource.write(resource_file.name)
                     archive.write(
