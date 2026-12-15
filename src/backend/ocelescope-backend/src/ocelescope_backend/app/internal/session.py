@@ -184,7 +184,9 @@ class Session:
         return cast(OCEL, placeholder)
 
     def _invalidate(self, routes: list[Route]) -> None:
-        sse_manager.send_safe(self.id, InvalidationRequest(routes=routes))
+        sse_manager.send_safe(
+            self.id, InvalidationRequest(routes=[*routes, "artifacts"])
+        )
 
     def _invalidate_artifact(self, artifact: Artifact) -> None:
         if route := ROUTES.get(artifact.kind):

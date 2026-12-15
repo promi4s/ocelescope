@@ -16,7 +16,8 @@ from ocelescope import (
     TableColumn,
     TabularResource,
 )
-from ocelescope_backend.app.internal.model.artifact import Artifact
+from ocelescope_backend.app.internal.model.artifact import Artifact, ArtifactFormat
+from ocelescope_backend.app.internal.registry import resource_registry
 
 COLUMN_DATA_TYPES: dict[COLUMN_TYPE, TableDataType] = {
     "int": "number",
@@ -98,6 +99,21 @@ class ResourceStore(Artifact):
 
     kind: Literal["resource"] = "resource"
     schema_hash: str
+
+    @property
+    def resource_type(self) -> type[ResourceBase]:
+        return resource_registry.get_resource_class(self.schema_hash)
+
+    @property
+    def types(self) -> list[str]:
+        return [self.resource_type.get_label()]
+
+    @property
+    def formats(self) -> list[ArtifactFormat]:
+        return [
+            ArtifactFormat(suffix=method.suffix, label=method.label)
+            for method in self.resource_type.export_methods().values()
+        ]
 
 
 class ResourceApi(ResourceHeader):

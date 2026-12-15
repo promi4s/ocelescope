@@ -2,14 +2,15 @@ import hashlib
 import json
 from collections import OrderedDict
 from collections.abc import Sequence
-from typing import Literal
+from typing import Literal, get_args
 
+from ocelescope.ocel.constants.misc import OCELFileExtensions
 from ocelescope.ocel.view import ViewOperation
 from pydantic import Field, PrivateAttr
 
 from ocelescope import OCEL
 from ocelescope_backend.app.internal.exceptions import NotFound
-from ocelescope_backend.app.internal.model.artifact import Artifact
+from ocelescope_backend.app.internal.model.artifact import Artifact, ArtifactFormat
 from ocelescope_backend.app.internal.model.view import SessionView
 from ocelescope_backend.app.sse_manager import Notify
 
@@ -26,6 +27,17 @@ class SessionOCEL(Artifact):
     notify: Notify = Field(exclude=True, repr=False)
     active_view_id: str | None = Field(default=None, exclude=True)
     _views: OrderedDict[str, SessionView] = PrivateAttr(default_factory=OrderedDict)
+
+    @property
+    def types(self) -> list[str]:
+        return ["OCEL"]
+
+    @property
+    def formats(self) -> list[ArtifactFormat]:
+        return [
+            ArtifactFormat(suffix=suffix, label=suffix)
+            for suffix in get_args(OCELFileExtensions)
+        ]
 
     @property
     def active_view(self) -> SessionView | None:

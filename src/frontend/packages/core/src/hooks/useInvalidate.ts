@@ -3,6 +3,7 @@ import { useQueryClient } from "@tanstack/react-query";
 type InvalidationRouteName =
   | "ocels"
   | "resources"
+  | "artifacts"
   | "tasks"
   | "plugins"
   | "discoveryMethods";
@@ -10,6 +11,7 @@ type InvalidationRouteName =
 const ROUTE_PATH: Record<InvalidationRouteName, string> = {
   ocels: "modules/ocel/",
   resources: "resources",
+  artifacts: "artifacts",
   tasks: "tasks",
   plugins: "modules/plugin/",
   discoveryMethods: "discovery/methods",
