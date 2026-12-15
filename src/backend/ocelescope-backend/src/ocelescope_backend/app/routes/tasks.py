@@ -8,7 +8,7 @@ from fastapi.routing import APIRouter
 
 from ocelescope_backend.app.dependencies import ApiSession
 from ocelescope_backend.app.internal.exceptions import NotFound
-from ocelescope_backend.app.internal.model.file import TaskFileApi
+from ocelescope_backend.app.internal.model.file import FileStore, TaskFileApi
 from ocelescope_backend.app.internal.model.task import SystemTaskApi
 from ocelescope_backend.app.internal.session import Session
 from ocelescope_backend.app.internal.tasks.runner import task_runner
@@ -92,6 +92,6 @@ def download_task_file(session: ApiSession, file_id: str) -> FileResponse:
 def get_task_files(session: ApiSession, task_id: str) -> list[TaskFileApi]:
     _session_task(session, task_id)
     return [
-        TaskFileApi.from_store(id, store)
-        for id, store in session.list_files(source_id=task_id).items()
+        TaskFileApi.from_store(store)
+        for store in session.list_artifacts(FileStore, source_id=task_id)
     ]

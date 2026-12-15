@@ -299,12 +299,7 @@ class TaskRunner:
                 added.append(output)
         except Exception:
             for output in added:
-                if output.kind == "ocel":
-                    session.delete_ocel(output.id)
-                elif output.kind == "file":
-                    session.delete_file(output.id)
-                else:
-                    session.delete_resource(output.id)
+                session.delete_artifact(output.id)
             raise
 
 

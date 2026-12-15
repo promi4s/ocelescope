@@ -1,16 +1,14 @@
 from __future__ import annotations
 
-from datetime import UTC, datetime
-from pathlib import Path
+from typing import Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel
+
+from ocelescope_backend.app.internal.model.artifact import Artifact
 
 
-class FileStore(BaseModel):
-    name: str
-    path: Path
-    source_id: str | None = None
-    created_at: str = Field(default_factory=lambda: datetime.now(tz=UTC).isoformat())
+class FileStore(Artifact):
+    kind: Literal["file"] = "file"
 
 
 class TaskFileApi(BaseModel):
@@ -19,5 +17,5 @@ class TaskFileApi(BaseModel):
     created_at: str
 
     @classmethod
-    def from_store(cls, id: str, store: FileStore) -> TaskFileApi:
-        return cls(id=id, name=store.name, created_at=store.created_at)
+    def from_store(cls, store: FileStore) -> TaskFileApi:
+        return cls(id=store.id, name=store.name, created_at=store.created_at)

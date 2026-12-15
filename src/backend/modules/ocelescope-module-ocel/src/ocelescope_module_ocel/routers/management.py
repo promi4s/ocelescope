@@ -6,6 +6,7 @@ from fastapi import APIRouter, Query, Response
 from ocelescope.ocel.io.connection import connect_target
 from ocelescope_backend.app.dependencies import ApiSession
 from ocelescope_backend.app.internal.exceptions import NotFound
+from ocelescope_backend.app.internal.model.ocel import SessionOCEL
 
 from ocelescope import OCEL
 from ocelescope_module_ocel.config import DefaultOCELs
@@ -29,7 +30,7 @@ def get_ocels(
 ) -> list[OcelMetadata]:
     return [
         OcelMetadata.from_handle(handle, filter_applied=handle.has_active_view)
-        for handle in session.list_ocels()
+        for handle in session.list_artifacts(SessionOCEL)
     ]
 
 
@@ -87,7 +88,7 @@ def get_ocel(session: ApiSession, ocel_id: str) -> OcelMetadata:
     operation_id="deleteOcel",
 )
 def delete_ocel(session: ApiSession, ocel_id: str):
-    session.delete_ocel(ocel_id)
+    session.delete_artifact(ocel_id)
 
 
 @router.post(
@@ -97,4 +98,5 @@ def delete_ocel(session: ApiSession, ocel_id: str):
     operation_id="renameOcel",
 )
 def rename_ocel(session: ApiSession, ocel_id: str, new_name: str):
-    session.get_ocel(ocel_id).rename(new_name)
+    session.get_ocel(ocel_id)
+    session.rename_artifact(ocel_id, new_name)

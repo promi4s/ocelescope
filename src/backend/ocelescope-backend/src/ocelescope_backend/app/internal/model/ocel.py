@@ -2,12 +2,14 @@ import hashlib
 import json
 from collections import OrderedDict
 from collections.abc import Sequence
-from pathlib import Path
+from typing import Literal
 
 from ocelescope.ocel.view import ViewOperation
+from pydantic import Field, PrivateAttr
 
 from ocelescope import OCEL
 from ocelescope_backend.app.internal.exceptions import NotFound
+from ocelescope_backend.app.internal.model.artifact import Artifact
 from ocelescope_backend.app.internal.model.view import SessionView
 from ocelescope_backend.app.sse_manager import Notify
 
@@ -19,30 +21,11 @@ def _view_id(ocel_id: str, source: str, key: str) -> str:
     return hashlib.sha256(fingerprint.encode()).hexdigest()[:16]
 
 
-class SessionOCEL:
-    def __init__(
-        self,
-        id: str,
-        db_path: Path,
-        name: str,
-        created_at: str,
-        notify: Notify,
-        source_id: str | None = None,
-        hidden: bool = False,
-    ):
-        self.id = id
-        self.db_path = db_path
-        self.name = name
-        self.created_at = created_at
-        self.source_id = source_id
-        self.hidden = hidden
-        self._notify = notify
-        self._views: OrderedDict[str, SessionView] = OrderedDict()
-        self.active_view_id: str | None = None
-
-    def rename(self, name: str) -> None:
-        self.name = name
-        self._notify(["ocels"])
+class SessionOCEL(Artifact):
+    kind: Literal["ocel"] = "ocel"
+    notify: Notify = Field(exclude=True, repr=False)
+    active_view_id: str | None = Field(default=None, exclude=True)
+    _views: OrderedDict[str, SessionView] = PrivateAttr(default_factory=OrderedDict)
 
     @property
     def active_view(self) -> SessionView | None:
@@ -65,12 +48,12 @@ class SessionOCEL:
         if view_id is not None:
             self.prepare_view(view_id)
         self.active_view_id = view_id
-        self._notify(["ocels"])
+        self.notify(["ocels"])
 
     def open(self, use_original: bool = False) -> OCEL:
         view = None if use_original else self.active_view
         if view is None:
-            return OCEL.read_duckdb(self.db_path, read_only=True)
+            return OCEL.read_duckdb(self.path, read_only=True)
         return view.open()
 
     def create_view(
@@ -126,11 +109,11 @@ class SessionOCEL:
             self.active_view_id = None
         view.delete()
         if was_active:
-            self._notify(["ocels"])
+            self.notify(["ocels"])
         return view
 
     def delete(self) -> None:
         for view in self._views.values():
             view.delete()
         self._views.clear()
-        self.db_path.unlink(missing_ok=True)
+        super().delete()

@@ -31,14 +31,14 @@ class SessionView:
         self.source = source
         self.temporary = temporary
         self.created_at = datetime.now(tz=UTC).isoformat()
-        self.path = origin.db_path.with_name(f"{id}.duckdb")
+        self.path = origin.path.with_name(f"{id}.duckdb")
         self.materialized = False
         self._lock = threading.Lock()
 
         building = self.path.with_name(f"{id}.{uuid4().hex}.building")
         try:
             with (
-                OCEL.read_duckdb(origin.db_path, read_only=True) as ocel,
+                OCEL.read_duckdb(origin.path, read_only=True) as ocel,
                 OCELView(ocel) as view,
             ):
                 view.apply(*operations)

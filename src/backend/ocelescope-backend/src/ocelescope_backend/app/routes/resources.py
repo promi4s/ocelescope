@@ -13,6 +13,7 @@ from ocelescope_backend.app.internal.model.base import PaginatedResponse
 from ocelescope_backend.app.internal.model.resource import (
     DefaultResource,
     ResourceApi,
+    ResourceStore,
     ResourceTable,
     ResourceTypeInfo,
 )
@@ -35,7 +36,9 @@ def get_resources(
 ) -> list[ResourceApi]:
     return [
         resource
-        for resource in session.list_resources()
+        for resource in ResourceApi.from_stores(
+            session.list_artifacts(ResourceStore), resource_registry.resource_types()
+        )
         if schema_hash is None or resource.schema_hash == schema_hash
     ]
 
@@ -163,14 +166,15 @@ def get_resource(session: ApiSession, resource_id: str) -> ResourceApi:
     resource = session.get_resource(resource_id)
     resource_type = resource_registry.get_resource_class(resource.schema_hash)
 
-    return ResourceApi.from_store(resource_id, resource, resource_type)
+    return ResourceApi.from_store(resource, resource_type)
 
 
 @resource_router.delete(path="/resource/{resource_id}", operation_id="deleteResource")
 def delete_resource(session: ApiSession, resource_id: str):
-    session.delete_resource(resource_id)
+    session.delete_artifact(resource_id)
 
 
 @resource_router.post(path="/resource/{resource_id}", operation_id="renameResource")
 def rename_resource(session: ApiSession, resource_id: str, new_name: str):
-    session.rename_resource(resource_id, new_name)
+    session.get_resource(resource_id)
+    session.rename_artifact(resource_id, new_name)

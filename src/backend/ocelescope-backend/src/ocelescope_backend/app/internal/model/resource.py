@@ -1,6 +1,5 @@
 from datetime import UTC, datetime
 from enum import StrEnum
-from pathlib import Path
 from typing import Literal
 
 from ocelescope.resource.tabular import COLUMN_TYPE
@@ -17,6 +16,7 @@ from ocelescope import (
     TableColumn,
     TabularResource,
 )
+from ocelescope_backend.app.internal.model.artifact import Artifact
 
 COLUMN_DATA_TYPES: dict[COLUMN_TYPE, TableDataType] = {
     "int": "number",
@@ -93,14 +93,11 @@ class ResourceHeader(ResourceInfo):
     schema_hash: str
 
 
-class ResourceStore(ResourceHeader):
+class ResourceStore(Artifact):
     """A resource dumped into its own file at ``path``, e.g. by a session."""
 
-    path: Path
-    hidden: bool = False
-
-    def delete(self) -> None:
-        self.path.unlink(missing_ok=True)
+    kind: Literal["resource"] = "resource"
+    schema_hash: str
 
 
 class ResourceApi(ResourceHeader):
@@ -111,12 +108,27 @@ class ResourceApi(ResourceHeader):
 
     @classmethod
     def from_store(
-        cls, id: str, store: ResourceStore, resource_type: type[ResourceBase]
+        cls, store: ResourceStore, resource_type: type[ResourceBase]
     ) -> "ResourceApi":
         return cls(
-            id=id,
+            id=store.id,
+            name=store.name,
+            created_at=store.created_at,
+            source_id=store.source_id,
+            schema_hash=store.schema_hash,
             resource_type_label=resource_type.get_label(),
             kind="tabular" if issubclass(resource_type, TabularResource) else "json",
             has_visualization=resource_type.has_visualization(),
-            **store.model_dump(),
         )
+
+    @classmethod
+    def from_stores(
+        cls,
+        stores: list[ResourceStore],
+        resource_types: dict[str, type[ResourceBase]],
+    ) -> "list[ResourceApi]":
+        return [
+            cls.from_store(store, resource_types[store.schema_hash])
+            for store in stores
+            if store.schema_hash in resource_types
+        ]
