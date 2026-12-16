@@ -24,7 +24,7 @@ const DefaultOcels: React.FC<{
   const { mutate: uploadDefault } = useImportDefaultOcel({
     mutation: {
       onSuccess: async () => {
-        await invalidate(["ocels", "artifacts"]);
+        await invalidate(["ocels"]);
         onSuccess();
       },
       onMutate: () => setIsPending(true),

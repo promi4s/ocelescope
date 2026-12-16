@@ -1,6 +1,7 @@
 import { CopyButton, Stack, Text } from "@mantine/core";
 import { showNotification } from "@mantine/notifications";
 import { env, useSessionStore } from "@ocelescope/api-client";
+import { useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
 import { useInvalidate } from "../hooks/useInvalidate";
 import { ServerEventMessage } from "../lib/sse";
@@ -15,6 +16,7 @@ const SSEWrapper = () => {
   const { sessionId } = useSessionStore();
 
   const invalidate = useInvalidate();
+  const queryClient = useQueryClient();
 
   useEffect(() => {
     if (!sessionId) {
@@ -22,6 +24,10 @@ const SSEWrapper = () => {
     }
 
     const es = new EventSource(`${env.event_url}?sessionId=${sessionId}`);
+
+    es.onopen = () => {
+      void queryClient.invalidateQueries();
+    };
 
     es.onmessage = async (event) => {
       const result = ServerEventMessage.safeParse(JSON.parse(event.data));
@@ -83,7 +89,7 @@ const SSEWrapper = () => {
     };
 
     return () => es.close();
-  }, [sessionId, invalidate]);
+  }, [sessionId, invalidate, queryClient]);
 
   return null;
 };
