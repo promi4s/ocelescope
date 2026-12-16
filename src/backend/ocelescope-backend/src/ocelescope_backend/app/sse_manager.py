@@ -19,7 +19,9 @@ class ErrorNotification(BaseModel):
     trace: str
 
 
-Route = Literal["resources", "ocels", "tasks", "plugins", "discoveryMethods"]
+Route = Literal[
+    "resources", "ocels", "artifacts", "tasks", "plugins", "discoveryMethods"
+]
 Notify = Callable[[list[Route]], None]
 
 

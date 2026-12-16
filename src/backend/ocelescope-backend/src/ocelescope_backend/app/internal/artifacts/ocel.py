@@ -9,9 +9,10 @@ from contextlib import contextmanager, suppress
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Literal, cast
+from typing import Literal, cast, get_args
 from uuid import uuid4
 
+from ocelescope.ocel.constants.misc import OCELFileExtensions
 from ocelescope.ocel.view import OCELView, ViewOperation
 from typing_extensions import deprecated
 
@@ -102,6 +103,14 @@ class OcelArtifact(ArtifactBase):
     _views: OrderedDict[str, OcelArtifactView] = field(
         default_factory=OrderedDict, init=False, repr=False
     )
+
+    @property
+    def type_label(self) -> str:
+        return "OCEL"
+
+    @property
+    def formats(self) -> dict[str, str]:
+        return {suffix: suffix for suffix in get_args(OCELFileExtensions)}
 
     @property
     def active_view(self) -> OcelArtifactView | None:

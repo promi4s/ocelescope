@@ -28,6 +28,17 @@ class ResourceArtifact(ArtifactBase):
             raise BadRequest(f"Resource is not a {expected.__name__}.")
         return expected
 
+    @property
+    def type_label(self) -> str:
+        return self.resource_class().get_label()
+
+    @property
+    def formats(self) -> dict[str, str]:
+        return {
+            method.suffix: method.label
+            for method in self.resource_class().export_methods().values()
+        }
+
     def load(self, expected: type[R] | None = None) -> R:
         """An in-memory copy of the resource the caller may modify."""
         return self.resource_class(expected).load(
