@@ -165,6 +165,7 @@ def get_resource(session: ApiSession, resource_id: str) -> ResourceApi:
 
 @resource_router.delete(path="/resource/{resource_id}", operation_id="deleteResource")
 def delete_resource(session: ApiSession, resource_id: str):
+    session.get_resource(resource_id)
     session.delete_artifact(resource_id)
 
 
