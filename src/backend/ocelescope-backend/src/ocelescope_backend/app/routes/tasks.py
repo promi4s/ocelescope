@@ -81,8 +81,8 @@ def cancel_task(session: ApiSession, task_id: str) -> None:
     operation_id="downloadTaskFile",
 )
 def download_task_file(session: ApiSession, file_id: str) -> FileResponse:
-    store = session.get_file(file_id)
-    return FileResponse(store.path, filename=store.name)
+    artifact = session.get_file(file_id)
+    return FileResponse(artifact.path, filename=artifact.name)
 
 
 @tasks_router.get(
@@ -93,6 +93,6 @@ def download_task_file(session: ApiSession, file_id: str) -> FileResponse:
 def get_task_files(session: ApiSession, task_id: str) -> list[TaskFileApi]:
     _session_task(session, task_id)
     return [
-        TaskFileApi.from_store(store)
-        for store in session.list_artifacts(FileArtifact, source_id=task_id)
+        TaskFileApi.from_artifact(artifact)
+        for artifact in session.list_artifacts(FileArtifact, source_id=task_id)
     ]

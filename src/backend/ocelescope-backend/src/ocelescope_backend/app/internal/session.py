@@ -221,8 +221,10 @@ class Session:
         )
 
     def resource_input(self, id: str, resource_class: type[R]) -> R:
-        store = self.get_resource(id)
-        return cast(R, ResourceInput(store.path, store.resource_class(resource_class)))
+        artifact = self.get_resource(id)
+        return cast(
+            R, ResourceInput(artifact.path, artifact.resource_class(resource_class))
+        )
 
     def get_resource(self, id: str) -> ResourceArtifact:
         return self._get(id, ResourceArtifact, "Resource")

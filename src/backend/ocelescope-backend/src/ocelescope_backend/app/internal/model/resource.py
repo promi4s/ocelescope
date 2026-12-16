@@ -16,6 +16,7 @@ from ocelescope import (
     TabularResource,
 )
 from ocelescope_backend.app.internal.artifacts import ResourceArtifact
+from ocelescope_backend.app.internal.registry import resource_registry
 
 COLUMN_DATA_TYPES: dict[COLUMN_TYPE, TableDataType] = {
     "int": "number",
@@ -91,28 +92,25 @@ class ResourceApi(BaseModel):
     has_visualization: bool
 
     @classmethod
-    def from_store(
-        cls, store: ResourceArtifact, resource_type: type[ResourceBase]
-    ) -> "ResourceApi":
+    def from_artifact(cls, artifact: ResourceArtifact) -> "ResourceApi":
+        resource_type = artifact.resource_class()
         return cls(
-            id=store.id,
-            name=store.name,
-            created_at=store.created_at,
-            source_id=store.source_id,
-            schema_hash=store.schema_hash,
+            id=artifact.id,
+            name=artifact.name,
+            created_at=artifact.created_at,
+            source_id=artifact.source_id,
+            schema_hash=artifact.schema_hash,
             resource_type_label=resource_type.get_label(),
             kind="tabular" if issubclass(resource_type, TabularResource) else "json",
             has_visualization=resource_type.has_visualization(),
         )
 
     @classmethod
-    def from_stores(
-        cls,
-        stores: list[ResourceArtifact],
-        resource_types: dict[str, type[ResourceBase]],
-    ) -> "list[ResourceApi]":
+    def from_artifacts(cls, artifacts: list[ResourceArtifact]) -> "list[ResourceApi]":
+        """The registered resources among ``artifacts``."""
+        resource_types = resource_registry.resource_types()
         return [
-            cls.from_store(store, resource_types[store.schema_hash])
-            for store in stores
-            if store.schema_hash in resource_types
+            cls.from_artifact(artifact)
+            for artifact in artifacts
+            if artifact.schema_hash in resource_types
         ]

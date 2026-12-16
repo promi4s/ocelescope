@@ -11,5 +11,5 @@ class TaskFileApi(BaseModel):
     created_at: str
 
     @classmethod
-    def from_store(cls, store: FileArtifact) -> TaskFileApi:
-        return cls(id=store.id, name=store.name, created_at=store.created_at)
+    def from_artifact(cls, artifact: FileArtifact) -> TaskFileApi:
+        return cls(id=artifact.id, name=artifact.name, created_at=artifact.created_at)

@@ -212,8 +212,8 @@ class PluginRegistry:
                 inputs[io.name] = session.ocel_input(id)
             else:
                 self._resource_class(session, io, id)
-                store = session.get_resource(id)
-                inputs[io.name] = ResourceArg(store.path, store.schema_hash)
+                artifact = session.get_resource(id)
+                inputs[io.name] = ResourceArg(artifact.path, artifact.schema_hash)
 
         if missing:
             raise BadRequest(f"Missing required input: {', '.join(missing)}")

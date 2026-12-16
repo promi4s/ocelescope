@@ -36,8 +36,8 @@ def get_resources(
 ) -> list[ResourceApi]:
     return [
         resource
-        for resource in ResourceApi.from_stores(
-            session.list_artifacts(ResourceArtifact), resource_registry.resource_types()
+        for resource in ResourceApi.from_artifacts(
+            session.list_artifacts(ResourceArtifact)
         )
         if schema_hash is None or resource.schema_hash == schema_hash
     ]
@@ -163,10 +163,7 @@ def get_resource_visualization(
 
 @resource_router.get(path="/resource/{resource_id}", operation_id="resource")
 def get_resource(session: ApiSession, resource_id: str) -> ResourceApi:
-    resource = session.get_resource(resource_id)
-    resource_type = resource_registry.get_resource_class(resource.schema_hash)
-
-    return ResourceApi.from_store(resource, resource_type)
+    return ResourceApi.from_artifact(session.get_resource(resource_id))
 
 
 @resource_router.delete(path="/resource/{resource_id}", operation_id="deleteResource")
