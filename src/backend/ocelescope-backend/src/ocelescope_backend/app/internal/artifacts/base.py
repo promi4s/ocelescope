@@ -6,8 +6,6 @@ from pathlib import Path
 
 @dataclass(kw_only=True)
 class ArtifactBase(ABC):
-    """An OCEL, resource or file a session holds in the file at ``path``."""
-
     id: str
     name: str
     path: Path

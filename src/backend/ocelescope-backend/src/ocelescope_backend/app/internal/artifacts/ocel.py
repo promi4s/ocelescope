@@ -8,14 +8,17 @@ from collections.abc import Generator, Sequence
 from contextlib import contextmanager, suppress
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
-from typing import Literal
+from pathlib import Path
+from typing import Literal, cast
 from uuid import uuid4
 
 from ocelescope.ocel.view import OCELView, ViewOperation
+from typing_extensions import deprecated
 
 from ocelescope import OCEL
 from ocelescope_backend.app.internal.artifacts.base import ArtifactBase
 from ocelescope_backend.app.internal.exceptions import NotFound
+from ocelescope_backend.app.internal.tasks.inputs import OcelInput
 from ocelescope_backend.app.sse_manager import Notify
 
 
@@ -123,11 +126,27 @@ class OcelArtifact(ArtifactBase):
         self.active_view_id = view_id
         self.notify(["ocels"])
 
+    @property
+    @deprecated("Use path instead.")
+    def db_path(self) -> Path:
+        return self.path
+
+    def _view(self, use_original: bool) -> OcelArtifactView | None:
+        return None if use_original else self.active_view
+
     def open(self, use_original: bool = False) -> OCEL:
-        view = None if use_original else self.active_view
+        view = self._view(use_original)
         if view is None:
             return OCEL.read_duckdb(self.path, read_only=True)
         return view.open()
+
+    def task_input(self, use_original: bool = False) -> OCEL:
+        view = self._view(use_original)
+        if view is None:
+            return cast(OCEL, OcelInput(self.path, "duckdb"))
+        return cast(
+            OCEL, OcelInput(view.path, "duckdb" if view.materialized else "view")
+        )
 
     def create_view(
         self,

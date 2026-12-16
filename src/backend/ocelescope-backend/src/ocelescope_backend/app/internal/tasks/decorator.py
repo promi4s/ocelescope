@@ -59,7 +59,7 @@ class Task(Generic[P]):
         if entities := find_open_entities(arguments):
             raise TypeError(
                 f"Task {self.name!r} got open {', '.join(entities)} objects; "
-                "pass session.ocel_input(...) or session.resource_input(...) instead"
+                "pass session.get_ocel(...).task_input() or session.get_resource(...).task_input(...) instead"
             )
 
         return task_runner.submit(

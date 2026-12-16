@@ -209,7 +209,7 @@ class PluginRegistry:
                 if not io.is_optional:
                     missing.append(io.name)
             elif io.io_type == "ocel":
-                inputs[io.name] = session.ocel_input(id)
+                inputs[io.name] = session.get_ocel(id).task_input()
             else:
                 self._resource_class(session, io, id)
                 artifact = session.get_resource(id)

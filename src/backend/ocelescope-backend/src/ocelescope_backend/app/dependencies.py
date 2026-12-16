@@ -34,11 +34,11 @@ def get_ocel(
     if not ocel_id:
         raise HTTPException(status_code=500, detail="Ocel id is required")
     try:
-        handle = session.get_ocel(ocel_id)
+        artifact = session.get_ocel(ocel_id)
         if view_id is None:
-            ocel = handle.open(use_original=ocel_version == "original")
+            ocel = artifact.open(use_original=ocel_version == "original")
         else:
-            view = handle.get_view(view_id)
+            view = artifact.get_view(view_id)
             if view is None:
                 raise NotFound(f"View {view_id} not found")
             ocel = view.open()

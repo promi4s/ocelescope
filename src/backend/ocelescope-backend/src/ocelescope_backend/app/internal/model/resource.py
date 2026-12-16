@@ -107,7 +107,6 @@ class ResourceApi(BaseModel):
 
     @classmethod
     def from_artifacts(cls, artifacts: list[ResourceArtifact]) -> "list[ResourceApi]":
-        """The registered resources among ``artifacts``."""
         resource_types = resource_registry.resource_types()
         return [
             cls.from_artifact(artifact)

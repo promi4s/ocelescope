@@ -13,10 +13,12 @@ class OcelMetadata(BaseModel):
     filter_applied: bool | None
 
     @classmethod
-    def from_handle(cls, handle: "OcelArtifact", filter_applied: bool | None = None):
+    def from_artifact(
+        cls, artifact: "OcelArtifact", filter_applied: bool | None = None
+    ):
         return cls(
-            id=handle.id,
-            created_at=handle.created_at,
-            name=handle.name,
+            id=artifact.id,
+            created_at=artifact.created_at,
+            name=artifact.name,
             filter_applied=filter_applied,
         )

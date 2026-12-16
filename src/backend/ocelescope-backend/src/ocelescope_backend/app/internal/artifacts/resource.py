@@ -9,6 +9,7 @@ from ocelescope import ResourceBase
 from ocelescope_backend.app.internal.artifacts.base import ArtifactBase
 from ocelescope_backend.app.internal.exceptions import BadRequest
 from ocelescope_backend.app.internal.registry import resource_registry
+from ocelescope_backend.app.internal.tasks.inputs import ResourceInput
 
 R = TypeVar("R", bound=ResourceBase, default=ResourceBase)
 
@@ -21,11 +22,6 @@ class ResourceArtifact(ArtifactBase):
     kind: Literal["resource"] = field(default="resource", init=False)
 
     def resource_class(self, expected: type[R] | None = None) -> type[R]:
-        """The registered class of this resource, checked against ``expected``.
-
-        Raises:
-            BadRequest: If the resource is not an ``expected``.
-        """
         if expected is None:
             return cast(type[R], resource_registry.get_resource_class(self.schema_hash))
         if self.schema_hash != expected.get_schema_hash():
@@ -45,3 +41,6 @@ class ResourceArtifact(ArtifactBase):
             self.path, resolve=resource_registry.get_resource_class
         ) as resource:
             yield resource
+
+    def task_input(self, expected: type[R]) -> R:
+        return cast(R, ResourceInput(self.path, self.resource_class(expected)))
