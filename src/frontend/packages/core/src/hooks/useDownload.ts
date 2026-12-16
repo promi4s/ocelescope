@@ -1,16 +1,14 @@
 import { hideNotification, showNotification } from "@mantine/notifications";
 import {
-  getDownloadResourceAsPnmlQueryKey,
-  getDownloadResourceQueryKey,
   getDownloadTaskFileQueryKey,
   TaskState,
+  useDownloadArtifact,
   useGetSystemTasks,
   useGetTaskFiles,
 } from "@ocelescope/api-base";
 import { env, useSessionStore } from "@ocelescope/api-client";
 import { parse } from "content-disposition-attachment";
 import FileSaver from "file-saver";
-import qs from "qs";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 export const useDownloadFile = () => {
@@ -124,31 +122,19 @@ export const useDownloadTaskFiles = (): {
   return { downloadTaskFiles };
 };
 
-const useDownloadFromServer =
-  <T extends (...args: any[]) => readonly [string, ...any[]]>(getQueryKey: T) =>
-  () => {
-    const downloadFile = useDownloadFile();
+export const useArtifactDownload = (): {
+  download: (artifactId: string, format: string) => void;
+} => {
+  const { downloadTaskFiles } = useDownloadTaskFiles();
+  const { mutate: startDownload } = useDownloadArtifact({
+    mutation: { onSuccess: downloadTaskFiles },
+  });
 
-    return {
-      download: (...params: Parameters<T>) => {
-        const result = getQueryKey(...params);
-        const path = result[0];
-        const searchParams = result[1];
+  const download = useCallback(
+    (artifactId: string, format: string) =>
+      startDownload({ artifactId, params: { format } }),
+    [startDownload],
+  );
 
-        const queryString = qs.stringify(searchParams, {
-          skipNulls: true,
-          indices: false,
-        });
-
-        void downloadFile(queryString ? `${path}?${queryString}` : path);
-      },
-    };
-  };
-
-export const useDownloadResource = useDownloadFromServer(
-  getDownloadResourceQueryKey,
-);
-
-export const useDownloadResourceAsPnml = useDownloadFromServer(
-  getDownloadResourceAsPnmlQueryKey,
-);
+  return { download };
+};
