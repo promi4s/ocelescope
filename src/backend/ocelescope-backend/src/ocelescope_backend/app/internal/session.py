@@ -3,25 +3,29 @@ from __future__ import annotations
 import json
 import shutil
 import tempfile
-from collections.abc import Generator
-from contextlib import AbstractContextManager, contextmanager
-from datetime import UTC, datetime
+from collections.abc import Callable, Sequence
+from contextlib import AbstractContextManager
 from pathlib import Path
-from typing import Any, ClassVar, Self, TypeVar, cast, overload
+from typing import Any, ClassVar, Literal, Self, overload
 from uuid import uuid4
 
+from typing_extensions import deprecated
+
 from ocelescope import OCEL, ResourceBase
-from ocelescope_backend.app.internal.exceptions import BadRequest, NotFound
-from ocelescope_backend.app.internal.model.file import FileStore
-from ocelescope_backend.app.internal.model.ocel import SessionOCEL
-from ocelescope_backend.app.internal.model.resource import ResourceApi, ResourceStore
+from ocelescope_backend.app.internal.artifacts import (
+    Artifact,
+    ArtifactKind,
+    FileArtifact,
+    OcelArtifact,
+    ResourceArtifact,
+)
+from ocelescope_backend.app.internal.artifacts.resource import R
+from ocelescope_backend.app.internal.exceptions import NotFound
+from ocelescope_backend.app.internal.model.resource import ResourceApi
 from ocelescope_backend.app.internal.model.state import StateStore
-from ocelescope_backend.app.internal.registry import resource_registry
-from ocelescope_backend.app.internal.tasks.inputs import OcelInput, ResourceInput
 from ocelescope_backend.app.sse_manager import InvalidationRequest, Route, sse_manager
 
-T = TypeVar("T")
-R = TypeVar("R", bound=ResourceBase)
+ROUTES: dict[ArtifactKind, Route] = {"ocel": "ocels", "resource": "resources"}
 
 
 class Session:
@@ -35,16 +39,8 @@ class Session:
 
         self.module_states = StateStore()
 
-        self._resources: dict[str, ResourceStore] = {}
-        self._resource_dir = Path(
-            tempfile.mkdtemp(prefix=f"ocelescope_{self.id}_resources_")
-        )
-
-        self.ocels: dict[str, SessionOCEL] = {}
-        self._ocel_dir = Path(tempfile.mkdtemp(prefix=f"ocelescope_{self.id}_"))
-
-        self._files: dict[str, FileStore] = {}
-        self._file_dir = Path(tempfile.mkdtemp(prefix=f"ocelescope_{self.id}_files_"))
+        self._artifacts: dict[str, Artifact] = {}
+        self._dir = Path(tempfile.mkdtemp(prefix=f"ocelescope_{self.id}_"))
 
         self.response_cache: dict[str, Any] = {}
         self.update_state()
@@ -65,22 +61,74 @@ class Session:
         self.state = str(uuid4())
 
     def close(self) -> None:
-        """Forget the session and delete the files of its OCELs and resources."""
+        """Forget the session and delete the files of its artifacts."""
         from ocelescope_backend.app.internal.tasks.runner import task_runner
 
         Session.sessions.pop(self.id, None)
         task_runner.cancel_session(self.id)
-        for handle in self.ocels.values():
-            handle.delete()
-        shutil.rmtree(self._ocel_dir, ignore_errors=True)
-        shutil.rmtree(self._resource_dir, ignore_errors=True)
-        shutil.rmtree(self._file_dir, ignore_errors=True)
+        for artifact in list(self._artifacts.values()):
+            artifact.delete()
+        shutil.rmtree(self._dir, ignore_errors=True)
 
-    def dump_ocel(self, ocel: OCEL) -> Path:
-        """Persist an OCEL to its own DuckDB file without adding it to the session."""
-        db_path = self._ocel_dir / f"{uuid4()}.duckdb"
-        ocel.to_duckdb(db_path)
-        return db_path
+    def get_artifact(self, id: str) -> Artifact:
+        artifact = self._artifacts.get(id)
+        if artifact is None:
+            raise NotFound(f"Artifact with id {id} not found")
+        return artifact
+
+    @overload
+    def list_artifacts(
+        self,
+        kind: Literal["ocel"],
+        *,
+        source_id: str | None = None,
+        include_hidden: bool = False,
+    ) -> list[OcelArtifact]: ...
+    @overload
+    def list_artifacts(
+        self,
+        kind: Literal["resource"],
+        *,
+        source_id: str | None = None,
+        include_hidden: bool = False,
+    ) -> list[ResourceArtifact]: ...
+    @overload
+    def list_artifacts(
+        self,
+        kind: Literal["file"],
+        *,
+        source_id: str | None = None,
+        include_hidden: bool = False,
+    ) -> list[FileArtifact]: ...
+    def list_artifacts(
+        self,
+        kind: ArtifactKind,
+        *,
+        source_id: str | None = None,
+        include_hidden: bool = False,
+    ) -> Sequence[Artifact]:
+        return [
+            artifact
+            for artifact in list(self._artifacts.values())
+            if artifact.kind == kind
+            and (include_hidden or not artifact.hidden)
+            and (source_id is None or artifact.source_id == source_id)
+        ]
+
+    def rename_artifact(self, id: str, name: str) -> None:
+        artifact = self.get_artifact(id)
+        artifact.name = name
+        self._invalidate_artifact(artifact)
+
+    def delete_artifact(self, id: str) -> None:
+        artifact = self._artifacts.pop(id, None)
+        if artifact is None:
+            return
+
+        if artifact.kind == "ocel":
+            self.module_states.drop_ocel(id)
+        artifact.delete()
+        self._invalidate_artifact(artifact)
 
     def add_ocel(
         self,
@@ -89,287 +137,145 @@ class Session:
         source_id: str | None = None,
         hidden: bool = False,
     ) -> str:
-        """Add an OCEL to the session.
+        """Add an OCEL, or the DuckDB file of one, to the session.
 
-        ``ocel`` is either an OCEL, which is dumped, or a DuckDB file written by
-        :meth:`dump_ocel` (e.g. a plugin result), which is copied. A ``hidden`` OCEL
-        is left out of :meth:`list_ocels` but can still be looked up by id.
+        A file is linked into the session, so it must not be written to afterwards.
+        A ``hidden`` OCEL is left out of :meth:`list_artifacts` but can still be
+        looked up by id.
         """
-        if isinstance(ocel, OCEL):
-            db_path = self.dump_ocel(ocel)
-        else:
-            db_path = self._ocel_dir / f"{uuid4()}.duckdb"
-            shutil.copyfile(ocel, db_path)
-
         id = str(uuid4())
-        self.ocels[id] = SessionOCEL(
-            id=id,
-            db_path=db_path,
-            name=name,
-            created_at=datetime.now(tz=UTC).isoformat(),
-            notify=self._invalidate,
-            source_id=source_id,
-            hidden=hidden,
-        )
-        if not hidden:
-            self._invalidate(["ocels"])
-
-        return id
-
-    def register_ocel(
-        self,
-        id: str,
-        path: Path,
-        name: str,
-        source_id: str | None = None,
-        hidden: bool = False,
-    ) -> None:
-        db_path = self._ocel_dir / f"{id}.duckdb"
-        shutil.move(path, db_path)
-        self.ocels[id] = SessionOCEL(
-            id=id,
-            db_path=db_path,
-            name=name,
-            created_at=datetime.now(tz=UTC).isoformat(),
-            notify=self._invalidate,
-            source_id=source_id,
-            hidden=hidden,
-        )
-        if not hidden:
-            self._invalidate(["ocels"])
-
-    def ocel_input(self, ocel_id: str, use_original: bool = False) -> OCEL:
-        handle = self.get_ocel(ocel_id)
-        view = None if use_original else handle.active_view
-        if view is None:
-            placeholder = OcelInput(handle.db_path, "duckdb")
+        if isinstance(ocel, OCEL):
+            path = self._dir / f"{id}.duckdb"
+            self._write(path, ocel.to_duckdb)
         else:
-            placeholder = OcelInput(
-                view.path, "duckdb" if view.materialized else "view"
+            path = self._link(ocel, f"{id}.duckdb")
+
+        return self._add(
+            OcelArtifact(
+                id=id,
+                path=path,
+                name=name,
+                notify=self._invalidate,
+                source_id=source_id,
+                hidden=hidden,
             )
-        return cast(OCEL, placeholder)
-
-    def _invalidate(self, routes: list[Route]) -> None:
-        sse_manager.send_safe(self.id, InvalidationRequest(routes=routes))
-
-    def get_ocel(self, ocel_id: str) -> SessionOCEL:
-        handle = self.ocels.get(ocel_id)
-        if handle is None:
-            raise NotFound(f"OCEL with id {ocel_id} not found")
-        return handle
-
-    def list_ocels(
-        self, source_id: str | None = None, include_hidden: bool = False
-    ) -> list[SessionOCEL]:
-        return [
-            handle
-            for handle in list(self.ocels.values())
-            if (include_hidden or not handle.hidden)
-            and (source_id is None or handle.source_id == source_id)
-        ]
-
-    def delete_ocel(self, ocel_id: str):
-        handle = self.ocels.pop(ocel_id, None)
-        if handle is None:
-            return
-
-        self.module_states.drop_ocel(ocel_id)
-        handle.delete()
-        self._invalidate(["ocels"])
-
-    def dump_resource(
-        self,
-        resource: ResourceBase,
-        name: str,
-        source_id: str | None = None,
-        hidden: bool = False,
-    ) -> ResourceStore:
-        """Dump a resource into its own file without adding it to the session."""
-        path = self._resource_dir / str(uuid4())
-        try:
-            resource.dump(path)
-        except Exception:
-            path.unlink(missing_ok=True)
-            raise
-
-        return ResourceStore(
-            path=path,
-            name=name,
-            schema_hash=resource.get_schema_hash(),
-            source_id=source_id,
-            hidden=hidden,
         )
+
+    def get_ocel(self, id: str) -> OcelArtifact:
+        artifact = self._artifacts.get(id)
+        if artifact is None or artifact.kind != "ocel":
+            raise NotFound(f"OCEL with id {id} not found")
+        return artifact
+
+    @deprecated("Use session.get_ocel(id).task_input(use_original) instead.")
+    def ocel_input(self, ocel_id: str, use_original: bool = False) -> OCEL:
+        return self.get_ocel(ocel_id).task_input(use_original)
 
     def add_resource(
         self,
-        resource: ResourceBase | ResourceStore,
+        resource: ResourceBase | tuple[Path, str],
         name: str,
         source_id: str | None = None,
         hidden: bool = False,
     ) -> str:
-        """Add a resource to the session.
+        """Add a resource, or a file written by its ``dump`` with its schema hash.
 
-        ``resource`` is either a resource, which is dumped, or a store written by
-        :meth:`dump_resource` (e.g. a plugin result), whose file is copied. A
-        ``hidden`` resource is left out of :meth:`list_resources` but can still be
+        A file is linked into the session, so it must not be written to afterwards.
+        A ``hidden`` resource is left out of :meth:`list_artifacts` but can still be
         looked up by id.
         """
+        id = str(uuid4())
         if isinstance(resource, ResourceBase):
-            store = self.dump_resource(resource, name, source_id, hidden)
+            path = self._dir / id
+            self._write(path, resource.dump)
+            schema_hash = resource.get_schema_hash()
         else:
-            path = self._resource_dir / str(uuid4())
-            shutil.copyfile(resource.path, path)
-            store = ResourceStore(
+            source, schema_hash = resource
+            path = self._link(source, id)
+
+        return self._add(
+            ResourceArtifact(
+                id=id,
                 path=path,
                 name=name,
-                schema_hash=resource.schema_hash,
-                source_id=source_id or resource.source_id,
+                schema_hash=schema_hash,
+                source_id=source_id,
                 hidden=hidden,
             )
-
-        id = str(uuid4())
-        self._resources[id] = store
-        if not hidden:
-            sse_manager.send_safe(self.id, InvalidationRequest(routes=["resources"]))
-
-        return id
-
-    def register_resource(
-        self,
-        id: str,
-        path: Path,
-        name: str,
-        schema_hash: str,
-        source_id: str | None = None,
-        hidden: bool = False,
-    ) -> None:
-        target = self._resource_dir / id
-        shutil.move(path, target)
-        self._resources[id] = ResourceStore(
-            path=target,
-            name=name,
-            schema_hash=schema_hash,
-            source_id=source_id,
-            hidden=hidden,
         )
-        if not hidden:
-            self._invalidate(["resources"])
 
-    def resource_input(self, id: str, resource_class: type[R]) -> R:
-        store = self.get_resource(id)
-        self._resource_class(store, resource_class)
-        return cast(R, ResourceInput(store.path, resource_class))
-
-    def get_resource(self, id: str) -> ResourceStore:
-        if id not in self._resources:
+    def get_resource(self, id: str) -> ResourceArtifact:
+        artifact = self._artifacts.get(id)
+        if artifact is None or artifact.kind != "resource":
             raise NotFound(f"Resource with id {id} not found")
-        return self._resources[id]
+        return artifact
 
-    def _resource_class(
-        self, store: ResourceStore, resource_class: type[R] | None
-    ) -> type[R | ResourceBase]:
-        if resource_class is None:
-            return resource_registry.get_resource_class(store.schema_hash)
-        if store.schema_hash != resource_class.get_schema_hash():
-            raise BadRequest(f"Resource is not a {resource_class.__name__}.")
-        return resource_class
-
-    @overload
-    def load_resource(self, id: str) -> ResourceBase: ...
-    @overload
-    def load_resource(self, id: str, resource_class: type[R]) -> R: ...
-    def load_resource(
-        self, id: str, resource_class: type[R] | None = None
-    ) -> R | ResourceBase:
-        """An in-memory copy of the stored resource the caller may modify.
-
-        ``resource_class`` defaults to the class registered for its schema hash.
-
-        Raises:
-            NotFound: If there is no resource with ``id``.
-            BadRequest: If the resource is not a ``resource_class``.
-        """
-        store = self.get_resource(id)
-        return self._resource_class(store, resource_class).load(
-            store.path, resolve=resource_registry.get_resource_class
-        )
-
-    @overload
-    def open_resource(self, id: str) -> AbstractContextManager[ResourceBase]: ...
-    @overload
-    def open_resource(
-        self, id: str, resource_class: type[R]
-    ) -> AbstractContextManager[R]: ...
-    def open_resource(
-        self, id: str, resource_class: type[R] | None = None
-    ) -> AbstractContextManager[R | ResourceBase]:
-        """A read-only view on the stored resource, valid for the block.
-
-        Raises:
-            NotFound: If there is no resource with ``id``.
-            BadRequest: If the resource is not a ``resource_class``.
-        """
-        return self.open_store(self.get_resource(id), resource_class)
-
-    @contextmanager
-    def open_store(
-        self, store: ResourceStore, resource_class: type[R] | None = None
-    ) -> Generator[R | ResourceBase]:
-        """A read-only view on a dumped resource, valid for the block."""
-        with self._resource_class(store, resource_class).open(
-            store.path, resolve=resource_registry.get_resource_class
-        ) as resource:
-            yield resource
-
-    def delete_resource(self, id: str):
-        store = self._resources.pop(id, None)
-        if store is not None:
-            store.delete()
-        sse_manager.send_safe(self.id, InvalidationRequest(routes=["resources"]))
-
+    @deprecated("Use ResourceApi.from_artifacts(session.list_artifacts(...)) instead.")
     def list_resources(
         self, source_id: str | None = None, include_hidden: bool = False
     ) -> list[ResourceApi]:
-        resource_types = resource_registry.resource_types()
+        return ResourceApi.from_artifacts(
+            self.list_artifacts(
+                "resource", source_id=source_id, include_hidden=include_hidden
+            )
+        )
 
-        return [
-            ResourceApi.from_store(id, resource, resource_types[resource.schema_hash])
-            for id, resource in list(self._resources.items())
-            if resource.schema_hash in resource_types
-            and (include_hidden or not resource.hidden)
-            and (source_id is None or resource.source_id == source_id)
-        ]
+    @deprecated("Use session.get_resource(id).task_input(resource_class) instead.")
+    def resource_input(self, id: str, resource_class: type[R]) -> R:
+        return self.get_resource(id).task_input(resource_class)
 
-    def rename_resource(self, id: str, new_name: str):
-        if id not in self._resources:
-            raise NotFound(f"Resource with id {id} not found")
+    @deprecated("Use session.get_resource(id).load(resource_class) instead.")
+    def load_resource(self, id: str, resource_class: type[R] | None = None) -> R:
+        return self.get_resource(id).load(resource_class)
 
-        self._resources[id].name = new_name
-        sse_manager.send_safe(self.id, InvalidationRequest(routes=["resources"]))
+    @deprecated("Use session.get_resource(id).open(resource_class) instead.")
+    def open_resource(
+        self, id: str, resource_class: type[R] | None = None
+    ) -> AbstractContextManager[R]:
+        return self.get_resource(id).open(resource_class)
 
-    def register_file(
-        self, id: str, path: Path, name: str, source_id: str | None = None
-    ) -> None:
-        target = self._file_dir / id
-        shutil.move(path, target)
-        self._files[id] = FileStore(name=name, path=target, source_id=source_id)
+    def add_file(self, path: Path, name: str, source_id: str | None = None) -> str:
+        id = str(uuid4())
+        return self._add(
+            FileArtifact(
+                id=id, name=name, path=self._link(path, id), source_id=source_id
+            )
+        )
 
-    def get_file(self, id: str) -> FileStore:
-        if id not in self._files:
+    def get_file(self, id: str) -> FileArtifact:
+        artifact = self._artifacts.get(id)
+        if artifact is None or artifact.kind != "file":
             raise NotFound(f"File with id {id} not found")
-        return self._files[id]
+        return artifact
 
-    def list_files(self, source_id: str | None = None) -> dict[str, FileStore]:
-        return {
-            id: store
-            for id, store in list(self._files.items())
-            if source_id is None or store.source_id == source_id
-        }
+    def _add(self, artifact: Artifact) -> str:
+        self._artifacts[artifact.id] = artifact
+        self._invalidate_artifact(artifact)
+        return artifact.id
 
-    def delete_file(self, id: str) -> None:
-        store = self._files.pop(id, None)
-        if store is not None:
-            store.path.unlink(missing_ok=True)
+    def _write(self, path: Path, write: Callable[[Path], object]) -> None:
+        try:
+            write(path)
+        except Exception:
+            path.unlink(missing_ok=True)
+            raise
+
+    def _link(self, source: Path, name: str) -> Path:
+        target = self._dir / name
+        try:
+            target.hardlink_to(source)
+        except OSError:
+            shutil.copyfile(source, target)
+        return target
+
+    def _invalidate(self, routes: list[Route]) -> None:
+        sse_manager.send_safe(self.id, InvalidationRequest(routes=routes))
+
+    def _invalidate_artifact(self, artifact: Artifact) -> None:
+        if artifact.hidden:
+            return
+        if route := ROUTES.get(artifact.kind):
+            self._invalidate([route])
 
     def __str__(self):
         d = {

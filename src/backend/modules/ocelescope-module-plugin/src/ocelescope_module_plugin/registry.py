@@ -209,11 +209,11 @@ class PluginRegistry:
                 if not io.is_optional:
                     missing.append(io.name)
             elif io.io_type == "ocel":
-                inputs[io.name] = session.ocel_input(id)
+                inputs[io.name] = session.get_ocel(id).task_input()
             else:
                 self._resource_class(session, io, id)
-                store = session.get_resource(id)
-                inputs[io.name] = ResourceArg(store.path, store.schema_hash)
+                artifact = session.get_resource(id)
+                inputs[io.name] = ResourceArg(artifact.path, artifact.schema_hash)
 
         if missing:
             raise BadRequest(f"Missing required input: {', '.join(missing)}")
@@ -248,7 +248,9 @@ class PluginRegistry:
                     )
                 else:
                     kwargs[io.name] = input_stack.enter_context(
-                        session.open_resource(id, self._resource_class(session, io, id))
+                        session.get_resource(id).open(
+                            self._resource_class(session, io, id)
+                        )
                     )
             yield kwargs
 

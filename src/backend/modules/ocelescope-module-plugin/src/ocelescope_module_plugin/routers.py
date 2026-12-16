@@ -131,17 +131,16 @@ def save_plugin_results(
         if output.type == "ocel":
             saved.ocel_ids.append(
                 session.add_ocel(
-                    session.get_ocel(output.id).db_path,
+                    session.get_ocel(output.id).path,
                     name,
                     source_id=plugin_id,
                 )
             )
         else:
+            stored = session.get_resource(output.id)
             saved.resource_ids.append(
                 session.add_resource(
-                    session.get_resource(output.id),
-                    name=name,
-                    source_id=plugin_id,
+                    (stored.path, stored.schema_hash), name=name, source_id=plugin_id
                 )
             )
 
@@ -182,14 +181,14 @@ def download_plugin_results(
     with zipfile.ZipFile(file_response.tmp_path, "w", zipfile.ZIP_DEFLATED) as archive:
         for output in selected:
             if output.type == "ocel":
-                db_path = session.get_ocel(output.id).db_path
+                db_path = session.get_ocel(output.id).path
                 with NamedTemporaryFile(suffix=".json") as ocel_file:
                     export_duckdb_ocel(db_path, ocel_file.name)
                     archive.write(ocel_file.name, arcname=_unique(output.name, ".json"))
             else:
                 with (
                     NamedTemporaryFile(suffix=".ocelescope") as resource_file,
-                    session.open_resource(output.id) as resource,
+                    session.get_resource(output.id).open() as resource,
                 ):
                     resource.write(resource_file.name)
                     archive.write(

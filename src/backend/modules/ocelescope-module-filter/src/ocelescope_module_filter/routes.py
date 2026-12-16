@@ -5,8 +5,7 @@ from typing import Annotated
 from fastapi import APIRouter, Body
 from ocelescope.ocel.view import Clean
 from ocelescope_backend.app.dependencies import ApiSession
-from ocelescope_backend.app.internal.model.ocel import SessionOCEL
-from ocelescope_backend.app.internal.model.view import SessionView
+from ocelescope_backend.app.internal.artifacts import OcelArtifact, OcelArtifactView
 from ocelescope_backend.app.sse_manager import SystemNotification, sse_manager
 
 from ocelescope_module_filter.filters import FILTER_SOURCE, NativeFilter
@@ -28,12 +27,12 @@ def pipeline_key(pipeline: list[NativeFilter]) -> str:
 
 
 def create_filter_view(
-    handle: SessionOCEL,
+    artifact: OcelArtifact,
     pipeline: list[NativeFilter],
     name: str,
     temporary: bool = False,
-) -> SessionView:
-    return handle.create_view(
+) -> OcelArtifactView:
+    return artifact.create_view(
         [*pipeline, Clean()],
         FILTER_SOURCE,
         pipeline_key(pipeline),
@@ -59,9 +58,11 @@ def register_view(
     ).id
 
 
-def active_filter(handle: SessionOCEL, state: FilterModuleState) -> FilterState | None:
-    current = state.ocels.get(handle.id)
-    if current is None or current.view_id != handle.active_view_id:
+def active_filter(
+    artifact: OcelArtifact, state: FilterModuleState
+) -> FilterState | None:
+    current = state.ocels.get(artifact.id)
+    if current is None or current.view_id != artifact.active_view_id:
         return None
     return current
 
@@ -83,27 +84,27 @@ def setFilter(
     session: ApiSession,
     filters: ApiFilterState,
 ):
-    handle = session.get_ocel(ocel_id)
+    artifact = session.get_ocel(ocel_id)
     started_at = time.perf_counter()
 
     view_id = None
     if pipeline:
-        view_id = create_filter_view(handle, pipeline, DEFAULT_VIEW_NAME).id
-        handle.prepare_view(view_id)
+        view_id = create_filter_view(artifact, pipeline, DEFAULT_VIEW_NAME).id
+        artifact.prepare_view(view_id)
 
     with filters.update() as state:
-        previous = active_filter(handle, state)
-        handle.set_active_view(view_id)
+        previous = active_filter(artifact, state)
+        artifact.set_active_view(view_id)
         state.ocels[ocel_id] = FilterState(pipeline=list(pipeline), view_id=view_id)
         if previous is not None and previous.view_id not in (None, view_id):
-            handle.delete_view(previous.view_id)
+            artifact.delete_view(previous.view_id)
 
     duration = time.perf_counter() - started_at
-    ocel_name = handle.name
+    ocel_name = artifact.name
 
     with (
-        handle.open() as filtered_ocel,
-        handle.open(use_original=True) as original_ocel,
+        artifact.open() as filtered_ocel,
+        artifact.open(use_original=True) as original_ocel,
     ):
         event_difference = original_ocel.events.count - filtered_ocel.events.count
         object_difference = original_ocel.objects.count - filtered_ocel.objects.count

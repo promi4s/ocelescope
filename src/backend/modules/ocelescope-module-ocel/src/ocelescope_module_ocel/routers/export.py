@@ -25,7 +25,9 @@ def start_ocel_export(
 ) -> str:
     return export_ocel.submit(
         session,
-        ocel=session.ocel_input(ocel_id, use_original=ocel_version == "original"),
+        ocel=session.get_ocel(ocel_id).task_input(
+            use_original=ocel_version == "original"
+        ),
         file_name=session.get_ocel(ocel_id).name + ext,
     )
 
@@ -40,7 +42,7 @@ def start_flat_log_export(
 ) -> str:
     return export_xes.submit(
         session,
-        ocel=session.ocel_input(ocel_id),
+        ocel=session.get_ocel(ocel_id).task_input(),
         object_type=object_type_name,
         file_name=f"{session.get_ocel(ocel_id).name}_{object_type_name}.xes",
     )
@@ -64,7 +66,7 @@ def start_variant_flat_log_export(
 ) -> str:
     return export_xes.submit(
         session,
-        ocel=session.ocel_input(ocel_id),
+        ocel=session.get_ocel(ocel_id).task_input(),
         object_type=object_type,
         file_name=f"{session.get_ocel(ocel_id).name}_{object_type}.xes",
         variant_ids=variant_ids,

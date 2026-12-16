@@ -35,7 +35,7 @@ def get_resources(
 ) -> list[ResourceApi]:
     return [
         resource
-        for resource in session.list_resources()
+        for resource in ResourceApi.from_artifacts(session.list_artifacts("resource"))
         if schema_hash is None or resource.schema_hash == schema_hash
     ]
 
@@ -60,7 +60,7 @@ def download_resource(session: ApiSession, resource_id: str) -> TempFileResponse
         filename=f"{resource.name}.ocelescope",
     )
 
-    with session.open_resource(resource_id) as resource_instance:
+    with session.get_resource(resource_id).open() as resource_instance:
         resource_instance.write(file_response.tmp_path)
 
     return file_response
@@ -79,7 +79,7 @@ def download_resource_as_pnml(
         filename=f"{resource.name}.pnml",
     )
 
-    with session.open_resource(resource_id, PetriNet) as petri_net:
+    with session.get_resource(resource_id).open(PetriNet) as petri_net:
         petri_net.write(file_response.tmp_path)
 
     return file_response
@@ -89,7 +89,7 @@ def download_resource_as_pnml(
     path="/resource/{resource_id}/tables", operation_id="resourceTables"
 )
 def get_resource_tables(session: ApiSession, resource_id: str) -> list[ResourceTable]:
-    with session.open_resource(resource_id) as resource:
+    with session.get_resource(resource_id).open() as resource:
         return ResourceTable.from_resource(as_tabular(resource))
 
 
@@ -112,7 +112,7 @@ def get_resource_table_rows(
     except ValidationError as error:
         raise BadRequest("Invalid table filters.") from error
 
-    with session.open_resource(resource_id) as resource:
+    with session.get_resource(resource_id).open() as resource:
         return query_table(
             as_tabular(resource),
             table_name,
@@ -137,7 +137,7 @@ def get_resource_table_column_values(
     page: Annotated[int, Query(ge=1)] = 1,
     size: Annotated[int, Query(ge=1, le=500)] = 50,
 ) -> PaginatedResponse[list[str]]:
-    with session.open_resource(resource_id) as resource:
+    with session.get_resource(resource_id).open() as resource:
         return column_values(
             as_tabular(resource),
             table_name,
@@ -154,23 +154,22 @@ def get_resource_table_column_values(
 def get_resource_visualization(
     session: ApiSession, resource_id: str
 ) -> Visualization | None:
-    with session.open_resource(resource_id) as resource:
+    with session.get_resource(resource_id).open() as resource:
         return cast(Visualization | None, resource.visualize())
 
 
 @resource_router.get(path="/resource/{resource_id}", operation_id="resource")
 def get_resource(session: ApiSession, resource_id: str) -> ResourceApi:
-    resource = session.get_resource(resource_id)
-    resource_type = resource_registry.get_resource_class(resource.schema_hash)
-
-    return ResourceApi.from_store(resource_id, resource, resource_type)
+    return ResourceApi.from_artifact(session.get_resource(resource_id))
 
 
 @resource_router.delete(path="/resource/{resource_id}", operation_id="deleteResource")
 def delete_resource(session: ApiSession, resource_id: str):
-    session.delete_resource(resource_id)
+    session.get_resource(resource_id)
+    session.delete_artifact(resource_id)
 
 
 @resource_router.post(path="/resource/{resource_id}", operation_id="renameResource")
 def rename_resource(session: ApiSession, resource_id: str, new_name: str):
-    session.rename_resource(resource_id, new_name)
+    session.get_resource(resource_id)
+    session.rename_artifact(resource_id, new_name)

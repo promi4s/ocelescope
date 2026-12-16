@@ -1,11 +1,9 @@
-from datetime import UTC, datetime
 from enum import StrEnum
-from pathlib import Path
 from typing import Literal
 
 from ocelescope.resource.tabular import COLUMN_TYPE
 from ocelescope.visualization.default.table import TableDataType
-from pydantic import BaseModel, Field, GetJsonSchemaHandler
+from pydantic import BaseModel, GetJsonSchemaHandler
 from pydantic.json_schema import JsonSchemaValue
 from pydantic_core import CoreSchema
 
@@ -17,6 +15,8 @@ from ocelescope import (
     TableColumn,
     TabularResource,
 )
+from ocelescope_backend.app.internal.artifacts import ResourceArtifact
+from ocelescope_backend.app.internal.registry import resource_registry
 
 COLUMN_DATA_TYPES: dict[COLUMN_TYPE, TableDataType] = {
     "int": "number",
@@ -68,14 +68,6 @@ class ResourceTable(BaseModel):
         ]
 
 
-class ResourceInfo(BaseModel):
-    """Ocelescope-owned metadata of a resource held by a session."""
-
-    name: str
-    created_at: str = Field(default_factory=lambda: datetime.now(tz=UTC).isoformat())
-    source_id: str | None = None
-
-
 class ResourceTypeInfo(BaseModel):
     label: str
     description: str | None
@@ -89,34 +81,35 @@ class ResourceTypeInfo(BaseModel):
         )
 
 
-class ResourceHeader(ResourceInfo):
-    schema_hash: str
-
-
-class ResourceStore(ResourceHeader):
-    """A resource dumped into its own file at ``path``, e.g. by a session."""
-
-    path: Path
-    hidden: bool = False
-
-    def delete(self) -> None:
-        self.path.unlink(missing_ok=True)
-
-
-class ResourceApi(ResourceHeader):
+class ResourceApi(BaseModel):
     id: str
+    name: str
+    created_at: str
+    source_id: str | None = None
+    schema_hash: str
     resource_type_label: str
     kind: Literal["tabular", "json"]
     has_visualization: bool
 
     @classmethod
-    def from_store(
-        cls, id: str, store: ResourceStore, resource_type: type[ResourceBase]
-    ) -> "ResourceApi":
+    def from_artifact(cls, artifact: ResourceArtifact) -> "ResourceApi":
+        resource_type = artifact.resource_class()
         return cls(
-            id=id,
+            id=artifact.id,
+            name=artifact.name,
+            created_at=artifact.created_at,
+            source_id=artifact.source_id,
+            schema_hash=artifact.schema_hash,
             resource_type_label=resource_type.get_label(),
             kind="tabular" if issubclass(resource_type, TabularResource) else "json",
             has_visualization=resource_type.has_visualization(),
-            **store.model_dump(),
         )
+
+    @classmethod
+    def from_artifacts(cls, artifacts: list[ResourceArtifact]) -> "list[ResourceApi]":
+        resource_types = resource_registry.resource_types()
+        return [
+            cls.from_artifact(artifact)
+            for artifact in artifacts
+            if artifact.schema_hash in resource_types
+        ]

@@ -28,8 +28,8 @@ def get_ocels(
     session: ApiSession,
 ) -> list[OcelMetadata]:
     return [
-        OcelMetadata.from_handle(handle, filter_applied=handle.has_active_view)
-        for handle in session.list_ocels()
+        OcelMetadata.from_artifact(artifact, filter_applied=artifact.has_active_view)
+        for artifact in session.list_artifacts("ocel")
     ]
 
 
@@ -76,8 +76,8 @@ def import_default_ocel(
     operation_id="getOcel",
 )
 def get_ocel(session: ApiSession, ocel_id: str) -> OcelMetadata:
-    handle = session.get_ocel(ocel_id)
-    return OcelMetadata.from_handle(handle, filter_applied=handle.has_active_view)
+    artifact = session.get_ocel(ocel_id)
+    return OcelMetadata.from_artifact(artifact, filter_applied=artifact.has_active_view)
 
 
 @router.post(
@@ -87,7 +87,8 @@ def get_ocel(session: ApiSession, ocel_id: str) -> OcelMetadata:
     operation_id="deleteOcel",
 )
 def delete_ocel(session: ApiSession, ocel_id: str):
-    session.delete_ocel(ocel_id)
+    session.get_ocel(ocel_id)
+    session.delete_artifact(ocel_id)
 
 
 @router.post(
@@ -97,4 +98,5 @@ def delete_ocel(session: ApiSession, ocel_id: str):
     operation_id="renameOcel",
 )
 def rename_ocel(session: ApiSession, ocel_id: str, new_name: str):
-    session.get_ocel(ocel_id).rename(new_name)
+    session.get_ocel(ocel_id)
+    session.rename_artifact(ocel_id, new_name)

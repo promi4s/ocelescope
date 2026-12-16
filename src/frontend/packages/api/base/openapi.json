@@ -2091,6 +2091,10 @@
       },
       "ResourceApi": {
         "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
           "name": {
             "type": "string",
             "title": "Name"
@@ -2114,10 +2118,6 @@
             "type": "string",
             "title": "Schema Hash"
           },
-          "id": {
-            "type": "string",
-            "title": "Id"
-          },
           "resource_type_label": {
             "type": "string",
             "title": "Resource Type Label"
@@ -2137,9 +2137,10 @@
         },
         "type": "object",
         "required": [
-          "name",
-          "schema_hash",
           "id",
+          "name",
+          "created_at",
+          "schema_hash",
           "resource_type_label",
           "kind",
           "has_visualization"

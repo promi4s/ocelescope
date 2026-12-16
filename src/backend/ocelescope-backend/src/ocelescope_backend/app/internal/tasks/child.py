@@ -9,6 +9,7 @@ from dataclasses import dataclass
 from multiprocessing.connection import Connection
 from pathlib import Path
 from typing import Any, Literal
+from uuid import uuid4
 
 from ocelescope import OCEL, ResourceBase
 from ocelescope_backend.app.internal.tasks.context import (
@@ -21,7 +22,6 @@ from ocelescope_backend.app.internal.tasks.outputs import Output, TaskResult
 
 @dataclass(frozen=True)
 class WrittenOutput:
-    id: str
     name: str
     kind: Literal["ocel", "resource", "file"]
     path: Path
@@ -50,19 +50,19 @@ def _write(output: Output, index: int, task_name: str, task_dir: Path) -> Writte
     default_name = value.name if isinstance(value, Path) else f"{task_name}_{index}"
     name = output.name or default_name
     if isinstance(value, OCEL):
-        path = task_dir / f"{output.id}.duckdb"
+        path = task_dir / f"{uuid4()}.duckdb"
         value.to_duckdb(path)
-        return WrittenOutput(output.id, name, "ocel", path)
-    path = task_dir / output.id
+        return WrittenOutput(name, "ocel", path)
+    path = task_dir / str(uuid4())
     if isinstance(value, ResourceBase):
         value.dump(path)
-        return WrittenOutput(output.id, name, "resource", path, value.get_schema_hash())
+        return WrittenOutput(name, "resource", path, value.get_schema_hash())
     if isinstance(value, Path):
         shutil.move(value, path)
-        return WrittenOutput(output.id, name, "file", path)
+        return WrittenOutput(name, "file", path)
     source, schema_hash = value
     shutil.move(source, path)
-    return WrittenOutput(output.id, name, "resource", path, schema_hash, imported=True)
+    return WrittenOutput(name, "resource", path, schema_hash, imported=True)
 
 
 def run(
