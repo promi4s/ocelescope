@@ -27,7 +27,7 @@ class ArtifactApi(BaseModel):
             name=artifact.name,
             created_at=artifact.created_at,
             kind=artifact.kind,
-            types=[artifact.type_label],
+            types=artifact.types,
             formats=[
                 ArtifactFormat(suffix=suffix, label=label)
                 for suffix, label in artifact.formats.items()

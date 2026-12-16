@@ -29,8 +29,8 @@ class ResourceArtifact(ArtifactBase):
         return expected
 
     @property
-    def type_label(self) -> str:
-        return self.resource_class().get_label()
+    def types(self) -> list[str]:
+        return [self.resource_class().get_label()]
 
     @property
     def formats(self) -> dict[str, str]:

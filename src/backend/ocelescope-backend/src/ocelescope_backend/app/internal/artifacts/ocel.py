@@ -105,8 +105,8 @@ class OcelArtifact(ArtifactBase):
     )
 
     @property
-    def type_label(self) -> str:
-        return "OCEL"
+    def types(self) -> list[str]:
+        return ["OCEL"]
 
     @property
     def formats(self) -> dict[str, str]:
