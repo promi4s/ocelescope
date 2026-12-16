@@ -3,9 +3,10 @@ from __future__ import annotations
 import json
 import shutil
 import tempfile
+from collections.abc import Sequence
 from contextlib import AbstractContextManager
 from pathlib import Path
-from typing import Any, ClassVar, Self, TypeVar, cast
+from typing import Any, ClassVar, Literal, Self, TypeVar, cast, overload
 from uuid import uuid4
 
 from typing_extensions import TypeVar as DefaultTypeVar
@@ -15,6 +16,7 @@ from ocelescope import OCEL, ResourceBase
 from ocelescope_backend.app.internal.artifacts import (
     Artifact,
     ArtifactBase,
+    ArtifactKind,
     FileArtifact,
     OcelArtifact,
     ResourceArtifact,
@@ -28,7 +30,7 @@ A = TypeVar("A", bound=ArtifactBase)
 R = TypeVar("R", bound=ResourceBase)
 D = DefaultTypeVar("D", bound=ResourceBase, default=ResourceBase)
 
-ROUTES: dict[str, Route] = {"ocel": "ocels", "resource": "resources"}
+ROUTES: dict[ArtifactKind, Route] = {"ocel": "ocels", "resource": "resources"}
 
 
 class Session:
@@ -91,18 +93,42 @@ class Session:
             raise NotFound(f"Artifact with id {id} not found")
         return artifact
 
+    @overload
     def list_artifacts(
         self,
-        artifact_type: type[A],
+        kind: Literal["ocel"],
         *,
         source_id: str | None = None,
         include_hidden: bool = False,
-    ) -> list[A]:
-        """The artifacts of ``artifact_type``; hidden ones only if ``include_hidden``."""
+    ) -> list[OcelArtifact]: ...
+    @overload
+    def list_artifacts(
+        self,
+        kind: Literal["resource"],
+        *,
+        source_id: str | None = None,
+        include_hidden: bool = False,
+    ) -> list[ResourceArtifact]: ...
+    @overload
+    def list_artifacts(
+        self,
+        kind: Literal["file"],
+        *,
+        source_id: str | None = None,
+        include_hidden: bool = False,
+    ) -> list[FileArtifact]: ...
+    def list_artifacts(
+        self,
+        kind: ArtifactKind,
+        *,
+        source_id: str | None = None,
+        include_hidden: bool = False,
+    ) -> Sequence[Artifact]:
+        """The artifacts of ``kind``; hidden ones only if ``include_hidden``."""
         return [
             artifact
             for artifact in list(self._artifacts.values())
-            if isinstance(artifact, artifact_type)
+            if artifact.kind == kind
             and (include_hidden or not artifact.hidden)
             and (source_id is None or artifact.source_id == source_id)
         ]

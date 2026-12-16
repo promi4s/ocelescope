@@ -8,7 +8,6 @@ from pydantic import TypeAdapter, ValidationError
 
 from ocelescope import PetriNet, Visualization
 from ocelescope_backend.app.dependencies import ApiSession
-from ocelescope_backend.app.internal.artifacts import ResourceArtifact
 from ocelescope_backend.app.internal.exceptions import BadRequest
 from ocelescope_backend.app.internal.model.base import PaginatedResponse
 from ocelescope_backend.app.internal.model.resource import (
@@ -36,9 +35,7 @@ def get_resources(
 ) -> list[ResourceApi]:
     return [
         resource
-        for resource in ResourceApi.from_artifacts(
-            session.list_artifacts(ResourceArtifact)
-        )
+        for resource in ResourceApi.from_artifacts(session.list_artifacts("resource"))
         if schema_hash is None or resource.schema_hash == schema_hash
     ]
 

@@ -5,7 +5,6 @@ from __future__ import annotations
 from fastapi import APIRouter, Query, Response
 from ocelescope.ocel.io.connection import connect_target
 from ocelescope_backend.app.dependencies import ApiSession
-from ocelescope_backend.app.internal.artifacts import OcelArtifact
 from ocelescope_backend.app.internal.exceptions import NotFound
 
 from ocelescope import OCEL
@@ -30,7 +29,7 @@ def get_ocels(
 ) -> list[OcelMetadata]:
     return [
         OcelMetadata.from_handle(handle, filter_applied=handle.has_active_view)
-        for handle in session.list_artifacts(OcelArtifact)
+        for handle in session.list_artifacts("ocel")
     ]
 
 
