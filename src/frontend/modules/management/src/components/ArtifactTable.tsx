@@ -59,10 +59,14 @@ const ArtifactTable: React.FC = () => {
   const { download } = useArtifactDownload();
 
   const { mutate: deleteArtifact } = useDeleteArtifact({
-    mutation: { onSuccess: () => invalidate(["artifacts"]) },
+    mutation: {
+      onSuccess: () => invalidate(["artifacts", "ocels", "resources"]),
+    },
   });
   const { mutate: renameArtifact } = useRenameArtifact({
-    mutation: { onSuccess: () => invalidate(["artifacts"]) },
+    mutation: {
+      onSuccess: () => invalidate(["artifacts", "ocels", "resources"]),
+    },
   });
 
   const deleteRow = useCallback(

@@ -1,4 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query";
+import { useCallback } from "react";
 
 type InvalidationRouteName =
   | "ocels"
@@ -20,12 +21,15 @@ const ROUTE_PATH: Record<InvalidationRouteName, string> = {
 export const useInvalidate = () => {
   const queryClient = useQueryClient();
 
-  return async (routeNames: InvalidationRouteName[]) =>
-    await queryClient.invalidateQueries({
-      predicate: (query) =>
-        typeof query.queryKey[0] === "string" &&
-        routeNames.some((route) =>
-          (query.queryKey[0] as string).includes(`/${ROUTE_PATH[route]}`),
-        ),
-    });
+  return useCallback(
+    async (routeNames: InvalidationRouteName[]) =>
+      await queryClient.invalidateQueries({
+        predicate: (query) =>
+          typeof query.queryKey[0] === "string" &&
+          routeNames.some((route) =>
+            (query.queryKey[0] as string).includes(`/${ROUTE_PATH[route]}`),
+          ),
+      }),
+    [queryClient],
+  );
 };
