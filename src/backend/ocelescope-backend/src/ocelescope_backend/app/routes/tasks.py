@@ -93,5 +93,7 @@ def get_task_files(session: ApiSession, task_id: str) -> list[TaskFileApi]:
     _session_task(session, task_id)
     return [
         TaskFileApi.from_artifact(artifact)
-        for artifact in session.list_artifacts("file", source_id=task_id)
+        for artifact in session.list_artifacts(
+            "file", source_id=task_id, include_hidden=True
+        )
     ]

@@ -233,6 +233,12 @@ def export_xes(
     return Output(path, name=file_name)
 
 
+@task(name="exportResource")
+def export_resource(resource: ResourceBase, file_name: str, format: str) -> TaskResult:
+    written = resource.write(task_context().work_dir / "export", format)
+    return Output(written, name=file_name.removesuffix(format) + written.suffix)
+
+
 SYSTEM_TASKS = [
     import_ocel,
     import_xes,
@@ -241,4 +247,5 @@ SYSTEM_TASKS = [
     import_archive,
     export_ocel,
     export_xes,
+    export_resource,
 ]

@@ -270,7 +270,9 @@ class TaskRunner:
                         output.path, output.name, source_id=record.id, hidden=hidden
                     )
                 elif output.kind == "file":
-                    id = session.add_file(output.path, output.name, source_id=record.id)
+                    id = session.add_file(
+                        output.path, output.name, source_id=record.id, hidden=True
+                    )
                 else:
                     if output.schema_hash is None:
                         raise ValueError(f"Output {output.name!r} has no schema hash")
