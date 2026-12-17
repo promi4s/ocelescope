@@ -1,10 +1,8 @@
 from __future__ import annotations
 
-from typing import Literal
-
 from pydantic import BaseModel
 
-from ocelescope_backend.app.internal.artifacts import OcelArtifact, ResourceArtifact
+from ocelescope_backend.app.internal.artifacts import Artifact, ArtifactKind
 
 
 class ArtifactFormat(BaseModel):
@@ -16,12 +14,12 @@ class ArtifactApi(BaseModel):
     id: str
     name: str
     created_at: str
-    kind: Literal["ocel", "resource"]
+    kind: ArtifactKind
     types: list[str]
     formats: list[ArtifactFormat]
 
     @classmethod
-    def from_artifact(cls, artifact: OcelArtifact | ResourceArtifact) -> ArtifactApi:
+    def from_artifact(cls, artifact: Artifact) -> ArtifactApi:
         return cls(
             id=artifact.id,
             name=artifact.name,

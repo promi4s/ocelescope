@@ -100,9 +100,17 @@ class Session:
         source_id: str | None = None,
         include_hidden: bool = False,
     ) -> list[FileArtifact]: ...
+    @overload
     def list_artifacts(
         self,
-        kind: ArtifactKind,
+        kind: None = None,
+        *,
+        source_id: str | None = None,
+        include_hidden: bool = False,
+    ) -> list[Artifact]: ...
+    def list_artifacts(
+        self,
+        kind: ArtifactKind | None = None,
         *,
         source_id: str | None = None,
         include_hidden: bool = False,
@@ -110,7 +118,7 @@ class Session:
         return [
             artifact
             for artifact in list(self._artifacts.values())
-            if artifact.kind == kind
+            if (kind is None or artifact.kind == kind)
             and (include_hidden or not artifact.hidden)
             and (source_id is None or artifact.source_id == source_id)
         ]
@@ -234,11 +242,21 @@ class Session:
     ) -> AbstractContextManager[R]:
         return self.get_resource(id).open(resource_class)
 
-    def add_file(self, path: Path, name: str, source_id: str | None = None) -> str:
+    def add_file(
+        self,
+        path: Path,
+        name: str,
+        source_id: str | None = None,
+        hidden: bool = False,
+    ) -> str:
         id = str(uuid4())
         return self._add(
             FileArtifact(
-                id=id, name=name, path=self._link(path, id), source_id=source_id
+                id=id,
+                name=name,
+                path=self._link(path, id),
+                source_id=source_id,
+                hidden=hidden,
             )
         )
 
@@ -276,8 +294,8 @@ class Session:
     def _invalidate_artifact(self, artifact: Artifact) -> None:
         if artifact.hidden:
             return
-        if route := ROUTES.get(artifact.kind):
-            self._invalidate([route])
+        route = ROUTES.get(artifact.kind)
+        self._invalidate([route] if route else [])
 
     def __str__(self):
         d = {

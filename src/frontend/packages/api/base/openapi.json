@@ -1179,7 +1179,8 @@
             "type": "string",
             "enum": [
               "ocel",
-              "resource"
+              "resource",
+              "file"
             ],
             "title": "Kind"
           },
