@@ -26,6 +26,7 @@ export const sseHandler = async (req: NextApiRequest, res: NextApiResponse) => {
       "Cache-Control": "no-cache, no-transform",
       Connection: "keep-alive",
     });
+    res.flushHeaders();
 
     const webStream = backendRes.body as unknown as NodeReadableStream;
     const nodeStream = Readable.fromWeb(webStream);

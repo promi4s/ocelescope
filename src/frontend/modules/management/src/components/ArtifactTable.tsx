@@ -10,21 +10,17 @@ import {
 import { useDebouncedValue } from "@mantine/hooks";
 import { generateColor } from "@marko19907/string-to-color";
 import {
-  useDeleteOcel,
-  useDeleteResource,
+  useDeleteArtifact,
   useExportFlatLog,
-  useExportOCEL,
+  useGetArtifacts,
   useGetOcels,
   useGetSystemTasks,
-  useRenameOcel,
-  useRenameResource,
-  useResources,
+  useRenameArtifact,
 } from "@ocelescope/api-base";
 import {
   FullScreenUpload,
   UploadSection,
-  useDownloadResource,
-  useDownloadResourceAsPnml,
+  useArtifactDownload,
   useDownloadTaskFiles,
   useInvalidate,
 } from "@ocelescope/core";
@@ -36,14 +32,14 @@ import {
   type DataTableSortStatus,
 } from "mantine-datatable";
 import { useCallback, useMemo, useState } from "react";
-import type { Entity } from "../types";
+import type { ArtifactRow } from "../types";
 import dayjs, { formatDateTime } from "../util/dayjs";
-import EntityActionsMenu, { type OcelExtension } from "./EntityActionsMenu";
+import ArtifactActionsMenu from "./ArtifactActionsMenu";
 import { XESExportWindow } from "./XESExportWindow";
 
-const ResourceManagementTable: React.FC = () => {
+const ArtifactTable: React.FC = () => {
+  const { data: artifacts = [] } = useGetArtifacts();
   const { data: ocels = [] } = useGetOcels();
-  const { data: resources = [] } = useResources();
 
   const { data: tasks = [] } = useGetSystemTasks({
     only_running: true,
@@ -57,56 +53,28 @@ const ResourceManagementTable: React.FC = () => {
   );
 
   const { downloadTaskFiles } = useDownloadTaskFiles();
-  const { mutate: exportOCEL } = useExportOCEL({
-    mutation: { onSuccess: downloadTaskFiles },
-  });
   const { mutate: exportFlatLog } = useExportFlatLog({
     mutation: { onSuccess: downloadTaskFiles },
   });
-  const { download: downloadResource } = useDownloadResource();
-  const { download: downloadResourceAsPnml } = useDownloadResourceAsPnml();
+  const { download } = useArtifactDownload();
 
-  const { mutate: deleteResource } = useDeleteResource({
-    mutation: { onSuccess: () => invalidate(["resources"]) },
-  });
-  const { mutate: deleteOcel } = useDeleteOcel({
-    mutation: { onSuccess: () => invalidate(["ocels"]) },
-  });
-
-  const { mutate: renameOcel } = useRenameOcel({
-    mutation: { onSuccess: () => invalidate(["ocels"]) },
-  });
-  const { mutate: renameResource } = useRenameResource({
-    mutation: { onSuccess: () => invalidate(["resources"]) },
-  });
-
-  const deleteEntity = useCallback(
-    (id: string, entityType: Entity["type"]) => {
-      switch (entityType) {
-        case "ocel":
-          deleteOcel({ ocelId: id });
-          break;
-        case "resource":
-          deleteResource({ resourceId: id });
-          break;
-      }
+  const { mutate: deleteArtifact } = useDeleteArtifact({
+    mutation: {
+      onSuccess: () => invalidate(["artifacts", "ocels", "resources"]),
     },
-    [deleteResource, deleteOcel],
-  );
-  const renameEntity = useCallback(
-    (id: string, entityType: Entity["type"], newName: string) => {
-      switch (entityType) {
-        case "ocel":
-          renameOcel({ ocelId: id, params: { new_name: newName } });
-          break;
-        case "resource":
-          renameResource({ resourceId: id, params: { new_name: newName } });
-      }
+  });
+  const { mutate: renameArtifact } = useRenameArtifact({
+    mutation: {
+      onSuccess: () => invalidate(["artifacts", "ocels", "resources"]),
     },
-    [renameOcel, renameResource],
+  });
+
+  const deleteRow = useCallback(
+    (id: string) => deleteArtifact({ artifactId: id }),
+    [deleteArtifact],
   );
 
-  const [renamedEntity, setRenamedEntity] = useState<
+  const [renamedArtifact, setRenamedArtifact] = useState<
     { id: string; value: string } | undefined
   >(undefined);
 
@@ -115,88 +83,78 @@ const ResourceManagementTable: React.FC = () => {
   const [searchedName, setSearchedName] = useState<string | null>(null);
   const [debouncedSearch] = useDebouncedValue(searchedName, 200);
 
-  const allEntityTypes = useMemo(
-    () => [
-      ...(ocels.length > 0 || tasks.length > 0 ? ["OCEL"] : []),
-      ...new Set(
-        resources.map(({ resource_type_label }) => resource_type_label),
-      ),
-    ],
-    [ocels, resources, tasks],
+  const allRows: ArtifactRow[] = useMemo(() => {
+    const filteredOcelIds = new Set(
+      ocels.filter(({ filter_applied }) => filter_applied).map(({ id }) => id),
+    );
+
+    const artifactRows = artifacts.map<ArtifactRow>(
+      ({ id, name, kind, types, formats, created_at }) => ({
+        id,
+        name,
+        kind,
+        types,
+        formats,
+        createdAt: dayjs(created_at).toISOString(),
+        isFiltered: filteredOcelIds.has(id),
+      }),
+    );
+
+    const uploadRows = tasks.map<ArtifactRow>(
+      ({ id, file_name, created_at }) => ({
+        id,
+        name: file_name,
+        kind: "ocel",
+        types: ["OCEL"],
+        formats: [],
+        createdAt: dayjs(created_at).toISOString(),
+        isUploading: true,
+      }),
+    );
+
+    return [...artifactRows, ...uploadRows];
+  }, [artifacts, ocels, tasks]);
+
+  const allTypes = useMemo(
+    () => [...new Set(allRows.flatMap(({ types }) => types))],
+    [allRows],
   );
 
-  const [includedEntityTypes, setIncludedEntityTypes] = useState<string[]>([]);
+  const [includedTypes, setIncludedTypes] = useState<string[]>([]);
 
-  const [sortStatus, setSortStatus] = useState<DataTableSortStatus<Entity>>({
+  const [sortStatus, setSortStatus] = useState<
+    DataTableSortStatus<ArtifactRow>
+  >({
     columnAccessor: "createdAt",
     direction: "desc",
   });
 
-  const allEntities: Entity[] = useMemo(() => {
-    const ocelEntities = ocels.map<Entity>(
-      ({ name, created_at, id, filter_applied }) => ({
-        id,
-        name,
-        type: "ocel" as const,
-        entityTypeName: "OCEL",
-        createdAt: dayjs(created_at).toISOString(),
-        isFiltered: !!filter_applied,
-      }),
-    );
-
-    const resourceEntities = resources.map<Entity>(
-      ({ id, name, resource_type_label, created_at }) => ({
-        id,
-        name,
-        entityTypeName: resource_type_label,
-        type: "resource" as const,
-        createdAt: dayjs(created_at).toISOString(),
-      }),
-    );
-
-    const taskEntity = tasks.map<Entity>(({ id, file_name, created_at }) => ({
-      id: id,
-      createdAt: dayjs(created_at).toISOString(),
-      name: file_name,
-      entityTypeName: "OCEL",
-      type: "ocel",
-      isUploading: true,
-    }));
-
-    return [...ocelEntities, ...resourceEntities, ...taskEntity];
-  }, [ocels, resources, tasks]);
-
-  const entities: Entity[] = useMemo(() => {
+  const rows: ArtifactRow[] = useMemo(() => {
     const searchTerm = debouncedSearch?.trim().toLowerCase();
-    const includedTypes = new Set(includedEntityTypes);
+    const included = new Set(includedTypes);
 
     const { columnAccessor, direction } = sortStatus;
     const sign = direction === "desc" ? -1 : 1;
-    return allEntities
+    return allRows
       .filter(
-        ({ name, entityTypeName }) =>
+        ({ name, types }) =>
           (!searchTerm || name.trim().toLowerCase().includes(searchTerm)) &&
-          (includedTypes.size === 0 || includedTypes.has(entityTypeName)),
+          (included.size === 0 || types.some((type) => included.has(type))),
       )
       .sort(
         (a, b) =>
           sign *
-          String(a[columnAccessor as keyof Entity] ?? "").localeCompare(
-            String(b[columnAccessor as keyof Entity] ?? ""),
+          String(a[columnAccessor as keyof ArtifactRow] ?? "").localeCompare(
+            String(b[columnAccessor as keyof ArtifactRow] ?? ""),
             undefined,
             { numeric: true, sensitivity: "base" },
           ),
       );
-  }, [allEntities, sortStatus, debouncedSearch, includedEntityTypes]);
+  }, [allRows, sortStatus, debouncedSearch, includedTypes]);
 
   const startRename = useCallback(
-    ({ id, name }: Entity) => setRenamedEntity({ id, value: name }),
+    ({ id, name }: ArtifactRow) => setRenamedArtifact({ id, value: name }),
     [],
-  );
-  const downloadOcelAs = useCallback(
-    (id: string, extension: OcelExtension) =>
-      exportOCEL({ ocelId: id, params: { ext: extension } }),
-    [exportOCEL],
   );
   const exportOcelAsXes = useCallback(
     (id: string, objectType: string) =>
@@ -204,7 +162,7 @@ const ResourceManagementTable: React.FC = () => {
     [exportFlatLog],
   );
 
-  const columns = useMemo<DataTableColumn<Entity>[]>(
+  const columns = useMemo<DataTableColumn<ArtifactRow>[]>(
     () => [
       {
         accessor: "name",
@@ -230,18 +188,18 @@ const ResourceManagementTable: React.FC = () => {
           />
         ),
         filtering: !!searchedName,
-        render: ({ id, type, name, isFiltered }) => (
+        render: ({ id, name, isFiltered }) => (
           <>
-            {renamedEntity?.id === id ? (
+            {renamedArtifact?.id === id ? (
               <Group>
                 <TextInput
                   variant={"unstyled"}
-                  value={renamedEntity.value}
+                  value={renamedArtifact.value}
                   style={{
                     borderBottom: "1px solid #9ca3af",
                   }}
                   onChange={(e) => {
-                    setRenamedEntity({ id, value: e.target.value });
+                    setRenamedArtifact({ id, value: e.target.value });
                   }}
                 />
                 <Group gap={"xs"}>
@@ -249,8 +207,11 @@ const ResourceManagementTable: React.FC = () => {
                     color="green"
                     m={0}
                     onClick={() => {
-                      renameEntity(id, type, renamedEntity.value);
-                      setRenamedEntity(undefined);
+                      renameArtifact({
+                        artifactId: id,
+                        params: { new_name: renamedArtifact.value },
+                      });
+                      setRenamedArtifact(undefined);
                     }}
                   >
                     <CheckIcon size={16} />
@@ -259,7 +220,7 @@ const ResourceManagementTable: React.FC = () => {
                     color="red"
                     m={0}
                     onClick={() => {
-                      setRenamedEntity(undefined);
+                      setRenamedArtifact(undefined);
                     }}
                   >
                     <XIcon size={16} />
@@ -286,16 +247,16 @@ const ResourceManagementTable: React.FC = () => {
           isUploading ? "uploading" : formatDateTime(createdAt),
       },
       {
-        accessor: "entityTypeName",
+        accessor: "types",
         sortable: true,
         title: "Type",
         filter: (
           <MultiSelect
             placeholder="Filter by type ..."
-            data={allEntityTypes}
+            data={allTypes}
             leftSection={<SearchIcon size={16} />}
-            value={includedEntityTypes}
-            onChange={setIncludedEntityTypes}
+            value={includedTypes}
+            onChange={setIncludedTypes}
             clearable
             searchable
             maw={300}
@@ -323,44 +284,46 @@ const ResourceManagementTable: React.FC = () => {
             )}
           />
         ),
-        filtering: includedEntityTypes.length > 0,
-        render: ({ entityTypeName }) => (
-          <Badge color={generateColor(entityTypeName)}>{entityTypeName}</Badge>
+        filtering: includedTypes.length > 0,
+        render: ({ types }) => (
+          <Group gap={4}>
+            {types.map((type) => (
+              <Badge key={type} color={generateColor(type)}>
+                {type}
+              </Badge>
+            ))}
+          </Group>
         ),
       },
       {
         accessor: "",
         textAlign: "right",
         width: "0%",
-        render: (entity) => (
-          <EntityActionsMenu
-            entity={entity}
+        render: (artifact) => (
+          <ArtifactActionsMenu
+            artifact={artifact}
             onRename={startRename}
             onInspect={setViewedResource}
-            onDownloadOcel={downloadOcelAs}
+            onDownload={download}
             onExportAsXes={setExportOcelId}
-            onDownloadResource={downloadResource}
-            onDownloadResourceAsPnml={downloadResourceAsPnml}
-            onDelete={deleteEntity}
+            onDelete={deleteRow}
           />
         ),
       },
     ],
     [
       searchedName,
-      renamedEntity,
-      renameEntity,
-      allEntityTypes,
-      includedEntityTypes,
+      renamedArtifact,
+      renameArtifact,
+      allTypes,
+      includedTypes,
       startRename,
-      downloadOcelAs,
-      downloadResource,
-      downloadResourceAsPnml,
-      deleteEntity,
+      download,
+      deleteRow,
     ],
   );
 
-  const hasEntities = allEntityTypes.length > 0;
+  const hasArtifacts = allRows.length > 0;
 
   return (
     <>
@@ -376,17 +339,17 @@ const ResourceManagementTable: React.FC = () => {
         onExport={exportOcelAsXes}
         onClose={() => setExportOcelId(undefined)}
       />
-      {hasEntities ? (
+      {hasArtifacts ? (
         <>
           <FullScreenUpload />
-          <DataTable<Entity>
+          <DataTable<ArtifactRow>
             withTableBorder
             borderRadius={"md"}
             idAccessor={"id"}
             columns={columns}
             sortStatus={sortStatus}
             onSortStatusChange={setSortStatus}
-            records={entities}
+            records={rows}
           />
         </>
       ) : (
@@ -399,4 +362,4 @@ const ResourceManagementTable: React.FC = () => {
   );
 };
 
-export default ResourceManagementTable;
+export default ArtifactTable;

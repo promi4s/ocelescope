@@ -48,9 +48,8 @@ export { UploadSection } from "./components/Upload/UploadSection";
 export * from "./components/ViewBuilder";
 export { useCurrentOcel } from "./hooks/useCurrentOCEL";
 export {
+  useArtifactDownload,
   useDownloadFile,
-  useDownloadResource,
-  useDownloadResourceAsPnml,
   useDownloadTaskFiles,
 } from "./hooks/useDownload";
 export { useInvalidate } from "./hooks/useInvalidate";
