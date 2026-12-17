@@ -6,7 +6,7 @@ from fastapi import Query
 from fastapi.routing import APIRouter
 from pydantic import TypeAdapter, ValidationError
 
-from ocelescope import PetriNet, Visualization
+from ocelescope import Visualization
 from ocelescope_backend.app.dependencies import ApiSession
 from ocelescope_backend.app.internal.exceptions import BadRequest
 from ocelescope_backend.app.internal.model.base import PaginatedResponse
@@ -16,7 +16,6 @@ from ocelescope_backend.app.internal.model.resource import (
     ResourceTable,
     ResourceTypeInfo,
 )
-from ocelescope_backend.app.internal.model.response import TempFileResponse
 from ocelescope_backend.app.internal.registry import resource_registry
 from ocelescope_backend.app.internal.util.tabular import (
     as_tabular,
@@ -46,43 +45,6 @@ def get_resource_meta() -> dict[str, ResourceTypeInfo]:
         schema_hash: ResourceTypeInfo.from_resource_type(resource_type)
         for schema_hash, resource_type in resource_registry.resource_types().items()
     }
-
-
-@resource_router.get(
-    "/resource/{resource_id}/download", operation_id="downloadResource"
-)
-def download_resource(session: ApiSession, resource_id: str) -> TempFileResponse:
-    resource = session.get_resource(id=resource_id)
-
-    file_response = TempFileResponse(
-        prefix=resource.name,
-        suffix=".ocelescope",
-        filename=f"{resource.name}.ocelescope",
-    )
-
-    with session.get_resource(resource_id).open() as resource_instance:
-        resource_instance.write(file_response.tmp_path)
-
-    return file_response
-
-
-@resource_router.get(
-    "/resource/{resource_id}/download/pnml", operation_id="downloadResourceAsPnml"
-)
-def download_resource_as_pnml(
-    session: ApiSession, resource_id: str
-) -> TempFileResponse:
-    resource = session.get_resource(id=resource_id)
-    file_response = TempFileResponse(
-        prefix=resource.name,
-        suffix=".pnml",
-        filename=f"{resource.name}.pnml",
-    )
-
-    with session.get_resource(resource_id).open(PetriNet) as petri_net:
-        petri_net.write(file_response.tmp_path)
-
-    return file_response
 
 
 @resource_router.get(
@@ -161,15 +123,3 @@ def get_resource_visualization(
 @resource_router.get(path="/resource/{resource_id}", operation_id="resource")
 def get_resource(session: ApiSession, resource_id: str) -> ResourceApi:
     return ResourceApi.from_artifact(session.get_resource(resource_id))
-
-
-@resource_router.delete(path="/resource/{resource_id}", operation_id="deleteResource")
-def delete_resource(session: ApiSession, resource_id: str):
-    session.get_resource(resource_id)
-    session.delete_artifact(resource_id)
-
-
-@resource_router.post(path="/resource/{resource_id}", operation_id="renameResource")
-def rename_resource(session: ApiSession, resource_id: str, new_name: str):
-    session.get_resource(resource_id)
-    session.rename_artifact(resource_id, new_name)

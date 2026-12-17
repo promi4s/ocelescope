@@ -1,4 +1,4 @@
-"""OCEL lifecycle: list / inspect / import defaults / rename / delete."""
+"""OCEL lifecycle: list / inspect / import defaults."""
 
 from __future__ import annotations
 
@@ -78,25 +78,3 @@ def import_default_ocel(
 def get_ocel(session: ApiSession, ocel_id: str) -> OcelMetadata:
     artifact = session.get_ocel(ocel_id)
     return OcelMetadata.from_artifact(artifact, filter_applied=artifact.has_active_view)
-
-
-@router.post(
-    "/{ocel_id}/delete",
-    summary="Delete an uploaded OCEL",
-    description="Deletes the uploaded OCEL with the given `ocel_id`.",
-    operation_id="deleteOcel",
-)
-def delete_ocel(session: ApiSession, ocel_id: str):
-    session.get_ocel(ocel_id)
-    session.delete_artifact(ocel_id)
-
-
-@router.post(
-    "/{ocel_id}/rename",
-    summary="Rename an uploaded OCEL",
-    description="Renames the OCEL with the given `ocel_id` to `new_name`.",
-    operation_id="renameOcel",
-)
-def rename_ocel(session: ApiSession, ocel_id: str, new_name: str):
-    session.get_ocel(ocel_id)
-    session.rename_artifact(ocel_id, new_name)

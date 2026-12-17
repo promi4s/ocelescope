@@ -1,35 +1,18 @@
-"""Export the OCEL, or a flattened XES log, in a task.
+"""Export a flattened XES log in a task.
 
-``exportOCEL`` writes the log, and the two XES routes flatten a chosen object type
-into a per-object trace log. Each starts a task and returns the task's id.
+Both routes flatten a chosen object type into a per-object trace log. Each starts a
+task and returns the task's id.
 """
 
 from __future__ import annotations
 
-from typing import Annotated, Literal
+from typing import Annotated
 
 from fastapi import APIRouter, Query
-from ocelescope.ocel.constants.misc import OCELFileExtensions
 from ocelescope_backend.app.dependencies import ApiSession
-from ocelescope_backend.app.internal.tasks.system_tasks import export_ocel, export_xes
+from ocelescope_backend.app.internal.tasks.system_tasks import export_xes
 
 router = APIRouter()
-
-
-@router.post("/{ocel_id}/export", summary="Export OCEL", operation_id="exportOCEL")
-def start_ocel_export(
-    session: ApiSession,
-    ocel_id: str,
-    ext: OCELFileExtensions = ".json",
-    ocel_version: Literal["original", "filtered"] | None = "filtered",
-) -> str:
-    return export_ocel.submit(
-        session,
-        ocel=session.get_ocel(ocel_id).task_input(
-            use_original=ocel_version == "original"
-        ),
-        file_name=session.get_ocel(ocel_id).name + ext,
-    )
 
 
 @router.post(
