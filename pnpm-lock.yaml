@@ -200,8 +200,8 @@ catalogs:
       specifier: ^0.27.18
       version: 0.27.20
     '@grkmr/freeflow':
-      specifier: ^0.3.0
-      version: 0.3.0
+      specifier: ^0.3.2
+      version: 0.3.2
     '@hpcc-js/wasm-graphviz':
       specifier: ^1.30.0
       version: 1.30.0
@@ -1033,7 +1033,7 @@ importers:
         version: 3.2.2(react@19.3.1)
       '@grkmr/freeflow':
         specifier: 'catalog:'
-        version: 0.3.0(@xyflow/react@12.12.1)(react-dom@19.3.1)(react@19.3.1)
+        version: 0.3.2(@xyflow/react@12.12.1)(react-dom@19.3.1)(react@19.3.1)
       '@mantine/core':
         specifier: 'catalog:'
         version: 9.8.3(@mantine/hooks@9.8.3)(@types/react@19.3.3)(react-dom@19.3.1)(react@19.3.1)
@@ -1229,7 +1229,7 @@ importers:
         version: 0.27.20(react-dom@19.3.1)(react@19.3.1)
       '@grkmr/freeflow':
         specifier: 'catalog:'
-        version: 0.3.0(@xyflow/react@12.12.1)(react-dom@19.3.1)(react@19.3.1)
+        version: 0.3.2(@xyflow/react@12.12.1)(react-dom@19.3.1)(react@19.3.1)
       '@hpcc-js/wasm-graphviz':
         specifier: 'catalog:'
         version: 1.30.0
@@ -1806,8 +1806,8 @@ packages:
   '@floating-ui/utils@0.2.12':
     resolution: {integrity: sha512-HpCo8tmWzLVad5s2d19EhAz5zqrrQ6s69qd6moPMQvkOuSwDT1YgRfWSVuc4ennqrgv3OHppiOGMQ7oC13yIww==}
 
-  '@grkmr/freeflow@0.3.0':
-    resolution: {integrity: sha512-7Cz8X6LYDjU980x3B518l7Z7q4ecPFGcZ67Tbc59rnTlOrx5O3i697VAbtFrRAALUe85Mz3dU23c/pGp/8r1tQ==}
+  '@grkmr/freeflow@0.3.2':
+    resolution: {integrity: sha512-o7pDTyOp1nAyXX3ZD4RvEGn1LHYz7fn6ZnmpZ9cc5zeT+CiBY/uJqcVYJWnZSSWFfg3u8AIVOZZa+KhJ3OgB3A==}
     peerDependencies:
       '@xyflow/react': ^12.10.0 || ^13.0.3
       react: ^19.2.0
@@ -6378,7 +6378,7 @@ snapshots:
 
   '@floating-ui/utils@0.2.12': {}
 
-  '@grkmr/freeflow@0.3.0(@xyflow/react@12.12.1)(react-dom@19.3.1)(react@19.3.1)':
+  '@grkmr/freeflow@0.3.2(@xyflow/react@12.12.1)(react-dom@19.3.1)(react@19.3.1)':
     dependencies:
       '@hpcc-js/wasm-graphviz': 1.32.1
       '@xyflow/react': 12.12.1(@types/react-dom@19.3.0)(@types/react@19.3.3)(react-dom@19.3.1)(react@19.3.1)
