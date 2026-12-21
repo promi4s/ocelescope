@@ -38,7 +38,7 @@ export default OcelescopeApp(config);
 > **Styles.** `@ocelescope/core/styles.css` is the only stylesheet an app needs.
 > It inlines the third-party global CSS core and the Ocelescope modules rely on
 > (`@mantine/core` and its `dates` / `charts` / `dropzone` / `notifications`
-> extensions, `mantine-datatable`, `@xyflow/react`, `@r4pm/components`) ahead of
+> extensions, `mantine-datatable`, `@xyflow/react`, `@grkmr/freeflow`, `@r4pm/components`) ahead of
 > core's own component styles, in cascade order — so do not import those
 > stylesheets again. A module that ships its own stylesheet documents it; import
 > those after core's.

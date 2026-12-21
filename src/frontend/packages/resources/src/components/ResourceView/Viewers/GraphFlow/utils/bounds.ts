@@ -1,57 +1,6 @@
-import type { Edge, Node } from "@xyflow/react";
+import type { Node } from "@xyflow/react";
 
 export type Rect = { x: number; y: number; width: number; height: number };
-
-const nodeBoundsFromData = (nodes: Node[]): Rect => {
-  if (nodes.length === 0) return { x: 0, y: 0, width: 0, height: 0 };
-  let minX = Infinity,
-    minY = Infinity,
-    maxX = -Infinity,
-    maxY = -Infinity;
-  for (const node of nodes) {
-    const x = node.position.x;
-    const y = node.position.y;
-    const w = (node.measured?.width as number | undefined) ?? 0;
-    const h = (node.measured?.height as number | undefined) ?? 0;
-    minX = Math.min(minX, x);
-    minY = Math.min(minY, y);
-    maxX = Math.max(maxX, x + w);
-    maxY = Math.max(maxY, y + h);
-  }
-  return Number.isFinite(minX)
-    ? { x: minX, y: minY, width: maxX - minX, height: maxY - minY }
-    : { x: 0, y: 0, width: 0, height: 0 };
-};
-
-const svgPathBounds = (d: string): Rect | null => {
-  const nums = (d.match(/-?[\d.]+(?:e[+-]?\d+)?/gi) ?? []).map(parseFloat);
-  if (nums.length < 2) return null;
-  let minX = Infinity,
-    minY = Infinity,
-    maxX = -Infinity,
-    maxY = -Infinity;
-  for (let i = 0; i + 1 < nums.length; i += 2) {
-    minX = Math.min(minX, nums[i]!);
-    minY = Math.min(minY, nums[i + 1]!);
-    maxX = Math.max(maxX, nums[i]!);
-    maxY = Math.max(maxY, nums[i + 1]!);
-  }
-  return Number.isFinite(minX)
-    ? { x: minX, y: minY, width: maxX - minX, height: maxY - minY }
-    : null;
-};
-
-export const computeAutoFitBounds = (nodes: Node[], edges: Edge[]): Rect => {
-  let combined = nodeBoundsFromData(nodes);
-  for (const edge of edges) {
-    const path = (edge.data as { layout?: { path?: string } } | undefined)
-      ?.layout?.path;
-    if (!path) continue;
-    const eb = svgPathBounds(path);
-    if (eb) combined = unionRects(combined, eb);
-  }
-  return combined;
-};
 
 const unionRects = (a: Rect, b: Rect): Rect => {
   const x = Math.min(a.x, b.x);

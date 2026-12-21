@@ -1,27 +1,10 @@
 import { Text } from "@mantine/core";
-import { Handle, type NodeProps, Position } from "@xyflow/react";
+import type { NodeProps } from "@xyflow/react";
 import { type CSSProperties, memo } from "react";
 import type { VisualizationsType } from "../../../../../types";
-import { DEFAULT_COLORS, type RenderNode } from "../model/types";
+import { DEFAULT_COLORS, type GraphFlowNodeType } from "../model/types";
 import { NodeAnnotation } from "./annotation";
 import { BoxShape, CircleShape } from "./nodeShapes";
-
-const HIDDEN_HANDLE_STYLE = { opacity: 0, pointerEvents: "none" } as const;
-
-const HiddenHandles = () => (
-  <>
-    <Handle
-      type="target"
-      position={Position.Left}
-      style={HIDDEN_HANDLE_STYLE}
-    />
-    <Handle
-      type="source"
-      position={Position.Right}
-      style={HIDDEN_HANDLE_STYLE}
-    />
-  </>
-);
 
 const ExternalLabel = ({
   children,
@@ -48,7 +31,7 @@ const ExternalLabel = ({
   </Text>
 );
 
-const GraphFlowNode = memo(({ data }: NodeProps<RenderNode>) => {
+const GraphFlowNode = memo(({ data }: NodeProps<GraphFlowNodeType>) => {
   const {
     shape,
     label,
@@ -81,7 +64,6 @@ const GraphFlowNode = memo(({ data }: NodeProps<RenderNode>) => {
         width: shape === "circle" ? (width ?? undefined) : undefined,
       }}
     >
-      <HiddenHandles />
       {isExternalLabel && label_pos === "top" && (
         <ExternalLabel placement="top">{label as string}</ExternalLabel>
       )}

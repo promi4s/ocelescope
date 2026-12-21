@@ -57,21 +57,29 @@ export const NodeAnnotation = ({
           <AnnotationBadge />
         </button>
       </Popover.Target>
-      <Popover.Dropdown style={{ minWidth: 200, maxWidth: 400 }}>
-        <Group justify="flex-end" mb={4}>
-          <ActionIcon
-            size="xs"
-            variant="subtle"
-            color="gray"
-            onClick={() => setOpened(false)}
-          >
-            <XIcon size={12} />
-          </ActionIcon>
-        </Group>
-        <ScrollArea.Autosize mah={300}>
-          <Visualization visualization={annotation} />
-        </ScrollArea.Autosize>
-      </Popover.Dropdown>
+      <AnnotationDropdown
+        annotation={annotation}
+        onClose={() => setOpened(false)}
+      />
     </Popover>
   );
 };
+
+export const AnnotationDropdown = ({
+  annotation,
+  onClose,
+}: {
+  annotation: VisualizationsType;
+  onClose: () => void;
+}) => (
+  <Popover.Dropdown w={400}>
+    <Group justify="flex-end" mb={4}>
+      <ActionIcon size="xs" variant="subtle" color="gray" onClick={onClose}>
+        <XIcon size={12} />
+      </ActionIcon>
+    </Group>
+    <ScrollArea.Autosize mah={300}>
+      <Visualization visualization={annotation} />
+    </ScrollArea.Autosize>
+  </Popover.Dropdown>
+);
