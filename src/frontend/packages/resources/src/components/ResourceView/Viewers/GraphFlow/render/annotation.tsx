@@ -72,7 +72,7 @@ export const AnnotationDropdown = ({
   annotation: VisualizationsType;
   onClose: () => void;
 }) => (
-  <Popover.Dropdown style={{ minWidth: 200, maxWidth: 400 }}>
+  <Popover.Dropdown w={400}>
     <Group justify="flex-end" mb={4}>
       <ActionIcon size="xs" variant="subtle" color="gray" onClick={onClose}>
         <XIcon size={12} />
