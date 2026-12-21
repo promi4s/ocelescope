@@ -1,11 +1,12 @@
 import { FreeFlow } from "@grkmr/freeflow";
-import { Alert, Box, LoadingOverlay, Modal, Stack } from "@mantine/core";
+import { Alert, LoadingOverlay, Popover, Stack } from "@mantine/core";
 import { Background } from "@xyflow/react";
 import { useMemo, useRef, useState } from "react";
-import { Visualization, type VisualizationProps } from "../..";
+import type { VisualizationProps } from "../..";
 import type { VisualizationsType } from "../../../../types";
 import GraphControls from "./GraphControls";
 import { type Annotation, toFreeFlow } from "./model/toFreeFlow";
+import { AnnotationDropdown } from "./render/annotation";
 import GraphFlowNode from "./render/Node";
 
 const nodeTypes = { graph: GraphFlowNode };
@@ -17,11 +18,23 @@ const GraphFlow = ({
 }: VisualizationProps<"graph">) => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<Error>();
-  const [annotation, setAnnotation] = useState<Annotation>();
+  const [opened, setOpened] = useState<{
+    annotation: Annotation;
+    x: number;
+    y: number;
+  }>();
   const containerRef = useRef<HTMLDivElement>(null);
 
   const { settings, nodes, edges } = useMemo(
-    () => toFreeFlow(visualization, setAnnotation),
+    () =>
+      toFreeFlow(visualization, (annotation, event) => {
+        const bounds = containerRef.current?.getBoundingClientRect();
+        setOpened({
+          annotation,
+          x: event.clientX - (bounds?.left ?? 0),
+          y: event.clientY - (bounds?.top ?? 0),
+        });
+      }),
     [visualization],
   );
 
@@ -40,7 +53,12 @@ const GraphFlow = ({
       <LoadingOverlay visible={loading} zIndex={10} />
       <div
         ref={containerRef}
-        style={{ width: "100%", height: "100%", opacity: loading ? 0 : 1 }}
+        style={{
+          position: "relative",
+          width: "100%",
+          height: "100%",
+          opacity: loading ? 0 : 1,
+        }}
       >
         <FreeFlow
           {...settings}
@@ -64,19 +82,32 @@ const GraphFlow = ({
             menuItems={menuItems}
           />
         </FreeFlow>
+        <Popover
+          opened={opened != null}
+          onClose={() => setOpened(undefined)}
+          position="right"
+          withArrow
+          withinPortal
+          shadow="md"
+        >
+          <Popover.Target>
+            <div
+              style={{
+                position: "absolute",
+                left: opened?.x,
+                top: opened?.y,
+                pointerEvents: "none",
+              }}
+            />
+          </Popover.Target>
+          {opened && (
+            <AnnotationDropdown
+              annotation={opened.annotation as VisualizationsType}
+              onClose={() => setOpened(undefined)}
+            />
+          )}
+        </Popover>
       </div>
-      <Modal
-        opened={annotation != null}
-        onClose={() => setAnnotation(undefined)}
-        size="xl"
-        centered
-      >
-        {annotation && (
-          <Box h="60vh">
-            <Visualization visualization={annotation as VisualizationsType} />
-          </Box>
-        )}
-      </Modal>
     </>
   );
 };

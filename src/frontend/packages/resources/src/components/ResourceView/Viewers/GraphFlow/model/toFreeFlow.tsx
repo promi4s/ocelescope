@@ -6,6 +6,7 @@ import {
   type NodeInput,
 } from "@grkmr/freeflow";
 import type { GraphEdge, GraphNode } from "@ocelescope/api-base";
+import type { MouseEvent } from "react";
 import {
   DEFAULT_COLORS,
   type GraphFlowNodeType,
@@ -129,7 +130,7 @@ const layoutOf = (visualization: GraphVisualization) => {
 
 export const toFreeFlow = (
   visualization: GraphVisualization,
-  openAnnotation: (annotation: Annotation) => void,
+  openAnnotation: (annotation: Annotation, event: MouseEvent) => void,
 ) => {
   const { settings, nodeOptions, edgeOptions } = layoutOf(visualization);
 
@@ -159,7 +160,9 @@ export const toFreeFlow = (
       markerStart: edge.start_arrow ? MARKERS[edge.start_arrow] : undefined,
       markerEnd: edge.end_arrow ? MARKERS[edge.end_arrow] : undefined,
       layoutOptions: edgeOptions(edge),
-      onClick: annotation ? () => openAnnotation(annotation) : undefined,
+      onClick: annotation
+        ? (_, event) => openAnnotation(annotation, event)
+        : undefined,
     };
   });
 
